@@ -13,16 +13,15 @@ import java.io.IOException
 import java.lang.ref.WeakReference
 
 /**
- * Video diagnostics for the debug-only player panel. The ExoPlayer lives in the playback
- * service (same process, main looper); [attach] is called where it is built and does
- * nothing in release builds. Everything is read on the main thread.
+ * The ExoPlayer lives in the playback service (same process, main looper); [attach] is called
+ * where it is built. Everything is read on the main thread.
  */
 @OptIn(UnstableApi::class)
 object PlayerDebugStats {
 
     private var playerRef: WeakReference<ExoPlayer>? = null
 
-    /** The local ExoPlayer, or null with MediaPlayer, before playback or in release builds. */
+    /** Null with MediaPlayer, before playback or in release builds. */
     val player: ExoPlayer? get() = playerRef?.get()
 
     var videoDecoder: String? = null
@@ -136,7 +135,7 @@ object PlayerDebugStats {
         }
     }
 
-    /** Starts collecting for [player]; a no-op outside debug builds. Main thread. */
+    /** No-op outside debug builds. Main thread. */
     fun attach(player: ExoPlayer) {
         if (!DevTools.isAvailable) return
         playerRef?.get()?.removeAnalyticsListener(listener)

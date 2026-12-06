@@ -55,12 +55,7 @@ import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * The channel's prediction laid out like Twitch's panel: a title card with the state, the
- * outcomes side by side in blue and pink (share, points, payout ratio, voters), when it
- * started or that it waits for a result, and bet buttons with the channel's points icon.
- * A bet is one explicit, amount-labelled tap and is never retried.
- */
+/** A bet is one explicit, amount-labelled tap and is never retried. */
 @AndroidEntryPoint
 class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener {
     @Inject lateinit var sessions: ChannelPointRewardsSessionProvider
@@ -90,7 +85,6 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(16))
         }
-        // Title card: the question and its state, centred as on Twitch.
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -112,7 +106,7 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
         betButtons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         root.addView(betButtons, matchWrap(top = 10))
 
-        // Any other amount: typed or picked, then the outcome buttons above bet it.
+        // A custom amount: the outcome buttons above bet it.
         customBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         amount = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -146,7 +140,6 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
                 }
             }
         }
-        // The countdown and "started N minutes ago".
         scope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -266,7 +259,6 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
         }
     }
 
-    /** One outcome: its name, share, then points, payout ratio and voters with icons in its colour. */
     private fun outcomeColumn(prediction: Prediction, outcome: Prediction.PredictionOutcome, index: Int, count: Int, total: Long, alignEnd: Boolean): LinearLayout {
         val color = outcomeColor(index, count)
         val gravity = if (alignEnd) Gravity.END else Gravity.START
@@ -366,7 +358,6 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
         }
     }
 
-    /** Twitch's makePrediction error codes (MakePredictionErrorCode) in words. */
     private fun rejection(context: Context, code: String?): String = when (code) {
         "NOT_ENOUGH_POINTS" -> context.getString(R.string.prediction_error_points)
         "EVENT_NOT_ACTIVE" -> context.getString(R.string.prediction_error_closed)
@@ -384,7 +375,6 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
         else -> context.getString(R.string.prediction_error) + (code?.let { "\n" + context.getString(R.string.channel_rewards_twitch_code, it) } ?: "")
     }
 
-    /** The bet changed the balance; read it again for the chat bar and this sheet. */
     private suspend fun refreshBalance(session: ChannelPointRewardsSession, chat: ChatFragment?) {
         val login = session.channelLogin ?: return
         runCatching { repository.load(session.networkLibrary, session.headers, login) }.getOrNull()?.let {
@@ -444,7 +434,7 @@ class PredictionSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackLis
         /** Twitch's colours: blue and pink for two outcomes, all blue for more. */
         fun outcomeColor(index: Int, count: Int) = if (count == 2 && index == 1) 0xFFF5009B.toInt() else 0xFF387AFF.toInt()
 
-        /** The channel's own points icon (Coil caches it), or null to use the generic one. */
+        /** Null means use the generic icon; Coil caches it. */
         suspend fun loadPointsIcon(context: Context, url: String?): Drawable? {
             if (url.isNullOrBlank()) return null
             return runCatching {

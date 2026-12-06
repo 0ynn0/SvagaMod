@@ -22,16 +22,14 @@ class ChatMessage(
     val fullMsg: String? = null,
     /** Announcement colour from IRC (`msg-param-color`: PRIMARY, BLUE, GREEN, ORANGE, PURPLE). */
     val noticeColor: String? = null,
-    /** USERNOTICE `msg-param-*` tags (and `source-msg-id`), to show the notice in the app's language. */
+    /** USERNOTICE `msg-param-*` and `source-msg-id` tags, for localizing the notice. */
     val noticeParams: Map<String, String>? = null,
     /** Shared chat: the channel this line was sent in, when it is not this channel. */
     val sourceChannelId: String? = null,
-    /** That channel's avatar and name, filled in by the chat once looked up. */
     var sourceChannelImage: String? = null,
     var sourceChannelName: String? = null,
-    /** The channel's Twitch accent colour (`RRGGBB`), set by the chat when known. */
+    /** `RRGGBB`, no `#`. */
     var accentColor: String? = null,
-    /** A 7TV emote-set change shown as its own chat line. */
     val stvEvent: StvEmoteEvent? = null,
     var translatedMessage: String? = null,
     var translationFailed: Boolean = false,

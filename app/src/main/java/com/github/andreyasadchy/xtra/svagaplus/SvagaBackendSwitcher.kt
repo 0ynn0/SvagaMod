@@ -7,7 +7,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Changes the Svaga+ backend and moves the account, caches and socket over to it. */
 @Singleton
 class SvagaBackendSwitcher @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -17,7 +16,6 @@ class SvagaBackendSwitcher @Inject constructor(
 ) {
     val currentUrl: String get() = api.getBackendUrl()
 
-    /** Returns the normalized address, or null when [rawUrl] is not a valid http(s) URL. */
     fun switchTo(rawUrl: String?): String? {
         val url = SvagaBackend.normalize(rawUrl) ?: return null
         if (url == currentUrl) return url

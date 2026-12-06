@@ -165,7 +165,6 @@ class StreamsCompactAdapter(
                     } else {
                         viewers.visibility = View.GONE
                     }
-                    // A live dot and a timer that ticks with every other one on screen.
                     val startedAt = item.createdAt?.takeIf { context.prefs().getBoolean(C.UI_UPTIME, true) }
                         ?.let { TwitchApiHelper.parseIso8601DateUTC(it) }
                         ?.takeIf { it <= System.currentTimeMillis() + 60_000 }

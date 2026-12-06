@@ -11,7 +11,6 @@ import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Everything the Viewer Hub shows, loaded together and kept in memory for the process. */
 data class SvagaHubState(
     val loading: Boolean = false,
     val loadedAt: Long = 0L,
@@ -42,7 +41,7 @@ class SvagaViewerRepository @Inject constructor(
 
     private val token: String? get() = auth.currentToken
 
-    /** Loads everything in parallel; [force] skips the "loaded less than a minute ago" shortcut. */
+    /** [force] skips the "loaded less than a minute ago" shortcut. */
     suspend fun refresh(force: Boolean = false) = refreshLock.withLock {
         val current = _state.value
         val owner = auth.account.value?.let { it.twitchLogin + "@" + it.token.hashCode() }
@@ -137,7 +136,6 @@ class SvagaViewerRepository @Inject constructor(
         return result
     }
 
-    /** Forget everything (sign-out, backend switch). */
     fun clear() {
         loadedFor = null
         _state.value = SvagaHubState()

@@ -5,9 +5,8 @@ import java.net.URLDecoder
 import java.util.UUID
 
 /**
- * Checks for the Svaga+ viewer OAuth flow (the same flow the browser extension uses):
- * the authorize link must point at Twitch with our redirect and state, and only a
- * redirect carrying our state may hand its code to the server.
+ * The authorize link must be Twitch's with our redirect and state, and only a redirect
+ * carrying our state may hand its code to the server.
  */
 object SvagaOAuth {
 
@@ -34,7 +33,6 @@ object SvagaOAuth {
             sameEndpoint(query["redirect_uri"], expectedRedirectUri)
     }
 
-    /** Null when [url] is not the redirect; otherwise what the redirect carries. */
     fun parseCallback(url: String, redirectUri: String, expectedState: String): Callback? {
         if (!sameEndpoint(url, redirectUri)) return null
         val query = parse(url)?.let(::queryParams) ?: return null
@@ -46,7 +44,6 @@ object SvagaOAuth {
         return Callback.Code(code)
     }
 
-    /** Same scheme, host, port and path; query and fragment are ignored. */
     private fun sameEndpoint(a: String?, b: String?): Boolean {
         val x = a?.let(::parse) ?: return false
         val y = b?.let(::parse) ?: return false

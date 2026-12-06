@@ -35,7 +35,6 @@
 
     </com.github.andreyasadchy.xtra.ui.view.CustomSwipeRefreshLayout>
 
-    <!-- First load: placeholder rows instead of a spinner (after Frosty). -->
     <com.github.andreyasadchy.xtra.ui.view.SkeletonListView
         android:id="@+id/skeleton"
         android:layout_width="match_parent"
@@ -43,7 +42,6 @@
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Empty or failed list: an icon and a centred line; on an error also Retry. -->
     <TextView
         android:id="@+id/nothingHere"
         android:layout_width="wrap_content"

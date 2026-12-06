@@ -23,13 +23,7 @@ import javax.inject.Singleton
 import com.github.andreyasadchy.xtra.devtools.DebugSection
 import kotlin.random.Random
 
-/**
- * Central Svaga+ state coordinator:
- * - Loads per-channel v3 snapshots (`ETag`, `rev`, `global_rev`) with automatic batch fallback (`/badges`)
- * - Enforces 10-minute cooldowns on non-Svaga (`404`) channels
- * - Subscribes to realtime Socket.IO updates (`user_update`, `channel_refresh`, `viewer_refresh`, `social_rating_update`, `badge_grants_updated`)
- * - Provides non-blocking O(1) lookups (`getViewerProfile`) for `ChatAdapterUtils` during 60/120 Hz scrolling
- */
+/** Per-channel snapshots (with a `/badges` batch fallback for legacy channels) plus realtime socket updates. */
 @Singleton
 class SvagaRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -84,7 +78,6 @@ class SvagaRepository @Inject constructor(
         }
     }
 
-    /** Read-only state for the debug-only player panel. */
     fun debugSections(): List<DebugSection> {
         val active = activeChannel
         val state = active?.let { channels[it] }
@@ -172,10 +165,6 @@ class SvagaRepository @Inject constructor(
         }
     }
 
-    /**
-     * Drops everything fetched from the previous backend and reopens the active channel
-     * against the new one. Called after the backend address changes.
-     */
     fun resetForBackendChange() {
         val reopen = activeChannel
         socketClient.leaveChannel(null)
@@ -204,9 +193,8 @@ class SvagaRepository @Inject constructor(
     }
 
     /**
-     * Non-blocking lookup called from `ChatAdapterUtils.prepareChatMessage`.
-     * If the channel is in `LEGACY` batch mode and [viewerLogin] hasn't been fetched yet,
-     * queues a debounced background batch request automatically.
+     * Must stay non-blocking: called from `ChatAdapterUtils.prepareChatMessage` while chat scrolls.
+     * In `LEGACY` mode an unknown viewer queues a debounced batch fetch.
      */
     fun getViewerProfile(channelLogin: String?, viewerLogin: String?): SvagaViewerProfile? {
         if (channelLogin.isNullOrBlank() || viewerLogin.isNullOrBlank()) return null

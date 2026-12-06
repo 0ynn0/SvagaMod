@@ -114,7 +114,6 @@
                     tools:text="1337499"
                     tools:visibility="visible" />
 
-                <!-- Live dot and a ticking stream timer. -->
                 <LinearLayout
                     android:id="@+id/uptimeLayout"
                     android:layout_width="wrap_content"

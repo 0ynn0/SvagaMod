@@ -27,9 +27,8 @@ class ChannelPointRewardsSessionProvider @Inject constructor(@ApplicationContext
         }
 
         /**
-         * Twitch refuses reward redemptions with "failed integrity check" unless the request
-         * carries the twitch.tv integrity token. The headers captured by the WebView check
-         * replace the plain web pair while fresh and issued for this same web token.
+         * Without the twitch.tv integrity token Twitch refuses redemptions ("failed integrity check"), so
+         * WebView-captured headers replace the plain web pair while fresh and issued for this web token.
          */
         internal fun withIntegrity(web: Map<String, String>, capturedJson: String?): Map<String, String> {
             val captured = try {

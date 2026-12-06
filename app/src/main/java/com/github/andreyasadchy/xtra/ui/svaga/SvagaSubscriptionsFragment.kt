@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Viewer Hub tab: Svaga+ subscriptions with streak, tenure, renewal and badge-tier progress. */
 @AndroidEntryPoint
 class SvagaSubscriptionsFragment : Fragment() {
 
@@ -218,7 +217,7 @@ class SvagaSubscriptionsFragment : Fragment() {
 
     private fun tileParams() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
 
-    /** Website milestones (1/3/6/12/24/36 months). */
+    /** Milestones match the website. */
     private fun milestone(months: Int): String? = when {
         months >= 36 -> "3 года"
         months >= 24 -> "2 года"

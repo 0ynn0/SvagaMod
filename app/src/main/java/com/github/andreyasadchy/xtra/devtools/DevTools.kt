@@ -4,11 +4,7 @@ import android.app.Application
 import android.content.Context
 import okhttp3.Interceptor
 
-/**
- * Entry point to developer tools. The implementation lives only in the `debug`
- * source set (`DebugDevTools`); every other build type, release included, gets the
- * no-op below because the class is simply not compiled into it.
- */
+/** `DebugDevTools` (src/debug) is compiled only into debug and dev builds; the rest get the no-op. */
 object DevTools {
 
     interface Hooks {

@@ -8,15 +8,11 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
 
-/**
- * Background for event lines in chat (reward redemptions, 7TV emote changes): a solid
- * accent bar on the left and a faint tint of the same colour, like Twitch's web chat.
- */
+/** Chat event line background: a solid accent bar on the left and a faint tint of the same colour. */
 class ChatAccentBarDrawable(
     color: Int,
-    /** Bottom colour of a vertical gradient bar (Twitch announcements); same colour = solid. */
+    /** Bottom colour of a vertical gradient bar; same as [color] = solid. */
     private val endColor: Int = color,
-    /** Also draw the bar on the right edge, as Twitch does for announcements. */
     private val bothSides: Boolean = false,
 ) : Drawable() {
 

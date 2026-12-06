@@ -14,7 +14,7 @@ object StvEventApiUtils {
         val added: List<Emote>,
         val removed: List<Emote>,
         val updated: List<Pair<Emote, Emote>>,
-        /** Who changed the set, as 7TV names them (display name). */
+        /** 7TV display name. */
         val actor: String? = null,
     )
 

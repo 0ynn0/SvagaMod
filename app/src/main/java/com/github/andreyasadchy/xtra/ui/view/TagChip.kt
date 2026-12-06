@@ -6,7 +6,6 @@ import android.util.TypedValue
 import android.widget.TextView
 import androidx.constraintlayout.helper.widget.Flow
 
-/** Stream and category tags as real chips: a filled 4dp rectangle, small medium-weight text. */
 object TagChip {
 
     fun style(text: TextView) {
@@ -29,7 +28,6 @@ object TagChip {
         text.foreground = context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)).let { a -> a.getDrawable(0).also { a.recycle() } }
     }
 
-    /** Gaps between chips in the wrapping row. */
     fun spaceOut(flow: Flow) {
         val gap = (6 * flow.context.resources.displayMetrics.density).toInt()
         flow.setHorizontalGap(gap)

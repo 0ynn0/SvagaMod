@@ -35,7 +35,7 @@ internal data class ChannelPointRewardsState(
     val sending: Boolean = false,
     val notice: RewardNotice? = null,
     val blockedRewardIds: Set<String> = emptySet(),
-    /** Twitch's own error code or message for the last refusal, shown with the notice. */
+    /** Twitch's error code or message for the last refusal. */
     val detail: String? = null,
 )
 
@@ -52,7 +52,7 @@ class ChannelPointRewardsViewModel @Inject constructor(
     private var job: Job? = null
     private var revision = 0L
 
-    /** The sheet closed itself after a successful redemption; the next opening loads fresh. */
+    /** Resets after a redemption so the next opening loads fresh. */
     internal fun acknowledgeSuccess() {
         if (_state.value.notice == RewardNotice.SUCCESS) _state.value = ChannelPointRewardsState()
     }

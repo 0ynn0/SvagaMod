@@ -12,10 +12,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.github.andreyasadchy.xtra.R
 
 /**
- * One section header row in a list, after Frosty's section headers (tommyxchow/frosty,
- * AGPL-3.0, widgets/section_header.dart, expandable_section_header.dart): small upper-case
- * secondary text, and for an expandable section a chevron that turns when it opens.
- * Hidden (no row) while [shown] is false.
+ * After Frosty's section headers (tommyxchow/frosty, AGPL-3.0, widgets/section_header.dart,
+ * expandable_section_header.dart). No row while [shown] is false.
  */
 class SectionHeaderAdapter(
     private val title: String,

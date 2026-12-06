@@ -27,11 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
-/**
- * Following > Live, sectioned like Frosty's home (tommyxchow/frosty, AGPL-3.0): the live
- * pinned channels, all other live channels, and followed channels that are offline, loaded
- * only when that section is opened.
- */
+/** Sections ported from Frosty's home (tommyxchow/frosty, AGPL-3.0). */
 @HiltViewModel
 class FollowedStreamsViewModel @Inject constructor(
     @param:ApplicationContext private val applicationContext: Context,
@@ -44,17 +40,15 @@ class FollowedStreamsViewModel @Inject constructor(
 
     private val live = MutableStateFlow<List<Stream>>(emptyList())
 
-    /** When the live list was last loaded from the start (epoch ms), 0 before the first load. */
+    /** Epoch ms of the last full reload; 0 before the first load. */
     @Volatile
     var loadedAt = 0L
         private set
 
-    /** Every live followed stream loaded so far. */
     val liveStreams: StateFlow<List<Stream>> = live.asStateFlow()
 
     val pinnedIds: StateFlow<Set<String>> = PinnedChannels.ids(applicationContext)
 
-    /** Pinned channels that are live, in viewer order. */
     val pinnedLive = combine(live, pinnedIds) { streams, ids -> streams.filter { it.channelId in ids } }
 
     private val pager = Pager(
@@ -86,10 +80,8 @@ class FollowedStreamsViewModel @Inject constructor(
         )
     }.flow.cachedIn(viewModelScope)
 
-    /** Live channels other than the pinned ones. */
     val flow = combine(pager, pinnedIds) { data, ids -> data.filter { it.channelId !in ids } }
 
-    /** Followed channels that are not live right now, most recently live first. */
     val offlineFlow = combine(
         Pager(PagingConfig(pageSize = 20, prefetchDistance = 5, initialLoadSize = 20)) {
             FollowedChannelsDataSource(

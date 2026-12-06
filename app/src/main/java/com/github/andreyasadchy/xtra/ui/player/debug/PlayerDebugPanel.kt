@@ -30,11 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import com.github.andreyasadchy.xtra.devtools.DebugSection
 import kotlin.math.roundToLong
 
-/**
- * Debug-only floating panel over the player: video diagnostics with image-debug tools,
- * chat connection/ROOMSTATE/badges, and Svaga+ data and socket state. Draggable by its
- * header, refreshed twice a second while expanded.
- */
+/** Debug-only floating diagnostics panel over the player. */
 @OptIn(UnstableApi::class)
 internal class PlayerDebugPanel(
     private val host: ViewGroup,
@@ -43,7 +39,7 @@ internal class PlayerDebugPanel(
 ) {
 
     interface Source {
-        /** The fragment's player (MediaController or ExoPlayer); used for frame stepping. */
+        /** MediaController or ExoPlayer; used for frame stepping. */
         fun player(): Player?
         fun isSeekableVideo(): Boolean
         fun chatSections(): List<DebugSection>
@@ -95,8 +91,6 @@ internal class PlayerDebugPanel(
         (card.parent as? ViewGroup)?.removeView(card)
         (overlay.parent as? ViewGroup)?.removeView(overlay)
     }
-
-    // region layout
 
     @SuppressLint("ClickableViewAccessibility")
     private fun buildCard(): LinearLayout {
@@ -198,7 +192,6 @@ internal class PlayerDebugPanel(
         onClosed?.invoke()
     }
 
-    /** Lets the owner forget this panel when the viewer closes it. */
     var onClosed: (() -> Unit)? = null
 
     @SuppressLint("ClickableViewAccessibility")
@@ -227,10 +220,6 @@ internal class PlayerDebugPanel(
             }
         }
     }
-
-    // endregion
-
-    // region content
 
     private fun render() {
         if (collapsed) return
@@ -300,10 +289,6 @@ internal class PlayerDebugPanel(
         player.seekTo((player.currentPosition + direction * step).coerceAtLeast(0L))
     }
 
-    // endregion
-
-    // region small views
-
     private fun text(value: String, sp: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
@@ -351,8 +336,6 @@ internal class PlayerDebugPanel(
     private fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     private fun dp(value: Int): Int = (value * density).toInt()
-
-    // endregion
 
     private companion object {
         const val REFRESH_MS = 500L

@@ -15,11 +15,7 @@ import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * "Thanks for trying the beta", shown once on the first launch. It counts as seen once the
- * person taps the button or dismisses it, not merely when it appears, so a crash or a
- * killed process before that shows it again.
- */
+/** Marked seen only on tap or dismiss, not on show, so a crash or killed process before that shows it again. */
 class BetaWelcomeDialog : DialogFragment() {
 
     companion object {

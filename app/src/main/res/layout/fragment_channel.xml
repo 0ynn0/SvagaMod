@@ -185,7 +185,6 @@
                             tools:text="1337499 viewers"
                             tools:visibility="visible" />
 
-                        <!-- Live dot and the ticking stream timer. -->
                         <LinearLayout
                             android:id="@+id/uptimeLayout"
                             android:layout_width="wrap_content"
@@ -214,7 +213,6 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Offline: last broadcast and a compact player entry on one line. -->
                 <LinearLayout
                     android:id="@+id/offlineRow"
                     android:layout_width="wrap_content"

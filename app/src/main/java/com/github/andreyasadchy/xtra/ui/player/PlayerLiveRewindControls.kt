@@ -12,13 +12,7 @@ import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.databinding.PlayerLayoutBinding
 import kotlin.math.min
 
-/**
- * Keep the portrait live action row clear of uptime and viewer counts.
- *
- * With [twitchLayout] (portrait, maximized live stream) the controls follow Twitch's portrait
- * player instead: uptime and viewers at the bottom start, the action buttons at the bottom end,
- * the clip button with the top actions and play/pause in the middle.
- */
+/** Keep the portrait live action row clear of uptime and viewer counts. */
 internal fun PlayerLayoutBinding.bindLiveRewindButton(
     show: Boolean,
     isPortrait: Boolean,
@@ -48,7 +42,7 @@ internal fun PlayerLayoutBinding.bindLiveRewindButton(
     }
 }
 
-/** XML placement of the rows the Twitch layout moves, kept to restore it exactly. */
+/** XML placement of the moved rows, kept to restore it exactly. */
 private class ControlsDefaults(
     val params: Map<View, RelativeLayout.LayoutParams>,
     val clipIndex: Int,
@@ -92,7 +86,6 @@ private fun PlayerLayoutBinding.applyTwitchPortraitLayout(enabled: Boolean) {
         this.bottomMargin = bottomMargin
     }
     streamInfoLayout.gravity = Gravity.CENTER_VERTICAL
-    // Fills the space between the counts and the end row, buttons packed to the end.
     bottomLeftLayout.layoutParams = RelativeLayout.LayoutParams(wrap, wrap).apply {
         addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
         addRule(RelativeLayout.START_OF, bottomRightLayout.id)

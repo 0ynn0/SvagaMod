@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Editing state of the nickname style tab: selected channel and unsaved drafts per channel. */
 @HiltViewModel
 class SvagaStyleViewModel @Inject constructor(
     val repository: SvagaViewerRepository,
@@ -36,7 +35,6 @@ class SvagaStyleViewModel @Inject constructor(
     private val _drafts = MutableStateFlow<Map<String, SvagaStyleDraft>>(emptyMap())
     val drafts: StateFlow<Map<String, SvagaStyleDraft>> = _drafts
 
-    /** Which gradient stop the gradient picker edits. */
     val activeStop = MutableStateFlow(0)
 
     private val _saving = MutableStateFlow(false)
@@ -86,7 +84,6 @@ class SvagaStyleViewModel @Inject constructor(
         }
     }
 
-    /** Deletes the saved style on the server: the channel shows the Twitch colour again. */
     fun clearSaved(channel: SvagaViewerChannel) {
         if (_saving.value) return
         _saving.value = true

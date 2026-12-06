@@ -20,16 +20,11 @@ import com.github.andreyasadchy.xtra.ui.view.SvagaImageNameSpan
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 
-/**
- * Renders one nickname exactly the way chat does (`ChatAdapterUtils`): solid colour span,
- * bold, Svaga+ font span, then the gradient/shadow [NamePaintSpan] parsed from `name_css`.
- * Image presets need the image first: show the text with [bind], which loads it.
- */
+/** Renders nicknames with the same spans as `ChatAdapterUtils`; image presets need [bind] to load. */
 object SvagaNamePreview {
 
     const val NEUTRAL_COLOR = 0xFFEFEFF1.toInt()
 
-    /** Marks a name painted with an image; [bind] swaps the glow placeholder for the image. */
     private class PendingImagePaint(val name: String, val paint: NamePaint, val placeholder: NamePaintSpan?)
 
     fun render(
@@ -65,7 +60,6 @@ object SvagaNamePreview {
         return out
     }
 
-    /** "name: message" as one chat line. */
     fun chatLine(
         name: String,
         css: String?,
@@ -81,10 +75,7 @@ object SvagaNamePreview {
         return out
     }
 
-    /**
-     * Shows [text] in [view] and loads the images of image-preset names in it. A newer text
-     * set through here wins over a late image of an older one.
-     */
+    /** A newer text set through here wins over a late image of an older one. */
     fun bind(view: TextView, text: SpannableStringBuilder) {
         view.setTag(R.id.svagaNamePreviewText, text)
         // Drawables keep their callback weakly; the view keeps the ones of its current text.

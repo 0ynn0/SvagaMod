@@ -1310,7 +1310,7 @@ class GraphQLRepository @Inject constructor(
         json.decodeFromString<ErrorResponse>(sendPersistedQuery(networkLibrary, headers, body))
     }
 
-    /** The channel's Twitch accent colour (`primaryColorHex`, `RRGGBB`); anonymous is fine. */
+    /** Works without a user token. */
     suspend fun loadChannelAccentColor(networkLibrary: String?, headers: Map<String, String>, login: String): String? = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("operationName", "ChannelAccentColor")
@@ -1321,7 +1321,7 @@ class GraphQLRepository @Inject constructor(
         Regex("\"primaryColorHex\"\\s*:\\s*\"([0-9A-Fa-f]{6})\"").find(response)?.groupValues?.get(1)
     }
 
-    /** The portrait player's streamer panel ([ChannelPanelParser.QUERY]); raw query, anonymous is fine. */
+    /** Works without a user token. */
     suspend fun loadChannelPanel(networkLibrary: String?, headers: Map<String, String>, login: String): String = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("operationName", "ChannelPanel")
@@ -1424,10 +1424,7 @@ class GraphQLRepository @Inject constructor(
         json.decodeFromString(sendPersistedQuery(networkLibrary, headers, body, okHttpClient.withoutRewardLogging()))
     }
 
-    /**
-     * The channel's open or locked prediction. PubSub only reports changes, so a chat joined
-     * while a prediction waits for its result would not know about it otherwise.
-     */
+    /** PubSub only reports changes, so a chat joined mid-prediction needs this to see it. */
     suspend fun loadChannelPrediction(networkLibrary: String?, headers: Map<String, String>, channelLogin: String): String = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("operationName", "ChannelPrediction")
@@ -1812,7 +1809,7 @@ class GraphQLRepository @Inject constructor(
 
 private const val PREDICTION_FIELDS = "id title status createdAt predictionWindowSeconds winningOutcome { id } outcomes { id title totalPoints totalUsers }"
 
-/** Open predictions first; a locked one is waiting for its result. */
+/** A locked prediction is closed to bets and waiting for its result. */
 internal const val CHANNEL_PREDICTION_QUERY =
     "query ChannelPrediction(\$login: String!) { channel(name: \$login) { " +
         "activePredictionEvents { $PREDICTION_FIELDS } lockedPredictionEvents { $PREDICTION_FIELDS } } }"

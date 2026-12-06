@@ -9,11 +9,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.graphics.ColorUtils
 
-/**
- * Placeholder rows while a list loads for the first time, after Frosty's skeleton loader
- * (tommyxchow/frosty, AGPL-3.0, widgets/skeleton_loader.dart): a thumbnail block and three
- * text bars per row, pulsing between 30% and 90% over 1.2 s. Corners stay rectangular (4dp).
- */
+/** First-load placeholder rows, after Frosty's skeleton loader (tommyxchow/frosty, AGPL-3.0, widgets/skeleton_loader.dart). */
 class SkeletonListView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -89,7 +85,6 @@ class SkeletonListView @JvmOverloads constructor(
     }
 
     companion object {
-        /** Text bar widths per row, varied like real titles. */
         private val BAR_WIDTHS = listOf(
             floatArrayOf(0.55f, 0.9f, 0.4f),
             floatArrayOf(0.7f, 0.75f, 0.5f),

@@ -93,9 +93,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     private var pipMode = false
 
     private var isChatTouched = false
-    /** A finger resting on the chat (not scrolling): new lines must not move what it is on. */
+    /** A finger resting (not scrolling): new lines must not move what it is on. */
     private var fingerResting = false
-    /** Lines that came in while auto-scroll was paused, for the new-messages button. */
     private var unseenMessages = 0
     private var showChatStatus = false
     /** One instance, so showing the banner again restarts its timeout instead of adding another. */
@@ -132,15 +131,10 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         chatStatus.postDelayed(hideChatStatus, 5000)
     }
 
-    /** Shows the time left until [endsAt] in [view] as each second passes, until it reaches zero. */
-    /** Which line of the prediction banner shows; kept across updates so new totals do not restart it. */
+    /** Kept across updates so new totals do not restart the ticker. */
     private var predictionTickerLine = 0
 
-    /**
-     * Twitch's banner: the label says the state, one line flips every few seconds between the
-     * title and the points on each outcome (blue and pink), and a bar shows the time left.
-     * Runs until the card changes (collectLatest cancels it).
-     */
+    /** Runs until the card changes (collectLatest cancels it). */
     private suspend fun renderPredictionBanner(prediction: com.github.andreyasadchy.xtra.model.chat.Prediction) {
         val binding = _binding ?: return
         val outcomes = prediction.outcomes.orEmpty()
@@ -152,7 +146,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
             "LOCKED" -> getString(R.string.prediction_closed)
             else -> getString(R.string.prediction_canceled)
         }
-        // Points with the channel's own points icon before each number, as on Twitch.
         val iconSize = (binding.predictionLabel.textSize * 1.25f).toInt()
         val icon = PredictionSheet.loadPointsIcon(requireContext(), viewModel.pointsPill.value?.iconUrl)
         fun pointsIcon(tint: Int) = (icon?.constantState?.newDrawable(resources)?.mutate()
@@ -203,7 +196,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** One line of a poll or prediction banner: white, bold, one line. */
     private fun bannerLine() = TextView(requireContext()).apply {
         setTextColor(android.graphics.Color.WHITE)
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -214,7 +206,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
 
     private var pollTickerLine = 0
 
-    /** The poll banner, like the prediction one: title and the leading choice in turn, time left as a bar. */
     private suspend fun renderPollBanner(card: ChatCard<com.github.andreyasadchy.xtra.model.chat.Poll>) {
         val binding = _binding ?: return
         val poll = card.item
@@ -246,7 +237,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** The poll sheet: choices and a vote. */
     fun openPoll() {
         if (!isAdded) return
         val channelId = requireArguments().getString(KEY_CHANNEL_ID)
@@ -257,7 +247,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** The prediction sheet: outcomes and a bet. Also opened from the rewards sheet. */
     fun openPrediction() {
         if (!isAdded) return
         val channelId = requireArguments().getString(KEY_CHANNEL_ID)
@@ -268,10 +257,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** The current prediction, for the rewards sheet. */
     fun currentPrediction() = if (isAdded) viewModel.currentPrediction else null
 
-    /** The current poll, its voting deadline and the channel's points icon, for the rewards sheet. */
     fun currentPoll() = if (isAdded) viewModel.currentPoll else null
 
     fun pollEndsAt(): Long? = if (isAdded) viewModel.poll.card.value?.takeIf { it.item.id == viewModel.currentPoll.value?.id }?.endsAt else null
@@ -433,7 +420,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             }
                         })
                     }
-                    // Holding a line freezes the chat so a long press lands on it (after Frosty).
+                    // Holding a line freezes the chat so a long press lands on it.
                     recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
                         private var downY = 0f
                         private val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
@@ -923,7 +910,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         if (count > 0) _binding?.recyclerView?.scrollToPosition(count - 1)
     }
 
-    /** "12 new messages" on the jump-down button, or its plain label when none. */
     private fun setUnseen(count: Int) {
         unseenMessages = count
         val button = _binding?.btnDown ?: return
@@ -932,7 +918,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         } else getString(R.string.scroll_down)
     }
 
-    /** A short notice at the top of the chat (after Frosty's chat notification). */
     fun showNotice(text: CharSequence) {
         _binding?.chatToast?.show(text)
     }
@@ -986,7 +971,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** Debug-only player panel; empty until the view model exists. */
     fun debugSections(): List<DebugSection> = if (isAdded) viewModel.debugSections() else emptyList()
 
     fun isActive(): Boolean? {
@@ -1016,7 +1000,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         binding.channelRewards.contentDescription = listOfNotNull(getString(R.string.channel_rewards_title), text).joinToString(", ")
     }
 
-    /** 465 500 -> "465,5 тыс." like Twitch; exact below a thousand. */
     private fun compactPoints(value: Int): String {
         val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
         return when {
@@ -1026,15 +1009,13 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    /** The streamer's chat colour and broadcaster badge, for the player's channel title. */
     fun broadcasterLook(): Pair<String?, String?>? = if (isAdded) viewModel.broadcasterColor to viewModel.broadcasterBadgeUrl() else null
 
-    /** The rewards sheet reports a fresh balance for the chat bar's points pill. */
     fun updatePointsBalance(balance: Int, free: Boolean, iconUrl: String?) {
         if (isAdded) viewModel.updatePointsBalance(balance, free, iconUrl)
     }
 
-    /** You in this channel's chat (name, colour, badges); null when signed out. */
+    /** Null when signed out. */
     fun selfInfo(): ChatSelfInfo? = if (isAdded) viewModel.selfInfo(arguments?.getString(KEY_CHANNEL_LOGIN)) else null
 
     fun reconnect() {

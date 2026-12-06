@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Svaga+ Viewer Hub: the website's viewer centre (style, collection, subscriptions) in the app. */
 @AndroidEntryPoint
 class SvagaHubActivity : AppCompatActivity() {
 

@@ -19,7 +19,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Small shared view helpers for the Viewer Hub tabs. */
 internal object SvagaHubUi {
 
     data class Rarity(val label: String, val color: Int)
@@ -64,10 +63,8 @@ internal object SvagaHubUi {
         )
     }
 
-    /** "март 2024" from an ISO date, or null. */
     fun monthYear(iso: String?): String? = format(iso, "LLLL yyyy")
 
-    /** "12 апреля" from an ISO date, or null. */
     fun dayMonth(iso: String?): String? = format(iso, "d MMMM")
 
     private fun format(iso: String?, pattern: String): String? {
@@ -75,7 +72,6 @@ internal object SvagaHubUi {
         return SimpleDateFormat(pattern, Locale.forLanguageTag("ru")).format(Date(millis))
     }
 
-    /** "1 месяц / 2 месяца / 5 месяцев". */
     fun months(count: Int): String {
         val mod10 = count % 10
         val mod100 = count % 100
@@ -93,7 +89,6 @@ internal object SvagaHubUi {
             .setAllCornerSizes(dp(context, 6).toFloat()).build()
     }
 
-    /** Chip with 4dp corners instead of a pill. */
     fun rect(chip: com.google.android.material.chip.Chip): com.google.android.material.chip.Chip = chip.apply {
         chipCornerRadius = dp(context, 4).toFloat()
     }

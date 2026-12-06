@@ -2,11 +2,7 @@ package com.github.andreyasadchy.xtra.svagaplus
 
 import java.net.URI
 
-/**
- * Svaga+ backend addresses: validation, the presets the dev menu offers, and the
- * per-backend suffix for stored viewer accounts. Prod keeps the legacy (unsuffixed)
- * storage keys so existing installs stay signed in.
- */
+/** Prod keeps the legacy (unsuffixed) storage keys so existing installs stay signed in. */
 object SvagaBackend {
 
     const val PROD_URL = SvagaPlusApi.DEFAULT_BACKEND_URL

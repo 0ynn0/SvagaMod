@@ -4,10 +4,6 @@ import android.graphics.Color
 import com.github.andreyasadchy.xtra.model.chat.NamePaint
 import kotlin.math.roundToInt
 
-/**
- * Parses Svaga+ viewer nickname CSS declarations (`name_css`, `name_gradient`, `name_color`)
- * into native Android colors and [NamePaint] shaders/shadows compatible with `NamePaintSpan`.
- */
 object SvagaCssStyleParser {
 
     private val hexColorRegex = Regex("""#([0-9a-fA-F]{3,8})\b""")
@@ -44,9 +40,7 @@ object SvagaCssStyleParser {
             ?: nameGradient?.trim()?.takeIf { it.isNotEmpty() }
 
         if (bgValue != null) {
-            // Server presets painted with an (often animated) image, clipped to the text like
-            // 7TV paints. Their glow/outline shadows still apply; until the image loads the
-            // name shows in the glow colour.
+            // Image-filled presets keep their shadows; until the image loads the name uses the glow colour.
             urlRegex.find(bgValue)?.let { match ->
                 val paint = NamePaint(
                     id = "svaga:$login",
@@ -253,11 +247,8 @@ object SvagaCssStyleParser {
     }
 
     /**
-     * CSS `drop-shadow(dx dy blur color)` in CSS px -> `Paint.setShadowLayer` arguments in
-     * device px. CSS px are density-independent (1 CSS px = 1 dp), and the CSS blur radius is
-     * twice the Gaussian sigma while Skia turns a shadow radius into sigma as
-     * `radius * 0.57735 + 0.5`. Without this the glow came out about half as wide as on the
-     * website and extension, and a 1px outline as a hairline.
+     * 1 CSS px = 1 dp; the CSS blur radius is twice the Gaussian sigma, while Skia maps a shadow
+     * radius to sigma as `radius * 0.57735 + 0.5`. Unconverted, glows render about half as wide.
      */
     fun toAndroidShadow(dx: Float, dy: Float, blur: Float, color: Int, density: Float): NamePaint.Shadow {
         val sigma = blur.coerceAtLeast(0f) * density / 2f
@@ -293,8 +284,7 @@ object SvagaCssStyleParser {
                 val blur = nums.getOrElse(2) { 0f }
                 val shadow = toAndroidShadow(dx, dy, blur, color, density)
                 shadows.add(shadow)
-                // A soft centred glow drawn once read weaker on the phone than on the site;
-                // a second identical pass makes it stronger. Outlines and offset shadows stay single.
+                // A centred glow drawn once reads weaker than on the site, so draw it twice.
                 if (dx == 0f && dy == 0f && blur >= GLOW_MIN_BLUR) shadows.add(shadow)
             }
         }

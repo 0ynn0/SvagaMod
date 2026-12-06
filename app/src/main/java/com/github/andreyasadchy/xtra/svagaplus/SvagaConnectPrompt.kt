@@ -13,10 +13,7 @@ import com.google.android.material.snackbar.Snackbar
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * One-tap Svaga+ prompts on the main screen: "Reconnect" after the server rejected
- * the stored token, and "Connect" once per Twitch account that has no Svaga+ account.
- */
+/** "Reconnect" after the server rejected the token; "Connect" once per Twitch account without Svaga+. */
 @Singleton
 class SvagaConnectPrompt @Inject constructor(
     private val authManager: SvagaAuthManager,

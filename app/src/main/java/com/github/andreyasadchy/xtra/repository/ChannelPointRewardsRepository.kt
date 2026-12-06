@@ -49,7 +49,7 @@ class ChannelPointRewardsRepository @Inject constructor(
         }
     }
 
-    /** A bet of [points] on [outcomeId] of prediction [eventId]; never retried, like a redemption. */
+    /** Never retried: it spends points. */
     suspend fun predict(headers: Map<String, String>, eventId: String, outcomeId: String, points: Int, transactionId: String): MakePredictionResponse {
         require(!headers[C.HEADER_TOKEN].isNullOrBlank())
         require(eventId.isNotBlank() && outcomeId.isNotBlank() && points > 0 && transactionId.isNotBlank())
@@ -70,7 +70,7 @@ class ChannelPointRewardsRepository @Inject constructor(
         }
     }
 
-    /** A vote for [choiceId] in poll [pollId], free or paid with [channelPoints]; sent once, like a bet. */
+    /** Never retried: a paid vote spends points. */
     suspend fun votePoll(headers: Map<String, String>, pollId: String, choiceId: String, userId: String, voteId: String, channelPoints: Int = 0): VoteInPollResponse {
         require(!headers[C.HEADER_TOKEN].isNullOrBlank())
         require(pollId.isNotBlank() && choiceId.isNotBlank() && userId.isNotBlank() && voteId.isNotBlank())
@@ -137,9 +137,8 @@ class ChannelPointRewardsRepository @Inject constructor(
         else customRewardBody(channelId, reward, text, transactionId)
 
     /**
-     * "Highlight my message": Twitch's own mutation, sent as a persisted query (hash as used
-     * by Twitch's web client, also used by the open-source StreamNook client). An outdated hash is
-     * answered with PersistedQueryNotFound before anything runs, so no points are spent.
+     * Persisted query with the hash Twitch's web client uses. An outdated hash is answered
+     * with PersistedQueryNotFound before anything runs, so no points are spent.
      */
     private fun highlightBody(channelId: String, reward: ChannelPointRewardOption, text: String?, transactionId: String) = buildJsonObject {
         put("operationName", "SendHighlightedChatMessage")

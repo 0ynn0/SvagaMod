@@ -8,10 +8,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 
-/**
- * What the portrait player's streamer panel shows: who is streaming, what, the stream's
- * tags and Twitch content-classification labels, and the channel's top gifters and cheerers.
- */
 data class ChannelPanelInfo(
     val login: String,
     val displayName: String,
@@ -19,7 +15,7 @@ data class ChannelPanelInfo(
     val title: String?,
     val game: String?,
     val tags: List<String>,
-    /** Twitch's own localized label names ("Игра c рейтингом «Для взрослых»"); empty when none. */
+    /** Twitch's localized label names; empty when none. */
     val contentLabels: List<String>,
     val giftLeaders: List<Leader>,
     val bitsLeaders: List<Leader>,
@@ -29,10 +25,9 @@ data class ChannelPanelInfo(
     data class Leader(val rank: Int, val score: Int, val name: String, val avatarUrl: String?)
 }
 
-/** Parses the panel's GraphQL answer; null when Twitch did not return the user. */
 object ChannelPanelParser {
 
-    /** One request for everything the panel needs; anonymous access is enough. */
+    /** Works anonymously. */
     const val QUERY = "query ChannelPanel(\$login: String!) { user(login: \$login) { id login displayName profileImageURL(width: 70) " +
         "broadcastSettings { title game { displayName } } " +
         "stream { id freeformTags { name } contentClassificationLabels { id localizedName } } " +

@@ -1151,8 +1151,7 @@
         <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <!-- Text over a thumbnail (duration, viewers, date...): on a dark glass chip, readable
-         on any picture, like the stream timer chip (after Frosty). -->
+    <!-- Text over a thumbnail: on a dark chip so it reads on any picture. -->
     <style name="ThumbnailItem">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

@@ -290,7 +290,6 @@ class MessageClickedDialog : BottomSheetDialogFragment(), IntegrityDialog.Callba
         }
     }
 
-    /** Like the browser extension: "CHANNEL / SWAGOMETER", the score big, social rating after it. */
     private fun renderSocialRating(rating: SvagaSocialRating) {
         with(binding) {
             svagaRatingRow.visibility = View.VISIBLE

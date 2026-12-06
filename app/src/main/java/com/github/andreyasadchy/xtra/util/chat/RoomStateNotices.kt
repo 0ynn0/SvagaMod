@@ -6,10 +6,8 @@ import com.github.andreyasadchy.xtra.model.chat.RoomState
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 
 /**
- * Chat lines for chat mode changes, like Twitch's own ("The chat is now in subscribers-only
- * mode"). A ROOMSTATE after joining carries only the tags that changed; [merge] keeps the
- * full state and [changes] says what each changed tag means. The state on joining is not
- * announced.
+ * A ROOMSTATE after joining carries only the tags that changed, so [merge] keeps the full state.
+ * The state on joining is not announced.
  */
 object RoomStateNotices {
 

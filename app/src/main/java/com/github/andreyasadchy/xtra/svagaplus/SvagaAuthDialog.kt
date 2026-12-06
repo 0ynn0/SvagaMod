@@ -46,16 +46,10 @@ import javax.inject.Inject
 /**
  * Svaga+ viewer sign-in and Telegram linking.
  *
- * Sign-in is the flow the browser extension uses: the server builds the Twitch
- * authorize link for `<backend>/viewer-connect`, the WebView shows only Twitch's
- * pages, and the redirect is caught before the Svaga+ site loads, so the one-time
- * code is exchanged exactly once, by the app.
- *
- * Telegram linking reuses the site's own Telegram step, which the site shows only
- * right after its own Twitch code exchange. So in that mode the same authorize link
- * is loaded WITHOUT catching the redirect: Twitch cookies are shared, Twitch sends
- * the code straight to the site, and the site offers the Telegram bot or Telegram
- * Login. The sheet closes once the app's own `/viewer/me` says Telegram is linked.
+ * Sign-in catches the Twitch redirect before the Svaga+ site loads, so the one-time code is
+ * exchanged exactly once, by the app. Telegram linking loads the same authorize link WITHOUT
+ * catching the redirect, because the site shows its Telegram step only right after its own
+ * code exchange. The sheet closes once `/viewer/me` reports Telegram as linked.
  */
 @AndroidEntryPoint
 class SvagaAuthDialog : DialogFragment() {
@@ -95,7 +89,6 @@ class SvagaAuthDialog : DialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        // A sign-in that moved on to Telegram linking resumes there after rotation.
         outState.putBoolean(STATE_LINK_MODE, linkMode)
     }
 
@@ -174,7 +167,6 @@ class SvagaAuthDialog : DialogFragment() {
         return root
     }
 
-    /** Logo, headline, one line of text and the fake-progress bar, shown while the app works. */
     private fun buildWorkingPanel(ctx: android.content.Context): View {
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -249,8 +241,6 @@ class SvagaAuthDialog : DialogFragment() {
         if (linkMode && waitingForTelegram) checkTelegramLinked()
     }
 
-    // region sign-in
-
     private fun startSignIn() {
         callbackHandled = false
         request = null
@@ -259,15 +249,13 @@ class SvagaAuthDialog : DialogFragment() {
             authManager.beginSignIn()
                 .onSuccess { req ->
                     request = req
-                    // Stays behind the panel: a viewer who allowed Svaga+ before is sent straight
-                    // back and never sees Twitch. The page is revealed only if it waits for them.
+                    // Stays hidden: a viewer who allowed Svaga+ before is redirected without seeing Twitch.
                     webView?.loadUrl(req.authorizeUrl)
                 }
                 .onFailure { showError(it.message ?: getString(R.string.connection_error)) { startSignIn() } }
         }
     }
 
-    /** Returns true when [url] was the sign-in redirect and must not be loaded. */
     private fun handleRedirect(url: String): Boolean {
         val req = request ?: return false
         val callback = SvagaOAuth.parseCallback(url, req.redirectUri, req.state) ?: return false
@@ -316,10 +304,6 @@ class SvagaAuthDialog : DialogFragment() {
             },
         )
     }
-
-    // endregion
-
-    // region Telegram linking
 
     private fun startTelegramLink() {
         if (authManager.currentToken == null) {
@@ -392,11 +376,6 @@ class SvagaAuthDialog : DialogFragment() {
         return false
     }
 
-    // endregion
-
-    // region UI state
-
-    /** The branded panel with the fake-progress bar; [restart] starts the bar from zero. */
     private fun showWorking(title: String, subtitle: String, restart: Boolean) {
         titleView?.text = null
         statusView?.isVisible = false
@@ -409,7 +388,6 @@ class SvagaAuthDialog : DialogFragment() {
         if (restart) fakeBar?.start() else fakeBar?.resume()
     }
 
-    /** A page (Twitch or the Svaga+ site) that needs the viewer. */
     private fun showWeb(title: String, hint: String) {
         fakeBar?.pause()
         panel?.isVisible = false
@@ -420,7 +398,6 @@ class SvagaAuthDialog : DialogFragment() {
         webContainer?.isVisible = true
     }
 
-    /** Plain text with actions below: errors and the Telegram offer. */
     private fun showMessage(title: String, text: String) {
         fakeBar?.reset()
         panel?.isVisible = false
@@ -436,7 +413,6 @@ class SvagaAuthDialog : DialogFragment() {
         showActions(primary = getString(R.string.svaga_signin_retry) to retry, secondary = null)
     }
 
-    /** First page that finished loading behind the panel: show it, it waits for the viewer. */
     private fun revealPage(url: String) {
         if (panel?.isVisible != true || callbackHandled || url == "about:blank") return
         if (linkMode) {
@@ -463,10 +439,6 @@ class SvagaAuthDialog : DialogFragment() {
         context?.let { Toast.makeText(it, text, Toast.LENGTH_LONG).show() }
     }
 
-    // endregion
-
-    // region WebView
-
     @SuppressLint("SetJavaScriptEnabled")
     private fun configure(view: WebView) {
         view.settings.javaScriptEnabled = true
@@ -479,7 +451,6 @@ class SvagaAuthDialog : DialogFragment() {
         applyDarkMode(view)
     }
 
-    /** Handles links that must leave the WebView; returns true when [url] was handled. */
     private fun routeExternal(url: String): Boolean {
         if (SvagaTelegramLinks.isTelegramChatLink(url)) {
             if (openTelegram(url) && linkMode) onTelegramLeftToBot()
@@ -544,7 +515,6 @@ class SvagaAuthDialog : DialogFragment() {
         }
     }
 
-    /** A window the site opened: Telegram Login stays here, a bot link goes to the Telegram app. */
     private inner class PopupClient : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
             route(view, request.url.toString())
@@ -588,8 +558,6 @@ class SvagaAuthDialog : DialogFragment() {
         }
     }
 
-    // endregion
-
     override fun onDestroyView() {
         pollJob?.cancel()
         popupView?.let { closePopup(it) }
@@ -630,7 +598,6 @@ class SvagaAuthDialog : DialogFragment() {
             arguments = Bundle().apply { putString(ARG_MODE, MODE_LINK_TELEGRAM) }
         }
 
-        /** Shows [dialog] unless a Svaga+ sheet is already open in [manager]. */
         fun showOnce(manager: FragmentManager, dialog: SvagaAuthDialog = signIn()) {
             if (manager.findFragmentByTag(TAG) == null) dialog.show(manager, TAG)
         }

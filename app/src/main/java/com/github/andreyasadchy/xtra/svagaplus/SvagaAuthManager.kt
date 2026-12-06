@@ -51,11 +51,7 @@ class SvagaAuthManager @Inject constructor(
 
     fun getRedirectUri(): String = "${api.getBackendUrl()}/viewer-connect"
 
-    /**
-     * Starts the viewer sign-in the extension uses: asks the server for the Twitch
-     * authorize link bound to a fresh state and refuses any link that is not Twitch's
-     * or would send the code to another redirect.
-     */
+    /** Rejects an authorize link that is not Twitch's or would send the code to another redirect. */
     suspend fun beginSignIn(): Result<SvagaSignInRequest> {
         val redirectUri = getRedirectUri()
         val state = SvagaOAuth.newState()
@@ -117,7 +113,6 @@ class SvagaAuthManager @Inject constructor(
         setReconnectFlag(false)
     }
 
-    /** Reloads the account stored for the backend that is now active. */
     fun onBackendChanged() {
         _account.value = loadStoredAccount()
         _reconnectNeeded.value = loadReconnectFlag()
@@ -128,7 +123,6 @@ class SvagaAuthManager @Inject constructor(
         }
     }
 
-    /** Dev tools only: replaces the stored token without asking the server. */
     fun overrideTokenForDebug(rawToken: String) {
         val account = _account.value ?: return
         val updated = account.copy(token = rawToken)
@@ -186,10 +180,7 @@ class SvagaAuthManager @Inject constructor(
     }
 
     companion object {
-        /**
-         * flask-jwt-extended answers 401 for a missing or expired token and 422 for a
-         * malformed or wrongly signed one; both mean the stored token is dead.
-         */
+        /** flask-jwt-extended: 401 = missing/expired, 422 = malformed/bad signature; both mean a dead token. */
         fun isRejectedTokenStatus(status: Int): Boolean = status == 401 || status == 422
 
         private const val KEY_SVAGA_TOKEN = "svaga_viewer_token"

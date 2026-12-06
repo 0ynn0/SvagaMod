@@ -158,7 +158,6 @@
                 tools:text="game"
                 tools:visibility="visible" />
 
-            <!-- Twitch content classification ("Intended for certain audiences"): tap to expand. -->
             <LinearLayout
                 android:id="@+id/contentLabel"
                 android:layout_width="wrap_content"
@@ -482,7 +481,6 @@
             android:visibility="gone"
             tools:visibility="visible">
 
-            <!-- Pulsing live dot (after Frosty's LiveIndicator). -->
             <com.github.andreyasadchy.xtra.ui.view.LiveIndicatorView
                 android:id="@+id/uptimeIcon"
                 android:layout_width="22dp"
@@ -611,7 +609,6 @@
 
     </LinearLayout>
 
-    <!-- While watching a rewind: a clear way back to the live stream, like Twitch's. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/goLive"
         android:layout_width="wrap_content"

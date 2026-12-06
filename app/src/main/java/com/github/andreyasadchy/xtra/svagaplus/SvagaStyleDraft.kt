@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The style being edited for one channel; turns into the website's save body. */
 data class SvagaStyleDraft(
     val mode: Mode = Mode.NONE,
     val color: String = DEFAULT_COLOR,

@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.github.andreyasadchy.xtra.devtools.DebugSection
 import java.util.Locale
 
-/** Turns player state into the "Видео" tab of the debug panel. Main thread only. */
+/** Main thread only. */
 @OptIn(UnstableApi::class)
 internal object PlayerDebugReport {
 

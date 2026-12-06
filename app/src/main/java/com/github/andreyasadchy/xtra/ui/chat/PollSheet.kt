@@ -49,10 +49,6 @@ import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * The channel's poll like Twitch's panel: the question and time left, each choice with a
- * bar of its share and its votes, and a free vote: pick a choice, then Vote.
- */
 @AndroidEntryPoint
 class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener {
     @Inject lateinit var sessions: ChannelPointRewardsSessionProvider
@@ -173,8 +169,7 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
             extra?.let { getString(R.string.poll_your_extra, resources.getQuantityString(R.plurals.poll_votes, it, number.format(it))) },
         ).joinToString("\n")
         val chosen = list.find { it.id != null && it.id == selected && selectable(it) }
-        // One button: the free vote, then (if the channel allows) one paid vote per tap,
-        // keeping the chosen option, with the price in brackets like Twitch.
+        // One button: the free vote, then (if the channel allows) one paid vote per tap.
         vote.isVisible = open && (voted == null || cost != null)
         val price = if (voted != null) cost else null
         vote.isEnabled = chosen != null && !sending &&
@@ -192,7 +187,6 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
         } else if (poll.status == "ACTIVE") getString(R.string.poll_label) else getString(R.string.poll_ended)
     }
 
-    /** A choice as Twitch draws it: a bar filled to its share behind its title, share and votes. */
     private fun choiceRow(choice: Poll.PollChoice, share: Int, highlighted: Boolean, winner: Boolean, clickable: Boolean): View {
         val context = requireContext()
         val fill = ClipDrawable(GradientDrawable().apply {
@@ -230,7 +224,7 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
         }
     }
 
-    /** The free vote, or a paid one, which the first time asks first (with "Don't show again"). */
+    /** The first paid vote asks first (with "Don't show again"). */
     private fun onVoteClicked() {
         val poll = chatViewModel.currentPoll.value ?: return
         val voted = poll.id?.let { chatViewModel.pollVotes.value[it] }
@@ -276,7 +270,6 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
         }
     }
 
-    /** The free vote, or [paid]: extra votes bought with channel points (count x cost). */
     private fun castVote(paid: Boolean) {
         if (sending) return
         val poll = chatViewModel.currentPoll.value ?: return
@@ -329,7 +322,6 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
         }
     }
 
-    /** Twitch's VoteInPollErrorCode in words. */
     private fun rejection(context: Context, code: String?): String = when (code) {
         "POLL_NOT_FOUND", "POLL_NOT_ACTIVE" -> context.getString(R.string.poll_error_closed)
         "VOTE_ID_CONFLICT" -> context.getString(R.string.poll_error_in_progress)
@@ -376,7 +368,6 @@ class PollSheet : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener 
         private const val CHANNEL_ID = "pollChannelId"
         private const val CHANNEL_LOGIN = "pollChannelLogin"
         private const val PURPLE = 0xFF9147FF.toInt()
-        /** Set when the viewer ticked "Don't show again" on the paid vote warning. */
         private const val PREF_SKIP_PAID_VOTE_WARNING = "poll_skip_paid_vote_warning"
 
         fun newInstance(channelId: String, channelLogin: String) = PollSheet().apply {

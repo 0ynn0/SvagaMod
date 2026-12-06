@@ -8,10 +8,8 @@ import android.widget.TextView
 import com.github.andreyasadchy.xtra.R
 
 /**
- * One shared once-a-second tick for every stream timer on screen (cards, channel header,
- * chat), as Frosty does with its shared timer service (tommyxchow/frosty, AGPL-3.0,
- * services/shared_timer_service.dart): all timers change together, and the tick runs only
- * while at least one timer is attached.
+ * One shared tick for every stream timer on screen, after Frosty's shared timer service
+ * (tommyxchow/frosty, AGPL-3.0, services/shared_timer_service.dart). Runs only while a timer is attached.
  */
 object UptimeTicker {
 
@@ -27,10 +25,7 @@ object UptimeTicker {
         }
     }
 
-    /**
-     * Shows the time since [startedAtMillis] (epoch ms) in [view] as `H:MM:SS` and keeps it
-     * ticking while the view is attached. Null stops it and clears the text.
-     */
+    /** [startedAtMillis] is epoch ms; null stops the timer and clears the text. */
     fun bind(view: TextView, startedAtMillis: Long?) {
         view.setTag(R.id.uptimeStartedAt, startedAtMillis)
         if (view.getTag(R.id.uptimeAttachListener) == null) {
@@ -70,7 +65,7 @@ object UptimeTicker {
         view.text = format(System.currentTimeMillis() - startedAt)
     }
 
-    /** `H:MM:SS`, hours not padded and not capped at a day, like Twitch and Frosty. */
+    /** `H:MM:SS`; hours are not padded and not capped at a day. */
     fun format(elapsedMillis: Long): String {
         val total = (elapsedMillis / 1000).coerceAtLeast(0)
         val hours = total / 3600

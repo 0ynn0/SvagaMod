@@ -72,7 +72,7 @@ class DevToolsFragment : MaterialPreferenceFragment() {
             }
         }
 
-        // Which Twitch tokens this install holds; Channel Points need the web GQL token.
+        // Channel Points need the web GQL token.
         val twitch = screen.category("Twitch-вход")
         val tokens = requireContext().tokenPrefs()
         fun has(value: String?) = if (value.isNullOrBlank()) "нет" else "есть"
@@ -199,7 +199,7 @@ class DevToolsFragment : MaterialPreferenceFragment() {
         }
     }
 
-    /** Expires every cookie visible for [urls]; returns how many were found. */
+    /** Returns how many cookies were found. */
     private fun clearCookies(urls: List<String>): Int {
         val manager = CookieManager.getInstance()
         var count = 0

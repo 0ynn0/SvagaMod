@@ -315,7 +315,7 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
             }.attach()
             ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                // Below the status bar and beside the camera cutout even when the toolbar scrolls away.
+                // On the root, not the toolbar: the toolbar scrolls away.
                 view.updatePadding(left = insets.left, top = insets.top, right = insets.right)
                 windowInsets
             }

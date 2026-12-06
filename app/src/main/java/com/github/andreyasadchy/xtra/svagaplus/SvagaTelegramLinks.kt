@@ -4,13 +4,11 @@ import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 
-/** Pure helpers for the Telegram links the Svaga+ site opens while linking Telegram. */
 object SvagaTelegramLinks {
 
     private val TELEGRAM_HOSTS = setOf("t.me", "telegram.me", "telegram.dog")
     private val USERNAME = Regex("^[A-Za-z][A-Za-z0-9_]{3,31}$")
 
-    /** A link that opens a Telegram chat or bot (`tg:` or https t.me and its mirrors). */
     fun isTelegramChatLink(url: String): Boolean {
         val uri = parse(url) ?: return false
         val scheme = uri.scheme?.lowercase() ?: return false
@@ -19,10 +17,7 @@ object SvagaTelegramLinks {
         return uri.host?.lowercase()?.removePrefix("www.") in TELEGRAM_HOSTS
     }
 
-    /**
-     * `https://t.me/<bot>?start=<payload>` as `tg://resolve?domain=<bot>&start=<payload>`,
-     * which opens the Telegram app directly; null for any other link.
-     */
+    /** `t.me/<bot>?start=` as `tg://resolve`, which opens the Telegram app directly. */
     fun toTgScheme(url: String): String? {
         if (!isTelegramChatLink(url)) return null
         val uri = parse(url) ?: return null
@@ -35,7 +30,6 @@ object SvagaTelegramLinks {
         }
     }
 
-    /** The site's viewer settings page, where it lands once Telegram is linked. */
     fun isViewerSettingsPage(url: String): Boolean {
         val path = parse(url)?.path ?: return false
         return path == "/viewer/settings" || path.startsWith("/viewer/settings/")

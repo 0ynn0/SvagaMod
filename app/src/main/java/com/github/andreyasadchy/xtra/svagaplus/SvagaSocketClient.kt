@@ -30,10 +30,7 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
-/**
- * Lightweight Engine.IO v4 + Socket.IO v4 WebSocket client over OkHttp for `svagaplus.com`.
- * Handles `join_channel`, `leave_channel`, `badge_update`, `social_rating_update`, and `badge_grants_updated`.
- */
+/** Minimal Engine.IO v4 / Socket.IO v4 client over an OkHttp WebSocket. */
 @Singleton
 class SvagaSocketClient @Inject constructor(
     baseOkHttpClient: OkHttpClient,
@@ -68,7 +65,6 @@ class SvagaSocketClient @Inject constructor(
     @Volatile
     var listener: Listener? = null
 
-    /** Read-only state for the debug-only player panel. */
     fun debugRows(): List<Pair<String, String>> = synchronized(lock) {
         listOf(
             "WebSocket" to if (webSocket != null) "открыт" else "закрыт",

@@ -10,12 +10,11 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object UpdateUtils {
 
-    /** SvagaTV releases live in the maintainer's own repository. */
     const val REPOSITORY_URL = "https://github.com/NekitTOP4IK/svagatv"
     const val DEFAULT_RELEASE_API_URL = "https://api.github.com/repos/NekitTOP4IK/svagatv/releases/latest"
     const val DEFAULT_RELEASES_API_URL = "https://api.github.com/repos/NekitTOP4IK/svagatv/releases"
 
-    /** Update sources of the projects this fork came from (and an earlier placeholder): never SvagaTV's. */
+    /** Upstream and placeholder sources a stored pref may still hold; replaced by the default. */
     private val LEGACY_RELEASE_API_URLS = setOf(
         "https://api.github.com/repos/crackededed/xtra/releases/tags/latest",
         "https://api.github.com/repos/tzii/ThystTV/releases/latest",

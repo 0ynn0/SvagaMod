@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The signed-in Twitch account as the main screens show it: login, display name, avatar. */
 data class TwitchAccount(
     val userId: String,
     val login: String,
@@ -26,10 +25,7 @@ data class TwitchAccount(
     val avatarUrl: String?,
 )
 
-/**
- * Remembers the signed-in Twitch account's avatar and display name (one `User` GraphQL
- * query per account, cached in prefs) for the avatar button on the main screens.
- */
+/** Avatar and display name, fetched with one `User` query per account and cached in prefs. */
 @Singleton
 class TwitchAccountProfile @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -49,7 +45,6 @@ class TwitchAccountProfile @Inject constructor(
                 !TwitchApiHelper.getHelixHeaders(context)[C.HEADER_TOKEN].isNullOrBlank())
     }
 
-    /** Re-reads the account after login/logout and fetches the avatar once per account. */
     fun refresh() {
         val current = stored()
         _account.value = current

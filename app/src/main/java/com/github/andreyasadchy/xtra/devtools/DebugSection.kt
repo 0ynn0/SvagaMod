@@ -1,6 +1,5 @@
 package com.github.andreyasadchy.xtra.devtools
 
-/** One titled block of "label: value" rows for the debug-only player panel. */
 data class DebugSection(val title: String, val rows: List<Pair<String, String>>) {
 
     fun toPlainText(): String = buildString {
@@ -15,7 +14,6 @@ data class DebugSection(val title: String, val rows: List<Pair<String, String>>)
             null -> "—"
         }
 
-        /** "12.3 с назад" style age, or "—" for 0. */
         fun age(atMs: Long, nowMs: Long = System.currentTimeMillis()): String {
             if (atMs <= 0L) return "—"
             val seconds = (nowMs - atMs).coerceAtLeast(0L) / 1000.0

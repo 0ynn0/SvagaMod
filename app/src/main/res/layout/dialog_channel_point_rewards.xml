@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Channel Points rewards sheet: balance header, reward grid, confirmation panel. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -67,7 +66,6 @@
             app:icon="@drawable/baseline_sync_24" />
     </LinearLayout>
 
-    <!-- You on this channel: name in your chat colour or Svaga+ style, with your badges. -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/selfCard"
         android:layout_width="match_parent"
@@ -153,7 +151,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- The channel's prediction and poll, as Twitch lists them above the rewards. Built in code. -->
+    <!-- Prediction and poll cards, built in code. -->
     <LinearLayout
         android:id="@+id/eventCards"
         android:layout_width="match_parent"

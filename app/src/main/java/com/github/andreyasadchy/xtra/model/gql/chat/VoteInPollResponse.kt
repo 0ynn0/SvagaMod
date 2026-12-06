@@ -3,7 +3,6 @@ package com.github.andreyasadchy.xtra.model.gql.chat
 import com.github.andreyasadchy.xtra.model.gql.Error
 import kotlinx.serialization.Serializable
 
-/** Twitch's answer to a poll vote (`voteInPoll`). */
 @Serializable
 class VoteInPollResponse(val errors: List<Error>? = null, val data: Data? = null) {
     @Serializable class Data(val voteInPoll: Payload? = null)

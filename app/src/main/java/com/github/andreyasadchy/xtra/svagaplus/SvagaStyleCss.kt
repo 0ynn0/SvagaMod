@@ -4,9 +4,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Builds the nickname CSS the same way the server's `_build_name_css` and
- * `build_name_effect_css` do, so the hub preview runs through the exact parser and
- * spans the chat uses for `name_css`. Fonts are applied separately as a span.
+ * Mirrors the server's `_build_name_css` and `build_name_effect_css`, so the hub preview goes
+ * through the same parser and spans as chat. Fonts are applied separately.
  */
 object SvagaStyleCss {
 
@@ -53,8 +52,6 @@ object SvagaStyleCss {
         else String.format(Locale.US, "%.2f", rounded).trimEnd('0').trimEnd('.')
     }
 
-    // region colours
-
     private val HEX6 = Regex("^#[0-9a-fA-F]{6}$")
 
     fun isHexColor(value: String?): Boolean = value != null && HEX6.matches(value)
@@ -62,7 +59,7 @@ object SvagaStyleCss {
     /** `#rrggbb` (lower case) from an opaque ARGB int; alpha is dropped as the server wants. */
     fun hex(argb: Int): String = String.format(Locale.US, "#%06x", argb and 0xFFFFFF)
 
-    /** ARGB from `#rrggbb` / `#rgb`, or null. Kept free of android.graphics for unit tests. */
+    /** Kept free of android.graphics so plain unit tests can run it. */
     fun parseHex(value: String?): Int? {
         val v = value?.trim()?.removePrefix("#") ?: return null
         val full = when (v.length) {
@@ -72,11 +69,8 @@ object SvagaStyleCss {
         }
         return full.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
     }
-
-    // endregion
 }
 
-/** An editable two-to-four stop linear or radial gradient. */
 data class SvagaGradientSpec(
     val radial: Boolean = false,
     val angle: Int = 90,
@@ -84,16 +78,13 @@ data class SvagaGradientSpec(
 ) {
     data class Stop(val color: String, val position: Float)
 
-    /** Stops sorted by position (CSS clamps out-of-order stops); the editor keeps its own order. */
+    /** Sorted because CSS clamps out-of-order stops; the editor keeps its own order. */
     fun toCss(): String {
         val body = stops.sortedBy { it.position }.joinToString(", ") { "${it.color} ${SvagaStyleCss.number(it.position)}%" }
         return if (radial) "radial-gradient(circle, $body)" else "linear-gradient(${angle}deg, $body)"
     }
 
-    /**
-     * Adds a colour in the middle of the widest gap between existing stops (or at the end),
-     * copying the colour on its left. Existing stops keep their positions.
-     */
+    /** Inserts a stop mid-way in the widest gap without moving existing stops; returns its index. */
     fun withAddedStop(): Pair<SvagaGradientSpec, Int> {
         if (stops.size >= MAX_STOPS) return this to stops.lastIndex
         val sorted = stops.sortedBy { it.position }
@@ -121,9 +112,8 @@ data class SvagaGradientSpec(
         private val ANGLE = Regex("""^\s*(-?\d+(?:\.\d+)?)deg\s*$""")
 
         /**
-         * Reads gradients the editor itself writes (hex stops with % positions, `Ndeg` or
-         * radial). Anything richer (conic, rgba, `to right`) returns null so the editor can
-         * offer to start a new gradient instead of silently rewriting it.
+         * Reads only what the editor writes (hex stops, `Ndeg`, radial); anything richer returns
+         * null so the editor never silently rewrites it.
          */
         fun parse(css: String?): SvagaGradientSpec? {
             val value = css?.trim() ?: return null

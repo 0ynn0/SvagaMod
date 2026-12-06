@@ -14,7 +14,6 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The viewer's own Svaga+ endpoints (`/api/viewer/...`), as the website's viewer centre uses them. */
 @Singleton
 class SvagaViewerApi @Inject constructor(
     private val api: SvagaPlusApi,
@@ -69,8 +68,6 @@ class SvagaViewerApi @Inject constructor(
     }
 
     suspend fun credits(token: String?) = authed(token, "GET", "/api/viewer/credits") { SvagaViewerParsers.credits(it) }
-
-    // region plumbing
 
     private suspend fun <T> public(path: String, parse: (JsonObject) -> T): SvagaResult<T> =
         execute(null, "GET", path, null, parse)
@@ -127,6 +124,4 @@ class SvagaViewerApi @Inject constructor(
     private companion object {
         val JSON = "application/json; charset=utf-8".toMediaType()
     }
-
-    // endregion
 }

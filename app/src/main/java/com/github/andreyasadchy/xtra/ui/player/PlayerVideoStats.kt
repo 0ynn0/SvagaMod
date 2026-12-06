@@ -25,11 +25,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * "Video stats" over the player, like Twitch's: latency to the broadcaster first, then the
- * picture, bitrate, codecs and buffer. The card never overflows the player: it takes the
- * rows that fit between the top and bottom control bars, in that order, and hides itself
- * when not even the latency fits (a small window) or the player is minimized or in PiP.
- * Only its close button takes touches; everything else falls through to the player.
+ * Shows only the rows that fit between the control bars and hides itself when none fit or the
+ * player is minimized or in PiP. Only its close button takes touches.
  */
 internal class PlayerVideoStats(
     private val host: FrameLayout,
@@ -140,7 +137,6 @@ internal class PlayerVideoStats(
         card.visibility = View.VISIBLE
     }
 
-    /** Latency first: it is what this card is for. */
     private fun statRows(player: Player): List<Pair<String, String>> {
         val rows = mutableListOf<Pair<String, String>>()
         if (player.isCurrentMediaItemLive) {
@@ -209,7 +205,6 @@ internal class PlayerVideoStats(
 
         private const val LABEL_COLOR = 0xB2FFFFFF.toInt()
 
-        /** How many stat rows fit in a player [heightPx] tall, between both control bars. */
         fun rowsThatFit(heightPx: Int, density: Float): Int {
             val free = heightPx - (TOP_RESERVE_DP + BOTTOM_RESERVE_DP + HEADER_DP + PADDING_DP) * density
             if (free <= 0f) return 0

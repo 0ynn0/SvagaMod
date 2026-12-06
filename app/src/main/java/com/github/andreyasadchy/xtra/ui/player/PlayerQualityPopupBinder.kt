@@ -113,9 +113,8 @@ internal class PlayerQualityPopupBinder(
             lineHeight(PRIMARY_LABEL_TEXT_SIZE_SP) + (if (stableCodecHeight) lineHeight(12f) else 0) + dp(12f),
         )
         entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->
-            // Weights instead of precomputed pixel widths: the card can be narrower than the
-            // policy width, which pushed the last column past its edge. weightSum keeps an
-            // incomplete last row at the same chip width, centred.
+            // Weights, not pixel widths: the card can be narrower than the policy width.
+            // weightSum keeps an incomplete last row at the same chip width, centred.
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER

@@ -107,7 +107,7 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Svaga+ social rating across the whole card (the caption is long), styled like the browser extension's card. -->
+            <!-- Spans the whole card: the rating caption is long. -->
             <LinearLayout
                 android:id="@+id/svagaRatingRow"
                 android:layout_width="match_parent"

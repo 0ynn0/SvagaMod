@@ -10,7 +10,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** Pure parsers for `/api/viewer/...` responses. [resolve] turns relative paths into URLs. */
 object SvagaViewerParsers {
 
     private fun JsonObject.str(key: String): String? =

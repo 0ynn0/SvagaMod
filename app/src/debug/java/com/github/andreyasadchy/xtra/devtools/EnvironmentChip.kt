@@ -16,7 +16,6 @@ import com.github.andreyasadchy.xtra.svagaplus.SvagaBackend
 import com.github.andreyasadchy.xtra.svagaplus.SvagaPlusApi
 import com.github.andreyasadchy.xtra.util.prefs
 
-/** Small "DEV · staging" label on every screen of a debug build. Tap opens the dev menu. */
 internal object EnvironmentChip {
 
     const val PREF_SHOW = "devtools_show_env_chip"

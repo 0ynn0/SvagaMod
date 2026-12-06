@@ -888,7 +888,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** Opens a channel page over the current screen, minimizing the player like channel links do. */
     fun openChannel(channelId: String?, channelLogin: String?, channelName: String?, channelImage: String?) {
         if (channelId.isNullOrBlank() && channelLogin.isNullOrBlank()) return
         playerFragment?.minimize()
@@ -1299,8 +1298,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (version < 13) {
             prefs.edit {
-                // Live pause used to be off by default (from Xtra), so installs kept it off.
-                // The default is on now; turn it on once for existing installs too.
+                // Live pause was off by default in Xtra; move existing installs to the new default once.
                 putBoolean(C.PLAYER_PAUSE, true)
                 putInt(C.SETTINGS_VERSION, 13)
             }

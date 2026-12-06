@@ -18,12 +18,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Downloads, caches, and creates Android [Typeface] spans for Svaga+ custom nickname `font_presets`.
- * Supports direct `.ttf` / `.otf` CDN paths, Google Fonts CSS (`@font-face` extraction with a
- * TTF User-Agent so Google Fonts serves Android-compatible TrueType binaries), pixel-font anti-aliasing
- * control, and `size_adjust` scaling.
- */
 @Singleton
 class SvagaFontManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -38,10 +32,7 @@ class SvagaFontManager @Inject constructor(
     private val presetRegistry = ConcurrentHashMap<String, SvagaFontPreset>()
     private val inFlightIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
-    /**
-     * When a font last failed to load. Without this, every chat line and preview that asks
-     * for an unavailable font started a new download (Google CSS + HEAD + GET).
-     */
+    /** Last failure per font, so an unavailable font is not re-downloaded for every chat line. */
     private val failedAt = ConcurrentHashMap<String, Long>()
 
     var onFontReadyCallback: (() -> Unit)? = null
@@ -139,7 +130,6 @@ class SvagaFontManager @Inject constructor(
         if (cdn != null) {
             if (cdn.endsWith(".woff2", ignoreCase = true)) {
                 if (!preset.fontFamily.isNullOrBlank()) {
-                    // Try .ttf sibling first, otherwise Google Fonts fallback by family name
                     val ttfCandidate = api.resolveAbsoluteUrl(cdn.dropLast(6) + ".ttf")
                     if (ttfCandidate != null && headExists(ttfCandidate)) {
                         return ttfCandidate

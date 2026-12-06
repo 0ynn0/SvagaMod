@@ -18,7 +18,6 @@ class FollowedStreamsDataSource(
     private val enableIntegrity: Boolean,
     private val apiPref: List<String>,
     private val networkLibrary: String?,
-    /** Every loaded page of live streams; true for the first page (a fresh list). */
     private val onPage: (first: Boolean, streams: List<Stream>) -> Unit = { _, _ -> },
 ) : PagingSource<Int, Stream>() {
     private var api: String? = null

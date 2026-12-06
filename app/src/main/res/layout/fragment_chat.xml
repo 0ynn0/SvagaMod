@@ -25,7 +25,6 @@
                 android:layout_height="match_parent"
                 tools:listitem="@layout/chat_list_item" />
 
-            <!-- Auto-scroll paused: back to the newest, with how many came in (after Frosty). -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDown"
                 style="?attr/materialButtonStyle"
@@ -46,7 +45,6 @@
                 app:iconSize="18dp"
                 tools:visibility="visible" />
 
-            <!-- Notices about the chat (copied, rejected messages, reconnecting), after Frosty. -->
             <com.github.andreyasadchy.xtra.ui.view.ChatToastView
                 android:id="@+id/chatToast"
                 android:layout_width="match_parent"
@@ -96,7 +94,6 @@
             app:layout_constraintBottom_toTopOf="@id/emoteMenu"
             tools:visibility="visible">
 
-            <!-- Points block like Twitch's app: a rounded rectangle with the channel's points icon and balance. -->
             <LinearLayout
                 android:id="@+id/channelRewards"
                 android:layout_width="wrap_content"
@@ -134,7 +131,6 @@
                     tools:visibility="visible" />
             </LinearLayout>
 
-            <!-- Rounded message box with the emote button inside, like Twitch's composer. -->
             <LinearLayout
                 android:id="@+id/inputBox"
                 android:layout_width="0dp"
@@ -400,8 +396,6 @@
             app:tint="?attr/colorControlNormal" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Poll banner, the same as the prediction one: label, a flipping line (title, leading
-         choice), the Vote button and the time left along the bottom. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/pollLayout"
         android:layout_width="match_parent"
@@ -494,8 +488,6 @@
             app:trackThickness="3dp" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Prediction banner like Twitch's: label, a line that flips between the title and the
-         points per outcome, the Predict button and the time left as a bar along the bottom. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/predictionLayout"
         android:layout_width="match_parent"

@@ -1,13 +1,11 @@
 package com.github.andreyasadchy.xtra.model.chat
 
-/** The channel's custom rewards and points icon, used to label redemptions in chat. */
 class ChannelRewardChatInfo(
     val rewards: Map<String, Entry>,
     val pointsIconUrl: String?,
-    /** Cost of Twitch's built-in "Highlight my message" on this channel. */
+    /** Cost of the built-in "Highlight my message" reward. */
     val highlightCost: Int? = null,
 ) {
-    /** Localized name for highlighted messages, set by the chat. */
     @Volatile
     var highlightTitle: String? = null
 
@@ -20,7 +18,7 @@ class ChannelRewardChatInfo(
         val backgroundColor: String?,
     )
 
-    /** Fills in what [reward] is missing; keeps anything PubSub already provided. */
+    /** Fills only null fields, so anything PubSub already provided wins. */
     fun enrich(reward: ChannelPointReward?) {
         val id = reward?.id ?: return
         if (id == HIGHLIGHT_ID) {

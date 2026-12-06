@@ -66,7 +66,6 @@ abstract class PagedListFragment : BaseNetworkFragment(), IntegrityDialog.Callba
             viewLifecycleOwner.lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     pagingAdapter.loadStateFlow.collectLatest { loadState ->
-                        // First load: placeholder rows (after Frosty) instead of a spinner.
                         skeleton.isVisible = loadState.refresh is LoadState.Loading && pagingAdapter.itemCount == 0
                         progressBar.isVisible = false
                         if (enableSwipeRefresh) {

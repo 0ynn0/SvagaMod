@@ -1,8 +1,6 @@
 package com.github.andreyasadchy.xtra.svagaplus
 
-/** Models for the viewer's own Svaga+ data (Viewer Hub), parsed from `/api/viewer/...`. */
-
-/** Stroke and glow around the nickname; colours are `#rrggbb`. */
+/** Colours are `#rrggbb`. */
 data class SvagaNameEffects(
     val strokeColor: String? = null,
     val strokeWidth: Float? = null,

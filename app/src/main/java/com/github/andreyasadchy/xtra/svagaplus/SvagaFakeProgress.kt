@@ -3,11 +3,8 @@ package com.github.andreyasadchy.xtra.svagaplus
 import kotlin.math.exp
 
 /**
- * Perceived progress for work of unknown length (the Svaga+ sign-in round trips).
- *
- * Starts slowly and speeds up (ease-in) to [RAMP_TO] over [RAMP_MS], which covers a
- * normal sign-in; a slower one then creeps towards [CREEP_TO] and never reaches the end
- * by itself. The real finish is animated separately, quickly, from wherever this is.
+ * Fake progress for work of unknown length: ease-in to [RAMP_TO] over [RAMP_MS] (a normal
+ * sign-in), then a creep towards [CREEP_TO] that never ends by itself.
  */
 object SvagaFakeProgress {
     const val RAMP_MS = 2_600L

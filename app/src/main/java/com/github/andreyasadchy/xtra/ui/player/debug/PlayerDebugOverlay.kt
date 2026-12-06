@@ -6,10 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 
-/**
- * Drawn inside the video frame (the aspect-ratio layout that also carries zoom), so the
- * outline and grid follow exactly where the picture is, including pinch zoom.
- */
+/** Lives inside the video frame (which also carries zoom) so the outline and grid track the picture. */
 internal class PlayerDebugOverlay(context: Context) : View(context) {
 
     var showOutline = false

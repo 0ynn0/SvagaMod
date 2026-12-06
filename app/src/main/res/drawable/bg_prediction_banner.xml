@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Twitch's dark prediction banner; it overlays chat, so it stays dark in both themes. -->
+<!-- Overlays chat, so it stays dark in both themes. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#F21F1F23" />
     <corners android:radius="4dp" />

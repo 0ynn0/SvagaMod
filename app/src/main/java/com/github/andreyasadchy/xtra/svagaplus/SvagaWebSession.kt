@@ -3,13 +3,11 @@ package com.github.andreyasadchy.xtra.svagaplus
 import android.webkit.WebStorage
 import androidx.core.net.toUri
 
-/** WebView state the Svaga+ site leaves behind in the app. */
 object SvagaWebSession {
 
     /**
-     * Drops the site's localStorage (its own viewer token from the Telegram step) for the
-     * origin of [anyBackendUrl]. Twitch cookies are left alone: they belong to the app's
-     * Twitch sign-in. Call on the main thread.
+     * Drops the site's localStorage (its viewer token from the Telegram step); Twitch cookies
+     * stay because they belong to the app's Twitch sign-in. Main thread only.
      */
     fun clearSiteData(anyBackendUrl: String) {
         val uri = anyBackendUrl.toUri()

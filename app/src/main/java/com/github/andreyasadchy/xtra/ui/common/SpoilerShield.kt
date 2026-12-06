@@ -316,7 +316,6 @@ internal class SpoilerShieldCards(private val adapter: RecyclerView.Adapter<*>) 
             it.isNotBlank() && !(subject.channelId.isNullOrBlank() && subject.channelLogin.isNullOrBlank())
         }
 
-    /** Spoiler actions for [subject], after [extra] actions of the screen (such as pinning). */
     fun showActions(context: Context, subject: SpoilerSubject, extra: List<Pair<String, () -> Unit>> = emptyList()) {
         val prefs = context.prefs()
         val rules = SpoilerShield.rules(prefs)

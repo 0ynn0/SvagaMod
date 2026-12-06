@@ -30,7 +30,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Viewer Hub tab: collectible badges, pick the one shown next to the nickname everywhere. */
 @AndroidEntryPoint
 class SvagaCollectionFragment : Fragment() {
 

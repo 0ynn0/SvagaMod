@@ -25,7 +25,6 @@
                 tools:src="@tools:sample/backgrounds/scenic"
                 tools:visibility="visible" />
 
-            <!-- Viewers on the same dark chip as the timer, readable on any thumbnail. -->
             <com.github.andreyasadchy.xtra.ui.view.TextWithShadow
                 android:id="@+id/viewers"
                 style="@style/ThumbnailItem"
@@ -44,7 +43,6 @@
                 tools:text="133769 viewers"
                 tools:visibility="visible" />
 
-            <!-- Live dot and a ticking stream timer on a dark chip, after Frosty's thumbnail chip. -->
             <LinearLayout
                 android:id="@+id/uptimeLayout"
                 android:layout_width="wrap_content"

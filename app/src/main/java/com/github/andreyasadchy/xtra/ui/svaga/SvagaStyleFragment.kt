@@ -56,7 +56,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Viewer Hub tab: per-channel nickname style editor with a chat-identical live preview. */
 @AndroidEntryPoint
 class SvagaStyleFragment : Fragment() {
 
@@ -105,8 +104,6 @@ class SvagaStyleFragment : Fragment() {
             }
         }
     }
-
-    // region listeners
 
     private fun setupStaticListeners() = with(binding) {
         modeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -216,10 +213,6 @@ class SvagaStyleFragment : Fragment() {
             }
         }
     }
-
-    // endregion
-
-    // region render
 
     private fun render(state: SvagaHubState) {
         val b = _binding ?: return
@@ -673,10 +666,6 @@ class SvagaStyleFragment : Fragment() {
         }
     }
 
-    // endregion
-
-    // region helpers
-
     private fun unlocks(): SvagaStyleUnlocks? = currentChannel()?.unlocks
 
     private fun currentChannel(): SvagaViewerChannel? = viewModel.channel(lastState)
@@ -754,8 +743,6 @@ class SvagaStyleFragment : Fragment() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    // endregion
 
     override fun onDestroyView() {
         _binding = null

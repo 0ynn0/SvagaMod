@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Section header inside the Svaga+ Viewer Hub tabs. -->
     <style name="SvagaHubSection">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -9,7 +8,6 @@
         <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
     </style>
 
-    <!-- Secondary explanation or lock hint under a hub control. -->
     <style name="SvagaHubHint">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -17,7 +15,7 @@
         <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
-    <!-- Buttons and boxes on SvagaTV screens: rectangles with slightly rounded corners, no pills. -->
+    <!-- SvagaTV uses slightly rounded rectangles, never Material 3 pills. -->
     <style name="SvagaRectShape" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">6dp</item>

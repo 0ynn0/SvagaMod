@@ -27,11 +27,6 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/**
- * The account avatar at the start of a main screen's toolbar: the Twitch avatar when
- * signed in, a neutral silhouette when not, with the Svaga+ status badge
- * ([AccountAvatarDrawable]). Opens [AccountSheet].
- */
 object MainAccountButton {
 
     @EntryPoint
@@ -67,9 +62,8 @@ object MainAccountButton {
             )
         }
         show(null, connected = false)
-        // setupWithNavController clears the navigation icon of a top-level screen on every
-        // destination change (a dialog closing, a tab switch while this view is still alive),
-        // which left the toolbar without the avatar until the screen was recreated.
+        // setupWithNavController clears a top-level screen's navigation icon on every
+        // destination change (dialog closing, tab switch), so restore the avatar.
         val navController = fragment.findNavController()
         val ownDestination = navController.currentDestination?.id
         val restore = NavController.OnDestinationChangedListener { _, destination, _ ->

@@ -145,35 +145,31 @@ class ChatViewModel : ViewModel {
     var autoReconnect = true
     internal val debugTracker = ChatDebugTracker()
 
-    /** The channel's Twitch accent colour; colours redemptions and notices like Twitch's chat. */
     @Volatile
     private var channelAccentColor: String? = null
 
-    /** The streamer's Twitch chat colour, learned from their own messages; styles the player title. */
+    /** Learned from the broadcaster's own messages. */
     @Volatile
     var broadcasterColor: String? = null
         private set
 
-    /** Twitch's broadcaster badge image, for the player title. */
     fun broadcasterBadgeUrl(): String? = synchronized(globalBadges) {
         globalBadges.find { it.setId == "broadcaster" }?.let { it.url2x ?: it.url1x ?: it.url4x }
     }
 
-    /** The points pill in the chat bar: the channel's points icon and your balance. */
     data class PointsPill(val iconUrl: String?, val balance: Int?, val free: Boolean, val name: String? = null)
 
     val pointsPill = MutableStateFlow<PointsPill?>(null)
 
-    /** Called by the rewards sheet with a fresh balance. */
     fun updatePointsBalance(balance: Int, free: Boolean, iconUrl: String?) {
         pointsPill.value = PointsPill(iconUrl ?: pointsPill.value?.iconUrl, if (free) null else balance, free, pointsPill.value?.name)
     }
 
-    /** Your badges/colour on this channel from the last USERSTATE (needs the chat write socket). */
+    /** From the last USERSTATE (needs the chat write socket). */
     @Volatile
     private var selfState: ChatUtils.SelfState? = null
 
-    /** The channel's rewards and points icon, to label redemptions that arrive with only an id. */
+    /** Labels redemptions that arrive with only an id. */
     @Volatile
     private var rewardChatInfo: ChannelRewardChatInfo? = null
 
@@ -192,24 +188,23 @@ class ChatViewModel : ViewModel {
     val cheerEmotes = mutableListOf<CheerEmote>()
 
     val roomState = MutableStateFlow<RoomState?>(null)
-    /** Short notices for the chat's toast (rejected messages, reconnecting), after Frosty. */
+    /** Toast notices (rejected messages, reconnecting). */
     val notices = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Raid, poll and prediction cards. The chat view renders them and reports when the viewer closes one. */
     internal val raid = ChatCardSlot<Raid>(viewModelScope)
     val raidClicked = MutableStateFlow<Raid?>(null)
     internal val poll = ChatCardSlot<Poll>(viewModelScope)
-    /** The channel's poll even after its card was closed; the poll sheet reads it. */
+    /** Outlives its card; the poll sheet reads it. */
     val currentPoll = MutableStateFlow<Poll?>(null)
-    /** Votes cast from this app: poll id to choice id. */
+    /** Poll id to choice id. */
     val pollVotes = MutableStateFlow<Map<String, String>>(emptyMap())
-    /** Extra votes bought with channel points from this app: poll id to count. */
     val pollExtraVotes = MutableStateFlow<Map<String, Int>>(emptyMap())
     internal val prediction = ChatCardSlot<Prediction>(viewModelScope)
-    /** The channel's prediction even after its card was closed: the rewards sheet and the bet sheet read it. */
+    /** Outlives its card; the rewards and bet sheets read it. */
     val currentPrediction = MutableStateFlow<Prediction?>(null)
-    /** Bets made from this app, by prediction id: the outcome and the points put on it. */
+    /** Prediction id to (outcome id, points). */
     val predictionBets = MutableStateFlow<Map<String, Pair<String, Int>>>(emptyMap())
-    /** Twitch answered EVENT_MANAGER: this account manages predictions on the channel and cannot bet. */
+    /** Twitch answered EVENT_MANAGER: this account cannot bet on this channel. */
     val predictionManager = MutableStateFlow(false)
 
     fun recordPredictionBet(eventId: String, outcomeId: String, points: Int) {
@@ -717,8 +712,7 @@ class ChatViewModel : ViewModel {
                     ),
                     messageStore.snapshot(),
                 )
-                // History goes straight into the store: give it what live lines get in onMessage
-                // (reward title and cost, channel colour, shared-chat source), so both look the same.
+                // History bypasses onMessage: enrich it the same way so both look alike.
                 list.forEach { message ->
                     rewardChatInfo?.enrich(message.reward)
                     if (message.accentColor == null) message.accentColor = channelAccentColor
@@ -733,10 +727,9 @@ class ChatViewModel : ViewModel {
         }
     }
 
-    /** The room's full state since this connection joined, to tell what a ROOMSTATE changed. */
+    /** Merged since this connection joined: a later ROOMSTATE carries only the changed tags. */
     private var fullRoomState: RoomState? = null
 
-    /** A ROOMSTATE: updates the chat bar's mode chips and writes chat mode changes into chat. */
     private fun onRoomStateUpdate(update: RoomState?) {
         roomState.value = debugTracker.roomState(update)
         update ?: return
@@ -745,11 +738,9 @@ class ChatViewModel : ViewModel {
         RoomStateNotices.changes(applicationContext, previous, update).forEach { onMessage(ChatMessage(systemMsg = it)) }
     }
 
-    /** The read socket connected before on this channel: the next connect is a reconnect. */
     @Volatile
     private var readConnectedBefore = false
 
-    /** Called when a chat read socket connects; after a drop or a return, fills the gap. */
     private fun onReadConnected(channelLogin: String) {
         if (readConnectedBefore && applicationContext.prefs().getBoolean(C.CHAT_RECENT, true)) {
             loadMissedMessages(channelLogin)
@@ -757,10 +748,6 @@ class ChatViewModel : ViewModel {
         readConnectedBefore = true
     }
 
-    /**
-     * Messages sent while the chat was disconnected: recent messages newer than the last one
-     * shown and not already in the chat, added in order.
-     */
     private fun loadMissedMessages(channelLogin: String) {
         val since = ChatHistoryMerge.newestTime(messageStore.snapshot())
         if (since == 0L) return
@@ -864,11 +851,11 @@ class ChatViewModel : ViewModel {
         )
     }
 
-    /** Shared chat channels: id to (name, avatar), and the ids being looked up. */
+    /** Channel id to (name, avatar). */
     private val sharedChannels = HashMap<String, Pair<String?, String?>>()
     private val sharedLookups = HashSet<String>()
 
-    /** Gives a shared-chat line its source channel's avatar, looking the channel up once. */
+    /** Looks each source channel up once. */
     private fun resolveSharedSource(message: ChatMessage) {
         val id = message.sourceChannelId ?: return
         val known = synchronized(sharedChannels) {
@@ -913,8 +900,7 @@ class ChatViewModel : ViewModel {
         resolveSharedSource(message)
         rewardChatInfo?.let { info ->
             info.enrich(message.reward)
-            // A reward created or re-enabled after the chat loaded the catalog: read it again
-            // (once per reward) so "Redeems" gets its title, here and on the lines already shown.
+            // A reward created or re-enabled after the catalog loaded: reload it, once per reward.
             val id = message.reward?.id
             if (id != null && message.reward.title == null && id != ChannelRewardChatInfo.HIGHLIGHT_ID && synchronized(unknownRewards) { unknownRewards.add(id) }) {
                 rewardInfoLogin?.let { refreshRewardChatInfo(it) }
@@ -1127,7 +1113,6 @@ class ChatViewModel : ViewModel {
         return chatReadJob?.isActive
     }
 
-    /** How you appear in this channel's chat: name, colour, Twitch and Svaga+ badges. */
     fun selfInfo(channelLogin: String?): ChatSelfInfo? {
         val login = applicationContext.tokenPrefs().getString(C.USERNAME, null)?.takeIf { it.isNotBlank() } ?: return null
         val state = selfState
@@ -1146,8 +1131,7 @@ class ChatViewModel : ViewModel {
         )
     }
 
-    /** Loads reward titles/costs/colours and the points icon (works signed out too). */
-    /** A prediction update from PubSub, or the one already running when the chat was joined. */
+    /** From PubSub, or the one already running when the chat was joined. */
     private fun applyPrediction(it: Prediction) {
         currentPrediction.value = it.takeIf { _ -> predictionPhase(it.status) != CardPhase.ENDED }
         prediction.update(it.id, it, predictionPhase(it.status), predictionReopens(it.status)) {
@@ -1210,12 +1194,10 @@ class ChatViewModel : ViewModel {
         refreshRewardChatInfo(channelLogin)
     }
 
-    /** Reads the points balance again (after spending points on poll votes). */
     fun refreshPoints() {
         rewardInfoLogin?.let { refreshRewardChatInfo(it) }
     }
 
-    /** Loads the channel's rewards and points icon, then labels the redemptions already in chat. */
     private fun refreshRewardChatInfo(channelLogin: String) {
         viewModelScope.launch {
             val response = try {
@@ -1247,7 +1229,6 @@ class ChatViewModel : ViewModel {
         }
     }
 
-    /** One chat line per 7TV emote change on the channel ("7TV · X added the emote [img] (name)"). */
     private fun postStvEvents(result: StvEventApiUtils.EmoteSetUpdate) {
         val actor = result.actor ?: ContextCompat.getString(applicationContext, R.string.stv_event_someone)
         fun text(id: Int) = ContextCompat.getString(applicationContext, id).format(actor)
@@ -1260,7 +1241,7 @@ class ChatViewModel : ViewModel {
         }
     }
 
-    /** Read-only state for the debug-only player panel. Main thread. */
+    /** Main thread. */
     fun debugSections(): List<DebugSection> {
         val tracker = debugTracker
         val transport = when {
@@ -1420,7 +1401,7 @@ class ChatViewModel : ViewModel {
             val messageId = result.second
             // Chat modes are announced from ROOMSTATE; Twitch's own notice would repeat them.
             if (messageId in ROOM_MODE_NOTICES) return
-            // Twitch refusing your own message (slow mode, duplicate, banned...) is a toast, as on Frosty.
+            // `msg_*` refuses your own message (slow mode, duplicate, banned...): a toast, not a chat line.
             if (messageId?.startsWith("msg_") == true && chatMessage.systemMsg != null) {
                 notices.tryEmit(chatMessage.systemMsg)
                 return
@@ -1573,7 +1554,6 @@ class ChatViewModel : ViewModel {
         }
 
         override suspend fun onPointsEarned(message: JSONObject) {
-            // Keep the chat bar's balance live between full loads.
             message.optJSONObject("data")?.let { data ->
                 val balance = data.optJSONObject("balance")
                 if (balance != null && balance.optString("channel_id") == channelId && balance.has("balance")) {

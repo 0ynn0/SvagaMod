@@ -17,10 +17,6 @@ import android.view.View
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 
-/**
- * Rounded gradient progress bar with a moving highlight, driven by [SvagaFakeProgress]:
- * slow start, speeding up, then a quick run to the end once [finish] is called.
- */
 class SvagaProgressBar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -43,7 +39,7 @@ class SvagaProgressBar @JvmOverloads constructor(
     private var finishFrom = 0f
     private var onFinished: (() -> Unit)? = null
 
-    /** What is drawn, 0..1. */
+    /** 0..1. */
     var progress = 0f
         private set
 
@@ -80,27 +76,23 @@ class SvagaProgressBar @JvmOverloads constructor(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    /** Starts from zero. */
     fun start() {
         reset()
         resume()
     }
 
-    /** Continues the fake progress from where [pause] left it. */
     fun resume() {
         if (runningSinceMs >= 0L || finishStartMs >= 0L) return
         runningSinceMs = SystemClock.uptimeMillis()
         schedule()
     }
 
-    /** Holds the bar where it is (for example while a Twitch page waits for the viewer). */
     fun pause() {
         if (runningSinceMs < 0L) return
         elapsedBeforeMs += SystemClock.uptimeMillis() - runningSinceMs
         runningSinceMs = -1L
     }
 
-    /** Runs quickly to the end, then calls [onEnd] once. */
     fun finish(onEnd: () -> Unit) {
         pause()
         finishFrom = progress
@@ -149,7 +141,6 @@ class SvagaProgressBar @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        // Slightly rounded bar, not a pill.
         val radius = (3f * resources.displayMetrics.density).coerceAtMost(h / 2f)
         rect.set(0f, 0f, w, h)
         canvas.drawRoundRect(rect, radius, radius, trackPaint)
@@ -159,7 +150,6 @@ class SvagaProgressBar @JvmOverloads constructor(
         rect.set(0f, 0f, fillWidth, h)
         canvas.drawRoundRect(rect, radius, radius, fillPaint)
 
-        // A soft highlight sweeping along the filled part while work is in progress.
         if (animationsOn() && (runningSinceMs >= 0L || finishStartMs >= 0L)) {
             val band = h * SHINE_BAND
             val phase = (SystemClock.uptimeMillis() % SHINE_PERIOD_MS).toFloat() / SHINE_PERIOD_MS
@@ -175,7 +165,6 @@ class SvagaProgressBar @JvmOverloads constructor(
         }
     }
 
-    /** Respects "Remove animations" in system settings (API 26+). */
     private fun animationsOn(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
 

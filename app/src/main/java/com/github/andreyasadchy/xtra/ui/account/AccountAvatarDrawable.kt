@@ -10,12 +10,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-/**
- * The toolbar avatar with a Svaga+ status badge at the bottom right, as approved in the
- * mockup (size S, with a cut-out ring): a green dot with a check cut out when Twitch and
- * Svaga+ are both signed in, a red dot with a cross cut out otherwise. The ring, check and
- * cross are transparent, so the toolbar shows through them.
- */
+/** Avatar with a Svaga+ badge: green check when Twitch and Svaga+ are both signed in, red cross otherwise. */
 class AccountAvatarDrawable(
     private val avatar: Drawable,
     private val connected: Boolean,

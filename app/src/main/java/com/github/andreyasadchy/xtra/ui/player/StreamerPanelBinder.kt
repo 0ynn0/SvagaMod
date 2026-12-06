@@ -21,17 +21,11 @@ import com.google.android.material.color.MaterialColors
 import java.text.NumberFormat
 import kotlin.math.abs
 
-/**
- * Portrait player panel under the video (Twitch-like): streamer, title, game, tags,
- * Following and Notifications, and the top gifters / cheerers board, which switches by
- * itself every few seconds and by a horizontal swipe. Rectangles with small corners only.
- */
 internal class StreamerPanelBinder(
     private val binding: LayoutStreamerPanelBinding,
     onFollow: () -> Unit,
     onBell: () -> Unit,
     onOpenChannel: () -> Unit,
-    /** Any touch inside the panel keeps the player controls (and the panel) on screen. */
     private val onInteraction: () -> Unit,
 ) {
     private val context = binding.root.context
@@ -74,7 +68,6 @@ internal class StreamerPanelBinder(
         binding.panelFollowIcon.setImageResource(
             if (following == true) R.drawable.baseline_favorite_black_24 else R.drawable.baseline_favorite_border_black_24,
         )
-        // "Follow" before, "Following" once followed (the old label read like the Following tab).
         binding.panelFollowText.setText(if (following == true) R.string.streamer_panel_following else R.string.follow)
         binding.panelFollowIcon.imageTintList = android.content.res.ColorStateList.valueOf(
             if (following == true) 0xFFBF94FF.toInt()
@@ -90,7 +83,6 @@ internal class StreamerPanelBinder(
         )
     }
 
-    /** Starts or stops the board rotation with the panel's visibility. */
     fun setShown(shown: Boolean) {
         binding.root.removeCallbacks(rotate)
         if (shown) binding.root.postDelayed(rotate, ROTATE_MS)
@@ -117,7 +109,7 @@ internal class StreamerPanelBinder(
         }
     }
 
-    /** Slides the board out towards [direction] (-1 left, 1 right) and the other one in. */
+    /** [direction]: -1 left, 1 right. */
     private fun switchBoard(direction: Int = -1) {
         val panel = info ?: return
         if (panel.giftLeaders.isEmpty() || panel.bitsLeaders.isEmpty()) return
@@ -152,7 +144,6 @@ internal class StreamerPanelBinder(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            // Twitch's own leader badges: gift boxes 1-3 for gifts, gems 1-3 for Bits.
             val rankBadge = ImageView(context).apply { contentDescription = leader.rank.toString() }
             val rankUrl = (if (showingBits) BITS_LEADER else GIFT_LEADER).getOrNull(leader.rank - 1)
             SvagaHubUi.loadImage(rankBadge, rankUrl)

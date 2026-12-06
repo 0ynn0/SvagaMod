@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Red "Telegram not linked" banner row for the Svaga+ settings screen. The row itself is
-     the click target (Preference binds title/summary by the android ids below). -->
+<!-- The row is the click target; Preference binds title/summary by the android ids below. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"

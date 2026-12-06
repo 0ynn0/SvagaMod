@@ -3,9 +3,6 @@ package com.github.andreyasadchy.xtra.ui.chat
 import com.github.andreyasadchy.xtra.model.chat.Chatter
 import com.github.andreyasadchy.xtra.model.chat.Emote
 
-/**
- * Fast, allocation-light search and ranking engine for Emote Picker and Chat Autocomplete.
- */
 object EmotePickerSearch {
 
     fun filterEmotes(

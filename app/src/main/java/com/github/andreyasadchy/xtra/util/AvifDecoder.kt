@@ -15,11 +15,7 @@ import okio.BufferedSource
 import okio.ByteString.Companion.encodeUtf8
 import java.nio.ByteBuffer
 
-/**
- * AVIF (still and animated) through the platform decoder, Android 12+. Svaga+ image presets
- * (`url(...avif)` nickname paints) are AVIF; Coil has no AVIF decoder of its own. Animated
- * files become an `AnimatedImageDrawable` where the platform can animate them, else a still.
- */
+/** Coil has no AVIF decoder, and Svaga+ nickname paint presets are AVIF. */
 @RequiresApi(Build.VERSION_CODES.S)
 class AvifDecoder(private val source: ImageSource) : Decoder {
 

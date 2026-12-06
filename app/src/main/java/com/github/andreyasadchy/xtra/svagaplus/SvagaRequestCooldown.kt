@@ -2,10 +2,7 @@ package com.github.andreyasadchy.xtra.svagaplus
 
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Tracks 404 (not-found) and transient network/5xx/429 cooldowns per Svaga+ endpoint
- * so non-Svaga channels never trigger repeated backend requests.
- */
+/** Per-endpoint cooldowns after 404 or transient failures, so non-Svaga channels are not re-requested. */
 class SvagaRequestCooldown(
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {

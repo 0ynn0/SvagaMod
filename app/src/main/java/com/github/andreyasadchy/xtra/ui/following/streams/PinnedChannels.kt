@@ -7,10 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Channels pinned to the top of the Following live list (after Frosty's pinned channels,
- * tommyxchow/frosty, AGPL-3.0): channel ids kept in the app's preferences.
- */
+/** Ported from Frosty's pinned channels (tommyxchow/frosty, AGPL-3.0). */
 object PinnedChannels {
     private const val PREF = "pinned_channel_ids"
     private val state = MutableStateFlow<Set<String>>(emptySet())

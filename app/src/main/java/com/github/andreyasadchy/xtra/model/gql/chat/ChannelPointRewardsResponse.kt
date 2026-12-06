@@ -15,7 +15,6 @@ class ChannelPointRewardsResponse(val errors: List<Error>? = null, val data: Dat
     @Serializable class Self(val communityPoints: Points? = null)
     /** `canRedeemRewardsForFree`: the broadcaster (and Twitch staff cases) spend nothing. */
     @Serializable class Points(val balance: Int? = null, val canRedeemRewardsForFree: Boolean? = null)
-    /** [name]: the channel's own name for its points ("Соц кредиты"). */
     @Serializable class Settings(val customRewards: List<Reward?>? = null, val automaticRewards: List<AutomaticReward?>? = null, val image: Image? = null, val name: String? = null)
     @Serializable class AutomaticReward(
         val id: String? = null,
@@ -49,10 +48,7 @@ class ChannelPointRewardsResponse(val errors: List<Error>? = null, val data: Dat
     )
     @Serializable class Image(val url: String? = null, val url2x: String? = null, val url4x: String? = null)
 
-    /**
-     * Built-in rewards the app can redeem. Only "Highlight my message" for now: its own
-     * mutation (SendHighlightedChatMessage). Bits-priced and unsupported types are left out.
-     */
+    /** Only "Highlight my message": it has its own mutation (SendHighlightedChatMessage). */
     private fun automaticOptions(rewards: List<AutomaticReward?>?, now: Long): List<ChannelPointRewardOption> =
         rewards.orEmpty().filterNotNull().mapNotNull { reward ->
             if (reward.type != ChannelPointRewardOption.AUTO_HIGHLIGHT) return@mapNotNull null
@@ -77,7 +73,7 @@ class ChannelPointRewardsResponse(val errors: List<Error>? = null, val data: Dat
             )
         }
 
-    /** Titles, costs, images and the points icon for labelling redemptions; needs no sign-in. */
+    /** Needs no sign-in, unlike [catalog]. */
     fun chatInfo(): com.github.andreyasadchy.xtra.model.chat.ChannelRewardChatInfo? {
         val settings = data?.community?.channel?.communityPointsSettings ?: return null
         val entries = settings.customRewards.orEmpty().filterNotNull().mapNotNull { reward ->
@@ -165,7 +161,6 @@ class ChannelPointRewardRedemptionResponse(val errors: List<Error>? = null, val 
         }
     }
 
-    /** What Twitch said, for the rejection message (error code or GraphQL message). */
     fun detail(): String? {
         val payload = data?.redeemCommunityPointsCustomReward ?: data?.sendHighlightedChatMessage
         return payload?.error?.code ?: errors?.firstOrNull()?.message

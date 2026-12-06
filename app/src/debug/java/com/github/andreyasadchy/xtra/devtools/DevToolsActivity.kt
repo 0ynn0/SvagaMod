@@ -12,7 +12,6 @@ import com.github.andreyasadchy.xtra.util.applyTheme
 import com.google.android.material.appbar.MaterialToolbar
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Hosts the debug-only "Разработка" screen. */
 @AndroidEntryPoint
 class DevToolsActivity : AppCompatActivity() {
 

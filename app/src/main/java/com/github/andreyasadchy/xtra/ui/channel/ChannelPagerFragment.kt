@@ -519,9 +519,8 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                     else -> getString(R.string.videos)
                 }
             }.attach()
-            // The whole page sits below the status bar and beside the camera cutout. A margin on
-            // the header alone was not enough: on the Chat tab the header scrolls away and the
-            // chat slid under the status bar and the front camera.
+            // Pad the whole page, not the header: on the Chat tab the header scrolls away and
+            // chat slid under the status bar and the camera cutout.
             ViewCompat.setOnApplyWindowInsetsListener(view) { root, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
                 root.updatePadding(left = insets.left, top = insets.top, right = insets.right)
@@ -686,7 +685,6 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                 viewers.visibility = View.GONE
             }
             if (requireContext().prefs().getBoolean(C.UI_UPTIME, true)) {
-                // Live dot and a timer that keeps ticking while the page is open.
                 val startedAt = stream?.createdAt?.let { TwitchApiHelper.parseIso8601DateUTC(it) }
                 if (startedAt != null) {
                     streamLayout.visibility = View.VISIBLE

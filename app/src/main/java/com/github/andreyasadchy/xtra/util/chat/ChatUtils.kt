@@ -175,7 +175,7 @@ object ChatUtils {
         )
     }
 
-    /** Your own badges, colour and display name on the channel, from an IRC USERSTATE. */
+    /** From an IRC USERSTATE. */
     class SelfState(val displayName: String?, val color: String?, val badges: List<Pair<String, String>>)
 
     fun parseSelfState(message: String): SelfState? {

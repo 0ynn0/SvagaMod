@@ -74,7 +74,7 @@ object ChatAdapterUtils {
         val images = ArrayList<Image>()
         var imagePaint: NamePaint? = null
         var userName: String? = null
-        // Twitch's system-msg is English only; rebuild it in the app's language when we can.
+        // Twitch's system-msg is English only; rebuild it in the app's language.
         val noticeType = UserNoticeText.type(chatMessage)
         val systemMsg = chatMessage.systemMsg?.let { UserNoticeText.format(itemView.context, chatMessage) ?: it }
         var userNameStartIndex: Int? = null
@@ -210,11 +210,10 @@ object ChatAdapterUtils {
                 }
             }
             else -> {
-                // "Highlight my message" reads like any redemption: "Redeems: Highlight my message (cost)".
+                // Twitch gives "Highlight my message" no title; name it so it reads like any redemption.
                 if (chatMessage.reward?.id == ChannelRewardChatInfo.HIGHLIGHT_ID && chatMessage.reward.title == null) {
                     chatMessage.reward.title = itemView.context.getString(R.string.channel_rewards_highlight)
                 }
-                // Twitch-marked messages get a header with an icon, like Twitch's own chat.
                 if (systemMsg != null) {
                     builderIndex = appendEventHeader(builder, systemMsg, eventIcon(noticeType), itemView, isLightTheme)
                 } else if (chatMessage.msgId != null && chatMessage.reward?.title == null) {
@@ -225,7 +224,6 @@ object ChatAdapterUtils {
                     builderIndex = appendEventHeader(builder, firstChatMsg, R.drawable.ic_chat_first, itemView, isLightTheme)
                 }
                 if (chatMessage.reward?.title != null) {
-                    // "Получает награду: <b>Title</b> (icon 199)", like Twitch's web chat.
                     val gray = getSavedColor("#999999", savedColors, useReadableColors, isLightTheme)
                     val title = chatMessage.reward.title!!
                     val string = redeemedChatMsg.format(title)
@@ -249,7 +247,6 @@ object ChatAdapterUtils {
                         builderIndex += timestamp.length + 1
                     }
                 }
-                // Shared chat: the avatar of the channel the line came from, like Twitch.
                 chatMessage.sourceChannelImage?.let { image ->
                     builder.append(". ")
                     builder.setSpan(ForegroundColorSpan(Color.TRANSPARENT), builderIndex, builderIndex + 1, SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -480,8 +477,7 @@ object ChatAdapterUtils {
                     val result = prepareEmotes(chatMessage, chatMessage.message, builder, builderIndex, images, imageClick, useReadableColors, isLightTheme, enableOverlayEmotes, useBoldNames, loggedInUser, chatUrl, getEmoteBytes, savedColors, localTwitchEmotes, showPersonalEmotes, personalEmoteSets, stvUser, thirdPartyEmotes, cheerEmotes, savedLocalTwitchEmotes, savedLocalCheerEmotes, savedLocalEmotes)
                     wasMentioned = result
                     builderIndex = builder.length
-                    // "Highlight my message": only the text on Twitch's purple, in white; the row
-                    // keeps the redemption's own background.
+                    // Only the text gets the highlight purple; the row keeps the redemption's background.
                     if (chatMessage.reward?.id == ChannelRewardChatInfo.HIGHLIGHT_ID && builderIndex > msgStart) {
                         builder.setSpan(android.text.style.BackgroundColorSpan(HIGHLIGHT_BLOCK), msgStart, builderIndex, SPAN_EXCLUSIVE_EXCLUSIVE)
                         builder.setSpan(ForegroundColorSpan(android.graphics.Color.WHITE), msgStart, builderIndex, SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -503,7 +499,6 @@ object ChatAdapterUtils {
                 when {
                     chatMessage.msgId == "announcement" -> itemView.background = announcementBar(chatMessage)
                     chatMessage.isFirst && firstMsgVisibility < 2 -> itemView.background = ChatAccentBarDrawable(FIRST_CHAT_COLOR)
-                    // Redemptions in the channel's accent colour, as on Twitch.
                     chatMessage.reward?.id != null && firstMsgVisibility < 2 ->
                         itemView.background = ChatAccentBarDrawable(accentOf(chatMessage) ?: rewardColor(chatMessage.reward))
                     chatMessage.systemMsg != null || chatMessage.msgId != null ->
@@ -519,7 +514,6 @@ object ChatAdapterUtils {
         return MessageResult(builder, images, imagePaint, userName, userNameStartIndex, translated)
     }
 
-    /** Twitch notice types that get an icon and an accent bar. */
     private val EVENT_ICONS = mapOf(
         "announcement" to R.drawable.ic_chat_announcement,
         "modiversary" to R.drawable.ic_chat_mod,
@@ -547,17 +541,16 @@ object ChatAdapterUtils {
 
     fun eventIcon(msgId: String?): Int? = msgId?.let { EVENT_ICONS[it] }
 
-    /** Twitch's own colour for a notice type: moderator anniversaries are moderator green. */
     private fun noticeAccent(type: String?): Int? = if (type == "modiversary") MOD_GREEN else null
 
     private const val MOD_GREEN = 0xFF00AD03.toInt()
 
-    /** Twitch's highlighted-message purple behind the message text. */
+    /** Twitch's highlighted-message purple. */
     private const val HIGHLIGHT_BLOCK = 0xFF755EBC.toInt()
 
     private fun primaryText(isLightTheme: Boolean) = if (isLightTheme) 0xFF0E0E10.toInt() else 0xFFEFEFF1.toInt()
 
-    /** Inline icon sized to the line, tinted like the text; returns the new end index. */
+    /** Returns the new end index. */
     private fun appendIcon(builder: SpannableStringBuilder, iconRes: Int, itemView: View, isLightTheme: Boolean): Int {
         val drawable = androidx.core.content.ContextCompat.getDrawable(itemView.context, iconRes)?.mutate() ?: return builder.length
         val size = ((itemView as? android.widget.TextView)?.textSize ?: (14f * itemView.resources.displayMetrics.density)).toInt()
@@ -565,12 +558,12 @@ object ChatAdapterUtils {
         drawable.setTint(primaryText(isLightTheme))
         val start = builder.length
         builder.append("\u00A0 ")
-        // Centred on the text like emotes; ALIGN_BOTTOM sat on the line bottom, below the header text.
+        // Centred like emotes; ALIGN_BOTTOM sat below the header text.
         builder.setSpan(CenteredImageSpan(drawable), start, start + 1, SPAN_EXCLUSIVE_EXCLUSIVE)
         return builder.length
     }
 
-    /** "[icon] Bold header" on its own line above the message; returns the new end index. */
+    /** Returns the new end index. */
     private fun appendEventHeader(builder: SpannableStringBuilder, text: String, iconRes: Int?, itemView: View, isLightTheme: Boolean): Int {
         if (iconRes != null) appendIcon(builder, iconRes, itemView, isLightTheme)
         val start = builder.length
@@ -584,7 +577,7 @@ object ChatAdapterUtils {
     private fun accentOf(message: ChatMessage): Int? =
         message.accentColor?.let { runCatching { "#$it".toColorInt() }.getOrNull() }
 
-    /** Twitch's announcement colours: a gradient bar on both sides; PRIMARY is the channel colour. */
+    /** Twitch's announcement colours; PRIMARY is the channel colour. */
     private fun announcementBar(message: ChatMessage): ChatAccentBarDrawable {
         val (top, bottom) = when (message.noticeColor?.uppercase()) {
             "BLUE" -> 0xFF00D6D6.toInt() to 0xFF9146FF.toInt()
@@ -596,7 +589,6 @@ object ChatAdapterUtils {
         return ChatAccentBarDrawable(top, endColor = bottom, bothSides = true)
     }
 
-    /** Title in the reward line is shown bold and in the normal text colour. */
     private fun boldRewardTitle(builder: SpannableStringBuilder, start: Int, string: String, title: String, isLightTheme: Boolean) {
         val at = string.lastIndexOf(title)
         if (at < 0) return
@@ -605,7 +597,7 @@ object ChatAdapterUtils {
         builder.setSpan(StyleSpan(Typeface.BOLD), start + at, start + at + title.length, SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
-    /** Appends " (icon cost)" using the channel's points icon; returns the new end index. */
+    /** Returns the new end index. */
     private fun appendRewardCost(builder: SpannableStringBuilder, reward: ChannelPointReward, images: ArrayList<Image>, gray: Int): Int {
         val cost = reward.cost ?: return builder.length
         var index = builder.length

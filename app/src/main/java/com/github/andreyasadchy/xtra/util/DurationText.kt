@@ -4,10 +4,8 @@ import android.content.Context
 import com.github.andreyasadchy.xtra.R
 import kotlin.math.abs
 
-/** Watch-time durations in the app's language ("1 ч 5 мин", "30 мин"), for the stats screen. */
 object DurationText {
 
-    /** Hours and minutes, minutes alone under an hour. */
     fun short(context: Context, totalSeconds: Long): String {
         val seconds = abs(totalSeconds)
         val hours = seconds / 3600
@@ -19,7 +17,6 @@ object DurationText {
         }
     }
 
-    /** A chart axis step: seconds, minutes or hours, with one decimal when needed. */
     fun axis(context: Context, seconds: Long): String = when {
         seconds < 60 -> context.getString(R.string.duration_seconds, seconds.toString())
         seconds < 3600 && seconds % 60 == 0L -> context.getString(R.string.duration_minutes, (seconds / 60).toString())

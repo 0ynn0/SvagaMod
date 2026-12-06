@@ -3,10 +3,7 @@ package com.github.andreyasadchy.xtra.ui.chat
 import com.github.andreyasadchy.xtra.devtools.DebugSection
 import com.github.andreyasadchy.xtra.model.chat.RoomState
 
-/**
- * Connection facts the chat sockets report through their listeners, kept for the
- * debug-only player panel. Writes come from socket coroutines, reads from the main thread.
- */
+/** Written from socket coroutines, read on the main thread. */
 internal class ChatDebugTracker {
 
     class Link {
@@ -60,7 +57,6 @@ internal class ChatDebugTracker {
     }
 
     companion object {
-        /** Human meaning of Twitch ROOMSTATE values next to the raw ones. */
         fun describeRoomState(state: RoomState?): List<Pair<String, String>> {
             if (state == null) return listOf("ROOMSTATE" to "ещё не приходил")
             fun flag(value: String?) = when (value) {

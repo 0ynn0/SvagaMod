@@ -21,7 +21,7 @@
             android:paddingTop="12dp"
             android:paddingBottom="24dp">
 
-            <!-- The channel being styled: always visible, styles are per channel. -->
+            <!-- Always visible: styles are per channel. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/channelHeader"
                 android:layout_width="match_parent"
@@ -155,7 +155,6 @@
                         android:textColor="?attr/colorOnErrorContainer" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Preview: same rendering as chat, on the chat surface and over video. -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -275,7 +274,6 @@
                     style="@style/SvagaHubHint"
                     android:visibility="gone" />
 
-                <!-- Solid colour -->
                 <LinearLayout
                     android:id="@+id/colorPanel"
                     android:layout_width="match_parent"
@@ -336,7 +334,6 @@
                     </HorizontalScrollView>
                 </LinearLayout>
 
-                <!-- Gradient -->
                 <LinearLayout
                     android:id="@+id/gradientPanel"
                     android:layout_width="match_parent"
@@ -425,7 +422,6 @@
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
 
-                <!-- Official presets -->
                 <LinearLayout
                     android:id="@+id/presetPanel"
                     android:layout_width="match_parent"
@@ -433,7 +429,6 @@
                     android:layout_marginTop="12dp"
                     android:orientation="vertical" />
 
-                <!-- Effects -->
                 <TextView
                     style="@style/SvagaHubSection"
                     android:text="@string/svaga_style_section_effects" />
@@ -503,7 +498,6 @@
                     android:valueFrom="1"
                     android:valueTo="6" />
 
-                <!-- Font -->
                 <TextView
                     style="@style/SvagaHubSection"
                     android:text="@string/svaga_style_section_font" />
@@ -527,7 +521,6 @@
                         app:singleSelection="true" />
                 </HorizontalScrollView>
 
-                <!-- Saved colours -->
                 <TextView
                     style="@style/SvagaHubSection"
                     android:text="@string/svaga_style_section_slots" />

@@ -8,10 +8,8 @@ import java.text.NumberFormat
 import java.util.Currency
 
 /**
- * Twitch sends USERNOTICE `system-msg` in English only. This rebuilds it in the app's
- * language from `msg-id` and the `msg-param-*` tags, for every notice type Twitch documents
- * (https://dev.twitch.tv/docs/chat/irc/#usernotice), plus the moderator anniversary. Unknown
- * types and notices without the needed tags keep Twitch's own text (null here).
+ * Twitch sends USERNOTICE `system-msg` in English only; this rebuilds it from `msg-id` and the
+ * `msg-param-*` tags (https://dev.twitch.tv/docs/chat/irc/#usernotice). Null keeps Twitch's text.
  */
 object UserNoticeText {
 
@@ -110,7 +108,7 @@ object UserNoticeText {
 
     private fun modMonths(systemMsg: String?) = systemMsg?.let { MOD_ANNIVERSARY.find(it)?.groupValues?.get(1)?.toIntOrNull() }
 
-    /** USERNOTICE tags worth keeping for [format]: every `msg-param-*` and `source-msg-id`, IRC-unescaped. */
+    /** The tags [format] needs, IRC-unescaped. */
     fun params(prefixes: Map<String, String?>): Map<String, String>? = prefixes.entries
         .filter { (key, value) -> value != null && (key.startsWith("msg-param-") || key == "source-msg-id") }
         .associate { (key, value) -> key to unescape(value!!) }

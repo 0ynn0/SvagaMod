@@ -68,7 +68,6 @@ class FollowedStreamsFragment : PagedListFragment(), Scrollable, StreamActionsHo
             showOffline(expanded)
         }
         setAdapter(binding.recyclerView, pagingAdapter)
-        // Pinned, all live, then the offline channels on demand (after Frosty's home).
         val sections = ConcatAdapter(pinnedHeader, pinnedAdapter, allHeader, pagingAdapter, offlineHeader, offlineAdapter)
         binding.recyclerView.adapter = sections
         (binding.recyclerView.layoutManager as? GridLayoutManager)?.let { grid ->
@@ -106,7 +105,6 @@ class FollowedStreamsFragment : PagedListFragment(), Scrollable, StreamActionsHo
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 pagingAdapter.loadStateFlow.collectLatest { state ->
-                    // The offline section follows the live list once it has loaded.
                     offlineHeader.shown = viewModel.isLoggedIn && state.refresh is LoadState.NotLoading
                     if (pinnedAdapter.itemCount > 0) binding.nothingHere.isVisible = false
                 }
@@ -122,7 +120,6 @@ class FollowedStreamsFragment : PagedListFragment(), Scrollable, StreamActionsHo
                 viewModel.offlineFlow.collectLatest { offlineAdapter.submitData(it) }
             }
         } else {
-            // Collapsing forgets the list, as on Frosty; opening loads it fresh.
             offlineJob = viewLifecycleOwner.lifecycleScope.launch { offlineAdapter.submitData(PagingData.empty()) }
         }
     }
@@ -145,7 +142,6 @@ class FollowedStreamsFragment : PagedListFragment(), Scrollable, StreamActionsHo
             })
         }
 
-    /** Back after five minutes or more: reload, as Frosty's home does. */
     override fun onResume() {
         super.onResume()
         val loadedAt = viewModel.loadedAt

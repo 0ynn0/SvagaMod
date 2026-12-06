@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Who am I: the Twitch account and the Svaga+ account, with their sign-in/out actions. */
 @AndroidEntryPoint
 class AccountSheet : BottomSheetDialogFragment() {
 
@@ -71,7 +70,6 @@ class AccountSheet : BottomSheetDialogFragment() {
 
         column.addView(sectionTitle(getString(R.string.account_section_twitch)))
         column.addView(card {
-            // Avatar and name together open the viewer's own Twitch channel page.
             val profile = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -177,8 +175,6 @@ class AccountSheet : BottomSheetDialogFragment() {
         dismiss()
     }
 
-    // region views
-
     private fun card(build: LinearLayout.() -> Unit): View {
         val card = MaterialCardView(requireContext()).apply {
             radius = dp(6).toFloat()
@@ -225,8 +221,6 @@ class AccountSheet : BottomSheetDialogFragment() {
     }.also { it.isVisible = true }
 
     private fun dp(value: Int) = SvagaHubUi.dp(requireContext(), value)
-
-    // endregion
 
     override fun onDestroyView() {
         content = null

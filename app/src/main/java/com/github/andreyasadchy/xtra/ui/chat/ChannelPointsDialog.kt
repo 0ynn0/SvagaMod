@@ -47,11 +47,7 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import javax.inject.Inject
 
-/**
- * Channel Points rewards as a sheet: balance, a grid of reward tiles in their Twitch
- * colours and icons, and an explicit cost-labelled confirmation. Spending logic lives in
- * [ChannelPointRewardsViewModel] (adapted from thiscallnet/Xtra fbffe56) and is unchanged.
- */
+/** Spending logic in [ChannelPointRewardsViewModel] is adapted from thiscallnet/Xtra fbffe56. */
 @AndroidEntryPoint
 class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.CallbackListener {
     @Inject lateinit var sessions: ChannelPointRewardsSessionProvider
@@ -65,7 +61,7 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
     private var prediction: com.github.andreyasadchy.xtra.model.chat.Prediction? = null
     private var poll: com.github.andreyasadchy.xtra.model.chat.Poll? = null
     private var eventPointsIcon: android.graphics.drawable.Drawable? = null
-    /** The refusal the integrity check was already started for, so it opens once per refusal. */
+    /** Opens the integrity check once per refusal. */
     private var integrityShownFor: ChannelPointRewardsState? = null
 
     private val backWhileConfirming = object : OnBackPressedCallback(false) {
@@ -121,7 +117,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
             eventPointsIcon = PredictionSheet.loadPointsIcon(requireContext(), chat?.pointsIconUrl())
             renderPrediction()
         }
-        // The countdowns of an open prediction or poll.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -138,7 +133,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         renderSelf()
     }
 
-    /** "You on this channel": name in your colour or Svaga+ style, your Twitch and Svaga+ badges. */
     private fun renderSelf() {
         val binding = binding ?: return
         val self = (parentFragment as? ChatFragment)?.selfInfo()
@@ -167,7 +161,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
 
     private fun render(state: ChannelPointRewardsState) {
         val binding = binding ?: return
-        // A redeemed reward closes the sheet, like Twitch; the toast confirms it.
         if (state.notice == RewardNotice.SUCCESS) {
             viewModel.acknowledgeSuccess()
             context?.let { Toast.makeText(it, R.string.channel_rewards_success, Toast.LENGTH_SHORT).show() }
@@ -192,7 +185,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         renderStatus(state)
 
         binding.details.isVisible = reward != null
-        // "You on this channel" belongs to the reward list, not to a chosen reward.
         binding.selfCard.isVisible = hasSelf && reward == null
         binding.rewardsScroll.isVisible = reward == null
         renderPrediction()
@@ -287,10 +279,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         }
     }
 
-    /**
-     * Twitch lists the channel's prediction and poll above the rewards. Each is a row in its
-     * colour (blue prediction, purple poll): icon, title, state or time left, and the total.
-     */
     private fun renderPrediction() {
         val binding = binding ?: return
         val container = binding.eventCards
@@ -300,7 +288,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         if (viewModel.state.value.selected == null) {
             prediction?.let { current ->
                 val status = when (current.status) {
-                    // Open: just the time left, as Twitch shows it.
                     "ACTIVE" -> current.createdAt?.let { created -> current.predictionWindowSeconds?.let { created + it * 1000L } }
                         ?.let { android.text.format.DateUtils.formatElapsedTime(((it - System.currentTimeMillis()) / 1000).coerceAtLeast(0)) }
                         ?: getString(R.string.prediction_open)
@@ -333,7 +320,6 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         }
     }
 
-    /** One event row: a colour bar and a fading tint of the event's colour, the icon on that colour. */
     private fun eventRow(color: Int, icon: Int, title: String?, status: String, total: CharSequence, totalLabel: String, onClick: () -> Unit): View {
         val context = requireContext()
         val radius = dp(4).toFloat()
@@ -411,7 +397,7 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         }
     }
 
-    /** The check stored a fresh token: reload with it; the user picks the reward again. */
+    /** The check stored a fresh token: reload with it. */
     override fun onIntegrityDialogCallback(callback: String?) {
         if (callback == IntegrityDialog.CALLBACK_REWARDS) viewModel.refresh(session())
     }
@@ -486,7 +472,7 @@ class ChannelPointsDialog : BottomSheetDialogFragment(), IntegrityDialog.Callbac
         return card
     }
 
-    /** Built-in rewards come without a title from Twitch; name them in the app's language. */
+    /** Twitch sends built-in rewards without a title. */
     private fun title(option: ChannelPointRewardOption): String = when (option.automaticType) {
         ChannelPointRewardOption.AUTO_HIGHLIGHT -> getString(R.string.channel_rewards_highlight)
         else -> option.title

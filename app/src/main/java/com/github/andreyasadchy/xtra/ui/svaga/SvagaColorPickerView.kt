@@ -14,10 +14,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 
-/**
- * HSV picker: a saturation/value square with a hue bar underneath. Opaque colours only
- * (the server stores `#rrggbb`). Reports every change while dragging.
- */
+/** Opaque colours only: the server stores `#rrggbb`. */
 class SvagaColorPickerView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

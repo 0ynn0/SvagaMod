@@ -10,10 +10,8 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * A Svaga+ image preset (`background: url(...) center center / cover text`): the image fills
- * the nickname's glyphs, scaled to cover the name box, over the preset's glow/outline shadows.
- *
- * Unlike [NamePaintImageSpan] it clips through a layer instead of painting the row background
+ * Svaga+ image preset (`background: url(...) center center / cover text`). Unlike
+ * [NamePaintImageSpan] it clips through a layer instead of painting the row background
  * around the letters, so it also works over gradients and video (hub preview, floating chat).
  */
 class SvagaImageNameSpan(

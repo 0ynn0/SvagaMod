@@ -10,10 +10,8 @@ import android.view.animation.DecelerateInterpolator
 import kotlin.math.min
 
 /**
- * The "live" mark from Frosty (tommyxchow/frosty, AGPL-3.0, widgets/live_indicator.dart):
- * a solid red dot with a ring that grows to 2.5x and fades out once a second. The view's
- * size is the room for the whole ring and the dot is drawn in its middle, so no parent can
- * clip the ring. The animation runs only while the view is attached and shown.
+ * After Frosty's live indicator (tommyxchow/frosty, AGPL-3.0, widgets/live_indicator.dart).
+ * The view is sized for the ring at its widest so no parent can clip it.
  */
 class LiveIndicatorView @JvmOverloads constructor(
     context: Context,
@@ -80,7 +78,6 @@ class LiveIndicatorView @JvmOverloads constructor(
         }
     }
 
-    /** Respects "Remove animations" in the system settings. */
     private fun animatorEnabled() = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
 
     companion object {

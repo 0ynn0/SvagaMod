@@ -17,11 +17,8 @@ import com.github.andreyasadchy.xtra.R
 import kotlin.math.abs
 
 /**
- * Notices inside the chat instead of system toasts, after Frosty's chat notification
- * (tommyxchow/frosty, AGPL-3.0, widgets/frosty_notification.dart): a strip at the top of the
- * chat whose background is the chat's own colour fading out downwards, an info icon, the
- * text (up to three lines) and a close button. It hides itself after five seconds, can be
- * swiped up, and a new notice replaces the shown one without a flicker.
+ * In-chat notices instead of system toasts, after Frosty's chat notification
+ * (tommyxchow/frosty, AGPL-3.0, widgets/frosty_notification.dart).
  */
 class ChatToastView @JvmOverloads constructor(
     context: Context,
@@ -72,7 +69,6 @@ class ChatToastView @JvmOverloads constructor(
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
-    /** Shows [message], replacing what is shown, for five seconds. */
     fun show(message: CharSequence) {
         removeCallbacks(hide)
         text.text = message
@@ -100,7 +96,6 @@ class ChatToastView @JvmOverloads constructor(
         }.start()
     }
 
-    /** Swipe up to dismiss; a drag that does not go far snaps back. */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {

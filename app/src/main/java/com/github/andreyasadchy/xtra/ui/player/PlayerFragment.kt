@@ -353,7 +353,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     open fun setSubtitlesButton() {}
     open fun toggleSubtitles(enabled: Boolean) {}
     open fun showPlaylistTags(mediaPlaylist: Boolean) {}
-    /** The fragment's player for the debug panel (MediaController or ExoPlayer). */
+    /** MediaController or ExoPlayer. */
     open fun debugPlayer(): Player? = null
     open fun changeQuality(selectedQuality: VideoQuality?) {}
     open fun isRemotePlayback(): Boolean = false
@@ -381,7 +381,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     /** Overlay texts hidden while the portrait panel shows the same info, with their prior visibility. */
     private val hiddenOverlayInfo = mutableMapOf<View, Int>()
 
-    /** Twitch-like panel under the video in portrait, shown together with the controls. */
     private fun setupStreamerPanel(displayName: String?) {
         if (videoType != STREAM || streamerPanel != null) return
         val panel = StreamerPanelBinder(
@@ -426,7 +425,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         )
     }
 
-    /** Shows the portrait panel with the controls (live, maximized, chat below); hides it otherwise. */
     private fun onControlsShown(visible: Boolean) {
         val panel = streamerPanel ?: return
         val b = _binding ?: return
@@ -451,14 +449,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
-    /** Keeps the controls (and the panel) on screen while the viewer uses the panel. */
     private fun keepControlsVisible() {
         val root = _binding?.playerControls?.root ?: return
         root.removeCallbacks(controllerHideAction)
         if (controllerAutoHide && controllerHideOnTouch) root.postDelayed(controllerHideAction, PANEL_HIDE_DELAY_MS)
     }
 
-    /** Twitch's own labels; the dropdown is shown only when the stream has any. */
     private fun renderContentLabel(labels: List<String>) {
         val controls = _binding?.playerControls ?: return
         controls.contentLabel.isVisible = labels.isNotEmpty()
@@ -466,7 +462,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         controls.contentLabelChevron.rotation = if (contentLabelExpanded) 180f else 0f
         controls.contentLabelDetails.isVisible = contentLabelExpanded
         if (!contentLabelExpanded) return
-        // Twitch's own label names only; no link to settings.
         controls.contentLabelDetails.text = getString(R.string.content_label_contains, labels.joinToString(", "))
     }
 
@@ -491,7 +486,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         minimize()
     }
 
-    /** The player's follow action, shared by the panel (same rules as the overlay heart). */
     private fun onPanelFollowClicked(displayName: String?) {
         val setting = requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0
         val following = viewModel.isFollowing.value ?: return
@@ -530,11 +524,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private var channelTitleJob: Job? = null
     private var channelTitleKey: String? = null
 
-    /**
-     * Shows the channel name like a chat nickname: the streamer's Svaga+ style, else their
-     * Twitch chat colour (learned from their messages), without badges. Re-checked every few
-     * seconds; the view only changes when the look does.
-     */
+    /** Svaga+ style, else the streamer's chat colour; re-checked every few seconds, applied only on change. */
     private fun startChannelTitleStyling(displayName: String?) {
         if (displayName.isNullOrBlank()) return
         val login = requireArguments().getString(KEY_CHANNEL_LOGIN) ?: return
@@ -912,7 +902,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         Toast.makeText(requireContext(), R.string.live_rewind_canceled_minimized, Toast.LENGTH_LONG).show()
     }
 
-    /** Long-press shows what each player button does; screen readers read the same label. */
     private fun labelPlayerControls() {
         with(binding.playerControls) {
             listOf(
@@ -929,7 +918,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
-    /** The loudness compressor was switched: say so, its icon alone is not obvious. */
     protected fun showAudioCompressorState(enabled: Boolean) {
         binding.playerControls.audioCompressor.setImageResource(
             if (enabled) R.drawable.baseline_audio_compressor_on_24dp else R.drawable.baseline_audio_compressor_off_24dp
@@ -1025,10 +1013,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private fun updateFullscreenLiveRewind() {
         val show = !isRemotePlayback() && LiveRewind.shouldShowFullscreenLiveRewind(videoType, liveRewindOrigin() != null, isMaximized)
-        // Portrait live uses Twitch's arrangement: counts bottom start, actions bottom end, clip on top.
         val twitchLayout = isPortrait && isMaximized && videoType == STREAM
         binding.playerControls.bindLiveRewindButton(show, isPortrait, twitchLayout) { showLiveRewindOptions() }
-        // Shares the rewind row (or the top actions in portrait live), clear of the uptime and viewer counts.
         binding.playerControls.createClipButton.isVisible = show && canCreateClip() && requireContext().prefs().getBoolean(C.PLAYER_CLIP_BUTTON, false)
         binding.playerControls.createClipButton.setOnClickListener { createClip() }
     }
@@ -2113,7 +2099,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
                 if (videoType == VIDEO) {
                     if (liveRewindOrigin() != null) {
-                        // A plain red "Go live" button, not a small fast-forward icon.
                         goLive.visibility = View.VISIBLE
                         goLive.setOnClickListener { returnToLiveFromRecording() }
                     }
@@ -4722,7 +4707,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     fun isVideoStatsShown() = videoStats != null
 
-    /** Twitch-like "Video stats" over the player; the choice is remembered until hidden again. */
     fun toggleVideoStats() {
         val show = videoStats == null
         context?.prefs()?.edit { putBoolean(C.PLAYER_VIDEO_STATS, show) }
@@ -4753,7 +4737,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private var debugPanel: PlayerDebugPanel? = null
 
-    /** Debug builds only: floating diagnostics over the player. */
+    /** Debug builds only. */
     fun toggleDebugPanel() {
         debugPanel?.let {
             it.dismiss()
@@ -5167,11 +5151,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
-    /**
-     * Where the floating chat may sit, in its parent's coordinates: the parent minus the
-     * visible system bars and the display cutout, so the chat (and its prediction or poll
-     * banner on top) never slides under the status bar or the camera notch.
-     */
+    /** Parent minus visible system bars and cutout, so the chat and its banner never slide under them. */
     private fun floatingChatSafeArea(): android.graphics.Rect {
         val parent = binding.floatingChatRoot.parent as? View ?: return android.graphics.Rect()
         val insets = ViewCompat.getRootWindowInsets(parent)
@@ -5212,7 +5192,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             val chatHeight = binding.floatingChatRoot.height
 
             if (x != -1f && y != -1f) {
-                // Keep the chat inside the safe area: never under the status bar or cutout.
                 binding.floatingChatRoot.x = PlayerChatModeHelper.clampToSafeArea(x, chatWidth, area.left, area.right)
                 binding.floatingChatRoot.y = PlayerChatModeHelper.clampToSafeArea(y, chatHeight, area.top, area.bottom)
             } else {

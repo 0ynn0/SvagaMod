@@ -8,10 +8,7 @@ import android.os.Bundle
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import okhttp3.Interceptor
 
-/**
- * Debug-only implementation of [DevTools.Hooks]. Loaded reflectively by [DevTools];
- * the class does not exist in release or baseline-profile builds.
- */
+/** Loaded reflectively by [DevTools]. */
 @Suppress("unused")
 object DebugDevTools : DevTools.Hooks {
 

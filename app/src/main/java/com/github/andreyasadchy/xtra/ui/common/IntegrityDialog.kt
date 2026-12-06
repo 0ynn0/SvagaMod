@@ -104,7 +104,6 @@ class IntegrityDialog : DialogFragment() {
     companion object {
         private const val KEY_CALLBACK = "callback"
 
-        /** Callback of the check started by the channel points sheet. */
         const val CALLBACK_REWARDS = "channel_rewards"
 
         fun show(fragmentManager: FragmentManager, callback: String? = null) {
