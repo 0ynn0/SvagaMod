@@ -5206,20 +5206,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private fun toggleHighVisibility() {
         val current = prefs.getBoolean(C.FLOATING_CHAT_HIGH_VISIBILITY, true)
         prefs.edit { putBoolean(C.FLOATING_CHAT_HIGH_VISIBILITY, !current) }
-
-        // NOTE: High visibility mode requires fragment recreation because it affects
-        // the chat adapter's rendering. This is an intentional trade-off - the user
-        // explicitly toggled this setting, so a brief reconnection is acceptable.
-        // For normal floating chat toggle (sidebar <-> floating), we use view reparenting
-        // to preserve the chat connection.
-        if (isFloatingChatEnabled && chatFragment != null) {
-            childFragmentManager.beginTransaction().remove(chatFragment!!).commitNow()
-            val fragment = createChatFragment(true)
-            if (fragment != null) {
-                childFragmentManager.beginTransaction().replace(R.id.floating_chat_container, fragment).commitNow()
-                chatFragment = fragment
-            }
-        }
+        // The chat fragment must stay in chatFragmentContainer with only its view reparented;
+        // recreating it inside floating_chat_container lost the chat on later mode switches.
+        chatFragment?.updateHighVisibility(isFloatingChatEnabled)
     }
 
     // PlayerGestureCallback implementation
