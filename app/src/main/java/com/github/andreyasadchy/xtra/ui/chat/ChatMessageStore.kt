@@ -76,6 +76,21 @@ class ChatMessageStore(limit: Int = DEFAULT_LIMIT) {
         }
     }
 
+    /** Shown and still queued messages, ignoring [limit]. */
+    fun snapshot(): List<ChatMessage> = synchronized(messages) {
+        synchronized(pending) {
+            val out = ArrayList(messages)
+            for (operation in pending) {
+                when (operation) {
+                    is Operation.Append -> out.add(operation.message)
+                    is Operation.Prepend -> out.addAll(0, operation.messages)
+                    Operation.Clear -> out.clear()
+                }
+            }
+            out
+        }
+    }
+
     /** Applies every queued change in order. Call on the main thread, then notify the adapter with the result. */
     fun drain(): List<Change> = synchronized(messages) {
         val operations = synchronized(pending) {

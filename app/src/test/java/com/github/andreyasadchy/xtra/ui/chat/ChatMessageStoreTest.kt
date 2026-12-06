@@ -15,6 +15,20 @@ class ChatMessageStoreTest {
     private fun ChatMessageStore.ids() = synchronized(messages) { messages.map { it.id } }
 
     @Test
+    fun `snapshot includes queued changes in order`() {
+        val store = ChatMessageStore()
+        store.append(message("a"))
+        store.drain()
+        store.append(message("b"))
+        store.prepend(listOf(message("c")))
+
+        assertEquals(listOf("c", "a", "b"), store.snapshot().map { it.id })
+        store.clear()
+        store.append(message("d"))
+        assertEquals(listOf("d"), store.snapshot().map { it.id })
+    }
+
+    @Test
     fun `only the first queued change asks for a drain`() {
         val store = ChatMessageStore()
 

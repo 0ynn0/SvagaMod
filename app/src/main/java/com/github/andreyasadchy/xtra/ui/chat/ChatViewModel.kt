@@ -711,8 +711,11 @@ class ChatViewModel : ViewModel {
     fun loadRecentMessages(networkLibrary: String?, channelLogin: String) {
         viewModelScope.launch {
             try {
-                val list = parseRecentMessages(
-                    playerRepository.loadRecentMessages(networkLibrary, channelLogin, applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString()).messages
+                val list = ChatHistoryMerge.older(
+                    parseRecentMessages(
+                        playerRepository.loadRecentMessages(networkLibrary, channelLogin, applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString()).messages
+                    ),
+                    messageStore.snapshot(),
                 )
                 // History goes straight into the store: give it what live lines get in onMessage
                 // (reward title and cost, channel colour, shared-chat source), so both look the same.
@@ -759,22 +762,17 @@ class ChatViewModel : ViewModel {
      * shown and not already in the chat, added in order.
      */
     private fun loadMissedMessages(channelLogin: String) {
-        val (since, known) = synchronized(chatMessages) {
-            (chatMessages.mapNotNull { it.timestamp.takeIf { _ -> it.id != null } }.maxOrNull() ?: 0L) to chatMessages.mapNotNull { it.id }.toHashSet()
-        }
+        val since = ChatHistoryMerge.newestTime(messageStore.snapshot())
         if (since == 0L) return
         viewModelScope.launch {
             try {
-                val missed = parseRecentMessages(
+                val history = parseRecentMessages(
                     playerRepository.loadRecentMessages(
                         applicationContext.prefs().getString(C.NETWORK_LIBRARY, "OkHttp"), channelLogin,
                         applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString(),
                     ).messages
-                ).filter { message ->
-                    val time = message.timestamp ?: message.replyParent?.timestamp
-                    time != null && time > since && (message.id ?: message.replyParent?.id)?.let { it !in known } != false
-                }
-                missed.forEach { onMessage(it) }
+                )
+                ChatHistoryMerge.missed(history, messageStore.snapshot(), since).forEach { onMessage(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -782,7 +780,7 @@ class ChatViewModel : ViewModel {
         }
     }
 
-    private fun parseRecentMessages(messages: List<String>): List<ChatMessage> {
+    private suspend fun parseRecentMessages(messages: List<String>): List<ChatMessage> {
         val list = mutableListOf<ChatMessage>()
         messages.forEach { message ->
             when {
@@ -795,7 +793,11 @@ class ChatViewModel : ViewModel {
                 message.contains("CLEARMSG") -> {
                     if (applicationContext.prefs().getBoolean(C.CHAT_SHOW_CLEARMSG, true)) {
                         val pair = RecentMessageUtils.parseClearMessage(message)
-                        val deletedMessage = pair.second?.let { targetId -> list.find { it.id == targetId } }
+                        val deletedMessage = pair.second?.let { targetId ->
+                            list.find { it.id == targetId }
+                                // Deleted while the chat was away.
+                                ?: messageStore.find { it.id == targetId }?.also { markDeleted(it) }
+                        }
                         getClearMessage(pair.first, deletedMessage, applicationContext.prefs().getString(C.UI_NAME_DISPLAY, "0"))
                     } else null
                 }
@@ -824,6 +826,12 @@ class ChatViewModel : ViewModel {
         viewModelScope.launch {
             translateAllMessages.value = translateAllMessagesUsersRepository.getByUserId(id) != null
         }
+    }
+
+    private suspend fun markDeleted(message: ChatMessage) {
+        message.isDeleted = true
+        message.userId?.let { updateUserMessages.emit(it) }
+        message.userLogin?.let { updateLoginMessages.emit(it.lowercase()) }
     }
 
     private fun getClearMessage(chatMessage: ChatMessage, deletedMessage: ChatMessage?, nameDisplay: String?): ChatMessage {
@@ -1356,11 +1364,7 @@ class ChatViewModel : ViewModel {
                 val deletedMessage = targetId?.let { targetId ->
                     messageStore.find { it.id == targetId }
                 }
-                deletedMessage?.let { msg ->
-                    msg.isDeleted = true
-                    msg.userId?.let { uid -> updateUserMessages.emit(uid) }
-                    msg.userLogin?.let { ulogin -> updateLoginMessages.emit(ulogin.lowercase()) }
-                }
+                deletedMessage?.let { markDeleted(it) }
                 val clearMessage = getClearMessage(chatMessage, deletedMessage, nameDisplay)
                 onMessage(clearMessage)
             }
