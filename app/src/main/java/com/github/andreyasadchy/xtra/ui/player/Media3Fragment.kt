@@ -569,6 +569,8 @@ class Media3Fragment : PlayerFragment() {
             )
     }
 
+    override val restoresVodSound: Boolean get() = true
+
     override fun startVideo(url: String?, playbackPosition: Long?, multivariantPlaylist: Boolean) {
         if (player == null) return deferSourceStart { startVideo(url, playbackPosition, multivariantPlaylist) }
         player?.let { player ->

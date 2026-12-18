@@ -334,6 +334,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     open fun startStream(url: String?) {}
     open fun startVideo(url: String?, playbackPosition: Long?, multivariantPlaylist: Boolean) {}
+
+    /** Whether this player's VoD source plays the original sound of muted segments (see [VodUnmute]). */
+    protected open val restoresVodSound: Boolean get() = false
+
     open fun startClip(url: String?) {}
     open fun startOfflineVideo(url: String?, position: Long) {}
     override fun getPlayerVideoType() = videoType
@@ -1846,6 +1850,19 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     viewLifecycleOwner.lifecycleScope.launch {
                         repeatOnLifecycle(Lifecycle.State.STARTED) {
                             viewModel.videoStoryboard.collectLatest { seekPreview?.storyboard = it }
+                        }
+                    }
+                    if (requireContext().prefs().getBoolean(C.PLAYER_VOD_MUTED_RANGES, true)) {
+                        viewModel.loadVideoMutedRanges(
+                            requireContext().prefs().getString(C.NETWORK_LIBRARY, "OkHttp"),
+                            TwitchApiHelper.getGQLHeaders(requireContext()),
+                            requireArguments().getString(KEY_VIDEO_ID),
+                            checkOriginals = restoresVodSound && requireContext().prefs().getBoolean(C.PLAYER_VOD_UNMUTE, true),
+                        )
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                viewModel.videoMutedRanges.collectLatest { progressBar.mutedRanges = it.orEmpty() }
+                            }
                         }
                     }
                 }

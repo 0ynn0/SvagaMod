@@ -5,6 +5,16 @@ All notable changes to SvagaTV are documented here. Release notes for each versi
 
 ## [Unreleased]
 
+### Added
+- VoDs play the original sound in parts Twitch muted for copyrighted audio, when Twitch still
+  keeps it (fMP4 recordings). The seek bar shows muted parts in red and restored ones in
+  green. Both can be turned off separately in player settings, section "Muted VOD sound".
+
+### Changed
+- The Russian translation covers the text that was still in English: settings sections and
+  their descriptions, player gestures, clips, live rewind, Spoiler Shield, Google Cast,
+  device sign-in and update installation.
+
 ## [0.1.0] - 2026-11-29
 
 First SvagaTV beta: a Twitch client for Android with Svaga+ integration, forked from

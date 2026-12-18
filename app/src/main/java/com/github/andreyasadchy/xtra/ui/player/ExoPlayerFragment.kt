@@ -502,6 +502,8 @@ class ExoPlayerFragment : PlayerFragment() {
         }
     }
 
+    override val restoresVodSound: Boolean get() = true
+
     override fun startVideo(url: String?, playbackPosition: Long?, multivariantPlaylist: Boolean) {
         player?.let { player ->
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
@@ -518,9 +520,12 @@ class ExoPlayerFragment : PlayerFragment() {
             playbackService?.offlineVideoId = null
             player.setMediaSource(
                 HlsMediaSource.Factory(
-                    DefaultDataSource.Factory(
-                        requireContext(),
-                        viewModel.getDataSourceFactory(requireContext().prefs().getString(C.NETWORK_LIBRARY, "OkHttp"))
+                    vodHlsDataSourceFactory(
+                        DefaultDataSource.Factory(
+                            requireContext(),
+                            viewModel.getDataSourceFactory(requireContext().prefs().getString(C.NETWORK_LIBRARY, "OkHttp"))
+                        ),
+                        unmute = requireContext().prefs().getBoolean(C.PLAYER_VOD_UNMUTE, true),
                     )
                 ).apply {
                     setPlaylistParserFactory(CustomHlsPlaylistParserFactory())
