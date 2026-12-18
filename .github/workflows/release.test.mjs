@@ -11,10 +11,9 @@ const workflows = [
 ];
 const permittedActions = new Set([
   "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-  "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
-  "gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb",
-  "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-  "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+  "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880",
+  "gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c",
+  "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
 ]);
 
 function steps(contents) {
