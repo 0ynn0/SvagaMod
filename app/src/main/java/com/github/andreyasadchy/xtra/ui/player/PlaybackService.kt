@@ -466,19 +466,22 @@ class PlaybackService : MediaSessionService() {
                                 val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, "OkHttp")
                                 val accepted = bridge.handoff.setSource(player,
                                     HlsMediaSource.Factory(
-                                        DefaultDataSource.Factory(
-                                            this@PlaybackService,
-                                            when {
-                                                networkLibrary == "HttpEngine" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 7 && httpEngine != null -> {
-                                                    HttpEngineDataSource.Factory(httpEngine!!.get(), cronetExecutor, null, null) { false }
+                                        vodHlsDataSourceFactory(
+                                            DefaultDataSource.Factory(
+                                                this@PlaybackService,
+                                                when {
+                                                    networkLibrary == "HttpEngine" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 7 && httpEngine != null -> {
+                                                        HttpEngineDataSource.Factory(httpEngine!!.get(), cronetExecutor, null, null) { false }
+                                                    }
+                                                    networkLibrary == "Cronet" && cronetEngine != null -> {
+                                                        CronetDataSource.Factory(cronetEngine!!.get(), cronetExecutor, null, null) { false }
+                                                    }
+                                                    else -> {
+                                                        OkHttpDataSource.Factory(okHttpClient, null) { false }
+                                                    }
                                                 }
-                                                networkLibrary == "Cronet" && cronetEngine != null -> {
-                                                    CronetDataSource.Factory(cronetEngine!!.get(), cronetExecutor, null, null) { false }
-                                                }
-                                                else -> {
-                                                    OkHttpDataSource.Factory(okHttpClient, null) { false }
-                                                }
-                                            }
+                                            ),
+                                            unmute = !isLocalReplay && prefs().getBoolean(C.PLAYER_VOD_UNMUTE, true),
                                         )
                                     ).apply {
                                         setPlaylistParserFactory(CustomHlsPlaylistParserFactory())

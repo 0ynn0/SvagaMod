@@ -14,6 +14,7 @@ import com.github.andreyasadchy.xtra.model.ShownNotification
 import com.github.andreyasadchy.xtra.model.VideoPosition
 import com.github.andreyasadchy.xtra.model.VideoQuality
 import com.github.andreyasadchy.xtra.model.VideoStoryboard
+import com.github.andreyasadchy.xtra.model.VodMutedRange
 import com.github.andreyasadchy.xtra.model.ui.Bookmark
 import com.github.andreyasadchy.xtra.model.ui.Game
 import com.github.andreyasadchy.xtra.model.ui.LocalFollowChannel
@@ -53,12 +54,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -114,6 +118,10 @@ class PlayerViewModel @Inject constructor(
     val gamesList = MutableStateFlow<List<Game>?>(null)
     val videoStoryboard = MutableStateFlow<VideoStoryboard?>(null)
     private var videoStoryboardJob: Job? = null
+    val videoMutedRanges = MutableStateFlow<List<VodMutedRange>?>(null)
+    /** The VoD's multivariant URL, kept after the fragment consumes [videoResult]. */
+    private val videoPlaylistUrl = MutableStateFlow<String?>(null)
+    private var videoMutedRangesJob: Job? = null
     var shouldRetry = true
     /** True only while the initial recording handoff is starting; not restored after process death. */
     internal var liveRewindPending = false
@@ -619,6 +627,7 @@ class PlayerViewModel @Inject constructor(
             videoResultJob = viewModelScope.launch {
                 try {
                     val result = playerRepository.loadVideoPlaylistUrl(networkLibrary, gqlHeaders, videoId, playerType, supportedCodecs, enableIntegrity)
+                    videoPlaylistUrl.value = result.first
                     videoResult.value = result.first
                     backupQualities = result.second
                 } catch (e: Exception) {
@@ -662,6 +671,27 @@ class PlayerViewModel @Inject constructor(
                 throw e
             } catch (_: Exception) {
                 // Storyboards are optional and unavailable for some processing/private VoDs.
+            }
+        }
+    }
+
+    /**
+     * Loads the VoD's muted ranges for the seek bar. With [checkOriginals] it then marks the ranges
+     * whose original sound the player can restore, once the VoD's playlist URL is known.
+     */
+    fun loadVideoMutedRanges(networkLibrary: String?, gqlHeaders: Map<String, String>, videoId: String?, checkOriginals: Boolean) {
+        if (videoId.isNullOrBlank() || videoMutedRanges.value != null || videoMutedRangesJob?.isActive == true) return
+        videoMutedRangesJob = viewModelScope.launch {
+            try {
+                val ranges = playerRepository.loadVideoMutedRanges(networkLibrary, gqlHeaders, videoId) ?: return@launch
+                videoMutedRanges.value = ranges
+                if (ranges.isEmpty() || !checkOriginals) return@launch
+                val url = withTimeoutOrNull(MUTED_RANGES_PLAYLIST_WAIT_MS) { videoPlaylistUrl.filterNotNull().first() } ?: return@launch
+                videoMutedRanges.value = playerRepository.checkVideoMutedRanges(url, ranges)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The seek bar marks are optional; playback restores sound without them.
             }
         }
     }
@@ -1066,3 +1096,5 @@ class PlayerViewModel @Inject constructor(
         }
     }
 }
+
+private const val MUTED_RANGES_PLAYLIST_WAIT_MS = 30_000L

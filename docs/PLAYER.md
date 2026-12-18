@@ -550,6 +550,39 @@ checks real Android controls, source-cell rendering, placement, cancellation and
 late callbacks. Native renders are under `app/build/ui-previews/seek-preview-*`.
 They do not establish actual Twitch availability, touch timing or playback.
 
+## Muted VoD sound
+
+Twitch mutes VoD segments with copyrighted audio after the broadcast. In fMP4 recordings
+(`N.mp4` with `#EXT-X-MAP`) the CDN keeps the original `N-unmuted.mp4` next to `N-muted.mp4`:
+the same audio/video segment before muting, without a token. TS recordings (`N.ts`) lose
+the original with the mute, so nothing can be restored from Twitch for them.
+
+- `VodUnmuteHlsDataSourceFactory` (`VodUnmuteDataSources.kt`) sits in the VoD source of the
+  default player (`PlaybackService` START_VIDEO, except local replays) and the in-process
+  ExoPlayer (`ExoPlayerFragment.startVideo`). For every media load of `…/N-muted.mp4` it
+  opens `N-unmuted.mp4` first. An HTTP error on it falls back to the muted segment and is
+  remembered for the VoD, so a missing original never reaches the player. A network error
+  is left to the player's own retry. A resumed load (`position > 0`) stays on the file it
+  started on. Playlists, init segments, `.ts`, live, clips and downloads are untouched.
+- The upstream parser still rewrites `-unmuted` to `-muted` in playlists (Xtra), so every
+  muted segment reaches the factory under one name.
+- The seek bar is `MutedRangesTimeBar`, a `DefaultTimeBar` that draws Twitch's muted ranges
+  (GQL `muteInfo`) over the bar: red where the sound stays muted, green where the player
+  restores it. It relies on `DefaultTimeBar`'s default sizes and centre gravity, and the
+  ranges stop short of the scrubber. `PlayerViewModel.loadVideoMutedRanges` decides green by
+  checking the original of each range's first muted segment in the `audio_only` playlist
+  (one 1-byte request per range). This is only a hint: playback falls back per segment either way.
+  Spoiler-free mode, live rewind and the MediaPlayer backend get no checks (the latter shows
+  every range red).
+- Player settings have a "Muted VOD sound" section with two independent switches, both on
+  by default: `player_vod_unmute` ("Restore muted sound") turns the factory and the green
+  checks off, leaving ranges red; `player_vod_muted_ranges` ("Mark muted parts on the seek
+  bar") skips the `muteInfo` request and the drawing, while sound is still restored.
+
+`VodUnmuteDataSourcesTest` and `VodMutedRangesTest` cover URL mapping, fallback, resume and
+playlist parsing. They do not prove Twitch still serves originals, the seam is inaudible
+on a device, or the seek bar drawing; those need manual QA on a muted fMP4 VoD.
+
 ## Required Checks For Player Work
 
 Run:

@@ -285,4 +285,26 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:title="@string/settings_group_vod_muted_sound"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="player_vod_unmute"
+            android:summary="@string/vod_unmute_summary"
+            android:title="@string/vod_unmute"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="player_vod_muted_ranges"
+            android:summary="@string/vod_muted_ranges_summary"
+            android:title="@string/vod_muted_ranges"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
 </androidx.preference.PreferenceScreen>

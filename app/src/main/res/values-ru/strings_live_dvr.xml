@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_dvr">Локальный буфер перемотки</string>
+    <string name="live_dvr_summary">Сохраняет просматриваемый эфир на этом устройстве, чтобы можно было перемотать назад, когда у трансляции нет записи. Нужно не меньше 1 ГБ свободного места, работает с проигрывателем по умолчанию. Начинает работать со следующей открытой трансляции, при перемотке загрузка продолжается.</string>
+    <string name="live_dvr_size">Размер буфера</string>
+    <string name="live_dvr_title">Повтор · %1$s</string>
+    <string name="live_dvr_partial">На этом устройстве сохранено только %1$s.</string>
+    <string name="live_dvr_ended_returning">Локальный повтор закончился. Возвращаемся в эфир.</string>
+    <string name="live_dvr_turn_on_hint">У этой трансляции нет записи, которую можно воспроизвести. Остаёмся в эфире. Чтобы перематывать без записи, включите «Локальный буфер перемотки» в настройках проигрывателя.</string>
+    <string-array name="liveDvrSizeEntries">
+        <item>250 МБ (около 4 минут в 1080p)</item>
+        <item>500 МБ (около 8 минут в 1080p)</item>
+        <item>1 ГБ (около 16 минут в 1080p)</item>
+        <item>2 ГБ (около 30 минут в 1080p)</item>
+    </string-array>
+</resources>

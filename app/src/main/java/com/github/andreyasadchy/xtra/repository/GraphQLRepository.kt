@@ -1322,6 +1322,16 @@ class GraphQLRepository @Inject constructor(
     }
 
     /** Works without a user token. */
+    suspend fun loadVideoMuteInfo(networkLibrary: String?, headers: Map<String, String>, videoId: String): String = withContext(Dispatchers.IO) {
+        val body = buildJsonObject {
+            put("operationName", "VideoMuteInfo")
+            put("query", com.github.andreyasadchy.xtra.model.VodMutedRanges.QUERY)
+            putJsonObject("variables") { put("id", videoId) }
+        }.toString()
+        sendPersistedQuery(networkLibrary, headers, body)
+    }
+
+    /** Works without a user token. */
     suspend fun loadChannelPanel(networkLibrary: String?, headers: Map<String, String>, login: String): String = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("operationName", "ChannelPanel")

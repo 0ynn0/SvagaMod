@@ -19,6 +19,8 @@ import com.github.andreyasadchy.xtra.graphql.type.EmoteType
 import com.github.andreyasadchy.xtra.model.VideoPosition
 import com.github.andreyasadchy.xtra.model.VideoQuality
 import com.github.andreyasadchy.xtra.model.VideoStoryboard
+import com.github.andreyasadchy.xtra.model.VodMutedRange
+import com.github.andreyasadchy.xtra.model.VodMutedRanges
 import com.github.andreyasadchy.xtra.model.chat.CheerEmote
 import com.github.andreyasadchy.xtra.model.chat.Emote
 import com.github.andreyasadchy.xtra.model.chat.RecentEmote
@@ -37,6 +39,8 @@ import com.github.andreyasadchy.xtra.util.HttpEngineUtils
 import com.github.andreyasadchy.xtra.util.getByteArrayCronetCallback
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -58,6 +62,7 @@ import org.chromium.net.apihelpers.UploadDataProviders
 import org.chromium.net.apihelpers.UrlRequestCallbacks
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.util.UUID
@@ -434,6 +439,34 @@ class PlayerRepository @Inject constructor(
         }
         response?.let { VideoStoryboard.from(url, json.decodeFromString<List<VideoStoryboard.Info>>(it)) }
     }
+
+    /** The VoD's muted ranges from Twitch's `muteInfo`, or null when Twitch has no such video. */
+    suspend fun loadVideoMutedRanges(networkLibrary: String?, gqlHeaders: Map<String, String>, videoId: String): List<VodMutedRange>? = withContext(Dispatchers.IO) {
+        VodMutedRanges.parse(json, graphQLRepository.loadVideoMuteInfo(networkLibrary, gqlHeaders, videoId))
+    }
+
+    /**
+     * Marks the ranges whose original sound Twitch still keeps, checking the first muted segment of
+     * each in the `audio_only` playlist of [multivariantUrl]. A TS recording keeps none.
+     */
+    suspend fun checkVideoMutedRanges(multivariantUrl: String, ranges: List<VodMutedRange>): List<VodMutedRange> = withContext(Dispatchers.IO) {
+        val playlistUrl = fetchText(multivariantUrl)?.let { VodMutedRanges.audioOnlyPlaylistUrl(it, multivariantUrl) } ?: return@withContext ranges
+        val originals = fetchText(playlistUrl)?.let { VodMutedRanges.originalsToCheck(it, playlistUrl, ranges) } ?: return@withContext ranges
+        val available = originals.map { url -> async { url != null && exists(url) } }.awaitAll()
+        ranges.mapIndexed { index, range -> range.copy(restored = available[index]) }
+    }
+
+    private fun fetchText(url: String): String? =
+        okHttpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            if (response.isSuccessful) response.body.string() else null
+        }
+
+    private fun exists(url: String): Boolean =
+        try {
+            okHttpClient.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").build()).execute().use { it.isSuccessful }
+        } catch (_: IOException) {
+            false
+        }
 
     suspend fun sendMinuteWatched(networkLibrary: String?, userId: String?, streamId: String?, channelId: String?, channelLogin: String?) = withContext(Dispatchers.IO) {
         val pageResponse = channelLogin?.let {

@@ -15,6 +15,22 @@ Agents should mark **Required** when a human should test an area. Mark **Complet
 
 ## Checklist
 
+### Muted VoD sound
+
+Use a muted fMP4 VoD (olesha) and a muted TS VoD (greatnekittop4ik), default player.
+
+- [ ] fMP4: muted ranges are green on the seek bar; sound plays through a range with
+  no gap or click at its edges, after a seek into its middle and a seek out of it.
+- [ ] fMP4: change quality and switch to audio only inside a range; speed 0.5×/1.5×/2×.
+- [ ] TS: ranges stay red, silence plays as before, no playback error.
+- [ ] "Restore muted sound" off: fMP4 ranges are red and silent; on again after reopening.
+- [ ] "Mark muted parts on the seek bar" off: no ranges on the bar, fMP4 sound still
+  restored; on again after reopening.
+- [ ] The scrubber stays above the ranges at rest and while dragging; seek previews
+  still work; spoiler-free VoDs show no ranges.
+- [ ] Minimize/restore, close/reopen, PiP and background playback inside a range;
+  VoD ↔ live switching; gestures and floating chat remain usable.
+
 ### 1.6.0 signed release candidate
 
 On November 13 the maintainer reported the combined #87–#94 debug build working.
