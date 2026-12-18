@@ -46,6 +46,21 @@ class LauncherIconResourcesTest {
         }
     }
 
+    @Test
+    fun `notification icon uses vector drawable without shadowing pngs`() {
+        val vectorXml = projectFile("app/src/main/res/drawable/notification_icon.xml").readText()
+        assertTrue(vectorXml.contains("<vector"))
+        assertFalse("avoid API 24+ evenOdd in notification smallIcon", vectorXml.contains("evenOdd"))
+
+        val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+        for (sourceSet in listOf("main", "debug")) {
+            for (density in densities) {
+                val legacyPng = projectFile("app/src/$sourceSet/res/drawable-$density/notification_icon.png")
+                assertFalse("legacy png shadows vector: $legacyPng", legacyPng.exists())
+            }
+        }
+    }
+
     private fun projectFile(relativePath: String): File {
         return projectRoot.resolve(relativePath)
     }
