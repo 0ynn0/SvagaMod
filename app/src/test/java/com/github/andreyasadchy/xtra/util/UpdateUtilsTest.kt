@@ -184,6 +184,39 @@ class UpdateUtilsTest {
         assertNull(UpdateUtils.downloadProgressPercent(42, 0))
     }
 
+    @Test
+    fun `default check frequency is 24 hours`() {
+        assertEquals(1, UpdateUtils.DEFAULT_CHECK_FREQUENCY_DAYS)
+        assertEquals(1, UpdateUtils.parseCheckFrequencyDays(null))
+        assertEquals(1, UpdateUtils.parseCheckFrequencyDays(""))
+        assertEquals(1, UpdateUtils.parseCheckFrequencyDays("0"))
+        assertEquals(1, UpdateUtils.parseCheckFrequencyDays("-3"))
+        assertEquals(1, UpdateUtils.parseCheckFrequencyDays("abc"))
+        assertEquals(5, UpdateUtils.parseCheckFrequencyDays(" 5 "))
+    }
+
+    @Test
+    fun `update check is due on first launch and after configured interval`() {
+        val dayMs = 86_400_000L
+        val lastChecked = 1_700_000_000_000L
+
+        assertTrue(UpdateUtils.isUpdateCheckDue(0L, null, lastChecked))
+        assertTrue(UpdateUtils.isUpdateCheckDue(-1L, "7", lastChecked))
+        assertFalse(UpdateUtils.isUpdateCheckDue(lastChecked, null, lastChecked + dayMs - 1L))
+        assertTrue(UpdateUtils.isUpdateCheckDue(lastChecked, null, lastChecked + dayMs))
+    }
+
+    @Test
+    fun `update check frequency does not overflow 32-bit int for 25 or more days`() {
+        val dayMs = 86_400_000L
+        val lastChecked = 1_700_000_000_000L
+
+        assertFalse(UpdateUtils.isUpdateCheckDue(lastChecked, "30", lastChecked + 29L * dayMs))
+        assertTrue(UpdateUtils.isUpdateCheckDue(lastChecked, "30", lastChecked + 30L * dayMs))
+        assertFalse(UpdateUtils.isUpdateCheckDue(lastChecked, "365", lastChecked + 364L * dayMs))
+        assertTrue(UpdateUtils.isUpdateCheckDue(lastChecked, "365", lastChecked + 365L * dayMs))
+    }
+
     private fun releaseJson(
         tagName: String,
         name: String = "ThystTV $tagName",

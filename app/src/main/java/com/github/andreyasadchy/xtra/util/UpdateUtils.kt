@@ -13,6 +13,8 @@ object UpdateUtils {
     const val REPOSITORY_URL = "https://github.com/NekitTOP4IK/svagatv"
     const val DEFAULT_RELEASE_API_URL = "https://api.github.com/repos/NekitTOP4IK/svagatv/releases/latest"
     const val DEFAULT_RELEASES_API_URL = "https://api.github.com/repos/NekitTOP4IK/svagatv/releases"
+    const val DEFAULT_CHECK_FREQUENCY_DAYS = 1
+    private const val DAY_IN_MILLIS = 86_400_000L
 
     /** Upstream and placeholder sources a stored pref may still hold; replaced by the default. */
     private val LEGACY_RELEASE_API_URLS = setOf(
@@ -40,6 +42,16 @@ object UpdateUtils {
             latestUrl == DEFAULT_RELEASE_API_URL -> DEFAULT_RELEASES_API_URL
             else -> DEFAULT_RELEASES_API_URL
         }
+    }
+
+    fun parseCheckFrequencyDays(rawValue: String?): Int {
+        return rawValue?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_CHECK_FREQUENCY_DAYS
+    }
+
+    fun isUpdateCheckDue(lastCheckedMillis: Long, frequencyRaw: String?, nowMillis: Long): Boolean {
+        if (lastCheckedMillis <= 0L) return true
+        val intervalMillis = parseCheckFrequencyDays(frequencyRaw).toLong() * DAY_IN_MILLIS
+        return nowMillis - lastCheckedMillis >= intervalMillis
     }
 
     fun getReleaseInfo(release: JsonObject): ReleaseInfo? {

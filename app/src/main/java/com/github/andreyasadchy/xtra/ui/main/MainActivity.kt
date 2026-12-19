@@ -194,11 +194,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = prefs()
         migrateSettings()
-        if (tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0) <= 0L) {
-            tokenPrefs().edit {
-                putLong(C.UPDATE_LAST_CHECKED, System.currentTimeMillis())
-            }
-        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.integrity.collectLatest {
@@ -302,7 +297,11 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 if (BuildConfig.UPDATES_ENABLED && !TwitchApiHelper.checkedUpdates &&
                                     prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true) &&
-                                    (prefs.getString(C.UPDATE_CHECK_FREQUENCY, "7")?.toIntOrNull() ?: 7) * 86400000 + tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0) < System.currentTimeMillis()
+                                    UpdateUtils.isUpdateCheckDue(
+                                        tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0L),
+                                        prefs.getString(C.UPDATE_CHECK_FREQUENCY, null),
+                                        System.currentTimeMillis()
+                                    )
                                 ) {
                                     viewModel.checkUpdates(
                                         prefs.getString(C.NETWORK_LIBRARY, "OkHttp"),

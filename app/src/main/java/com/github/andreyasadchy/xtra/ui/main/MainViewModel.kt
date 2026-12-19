@@ -978,7 +978,12 @@ class MainViewModel @Inject constructor(
                             }
                         }
                     }
-                    UpdateUtils.getAvailableUpdate(response, BuildConfig.VERSION_NAME)
+                    val availableUpdate = UpdateUtils.getAvailableUpdate(response, BuildConfig.VERSION_NAME)
+                    // Record only successful responses so a transient network error retries next launch.
+                    applicationContext.tokenPrefs().edit {
+                        putLong(C.UPDATE_LAST_CHECKED, System.currentTimeMillis())
+                    }
+                    availableUpdate
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     null

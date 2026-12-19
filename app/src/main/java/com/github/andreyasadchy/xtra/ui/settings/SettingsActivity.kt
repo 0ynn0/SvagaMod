@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.ext.SdkExtensions
+import android.text.InputType
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
 import android.util.TypedValue
@@ -1599,6 +1600,7 @@ class SettingsActivity : AppCompatActivity() {
 
             binding.checkUpdatesButton.isVisible = BuildConfig.UPDATES_ENABLED
             binding.updateSettingsButton.isVisible = BuildConfig.UPDATES_ENABLED
+            binding.latestReleaseCard.isVisible = BuildConfig.UPDATES_ENABLED
             binding.checkUpdatesButton.setOnClickListener {
                 showCheckingRelease()
                 viewModel.checkUpdates(
@@ -1650,10 +1652,12 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
-            val networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, "OkHttp")
-            val releaseUrl = requireContext().prefs().getString(C.UPDATE_URL, null)
-            viewModel.loadLatestRelease(networkLibrary, UpdateUtils.resolveReleaseApiUrl(releaseUrl))
-            viewModel.loadChangelogReleases(networkLibrary, UpdateUtils.resolveReleasesApiUrl(releaseUrl))
+            if (BuildConfig.UPDATES_ENABLED) {
+                val networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, "OkHttp")
+                val releaseUrl = requireContext().prefs().getString(C.UPDATE_URL, null)
+                viewModel.loadLatestRelease(networkLibrary, UpdateUtils.resolveReleaseApiUrl(releaseUrl))
+                viewModel.loadChangelogReleases(networkLibrary, UpdateUtils.resolveReleasesApiUrl(releaseUrl))
+            }
         }
 
         private fun showCheckingRelease() {
@@ -1786,9 +1790,17 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.update_preferences, rootKey)
             findPreference<EditTextPreference>("update_check_frequency")?.apply {
-                summary = getString(R.string.update_check_frequency_summary, text)
+                setOnBindEditTextListener { editText ->
+                    editText.inputType = InputType.TYPE_CLASS_NUMBER
+                }
+                summary = getString(
+                    R.string.update_check_frequency_summary,
+                    UpdateUtils.parseCheckFrequencyDays(text).toString()
+                )
                 setOnPreferenceChangeListener { _, newValue ->
-                    summary = getString(R.string.update_check_frequency_summary, newValue)
+                    val days = (newValue as? String)?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+                        ?: return@setOnPreferenceChangeListener false
+                    summary = getString(R.string.update_check_frequency_summary, days.toString())
                     true
                 }
             }

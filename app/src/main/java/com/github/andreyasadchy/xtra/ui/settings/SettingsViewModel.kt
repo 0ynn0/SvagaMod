@@ -9,6 +9,7 @@ import android.os.ext.SdkExtensions
 import android.provider.DocumentsContract
 import android.util.JsonReader
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
@@ -46,6 +47,7 @@ import com.github.andreyasadchy.xtra.util.getByteArrayCronetCallback
 import com.github.andreyasadchy.xtra.util.m3u8.PlaylistUtils
 import com.github.andreyasadchy.xtra.util.m3u8.Segment
 import com.github.andreyasadchy.xtra.util.prefs
+import com.github.andreyasadchy.xtra.util.tokenPrefs
 import com.github.andreyasadchy.xtra.util.update.UpdateCheckMailbox
 import com.github.andreyasadchy.xtra.util.update.UpdateHost
 import com.github.andreyasadchy.xtra.util.update.UpdateManager
@@ -332,7 +334,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             updateChecks.publish(requestId,
                 try {
-                    UpdateUtils.getAvailableUpdate(loadReleaseResponse(networkLibrary, url), BuildConfig.VERSION_NAME)
+                    val availableUpdate = UpdateUtils.getAvailableUpdate(loadReleaseResponse(networkLibrary, url), BuildConfig.VERSION_NAME)
+                    applicationContext.tokenPrefs().edit {
+                        putLong(C.UPDATE_LAST_CHECKED, System.currentTimeMillis())
+                    }
+                    availableUpdate
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     null
