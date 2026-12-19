@@ -132,17 +132,18 @@ test("verifyPromotion rejects every mismatched field", () => {
   assert.throws(() => verifyPromotion({ extra: true }, validManifestFields), /manifest schema mismatch/);
 });
 
-test("0.1.0 release metadata is finalized", () => {
+test("current release metadata is finalized", () => {
   const buildGradle = fs.readFileSync("app/build.gradle.kts", "utf8");
+  const { versionName, versionCode } = readVersionConfig(buildGradle);
+  const escapedVersion = versionName.replaceAll(".", "\\.");
   const changelog = fs.readFileSync("CHANGELOG.md", "utf8");
   const bundledChangelog = fs.readFileSync("app/src/main/res/raw/svagatv_changelog.md", "utf8");
-  const releaseNotes = fs.readFileSync("docs/release-notes/0.1.0.md", "utf8");
-  const fastlaneNotes = fs.readFileSync("fastlane/metadata/android/en-US/changelogs/19.txt", "utf8");
+  const releaseNotes = fs.readFileSync(`docs/release-notes/${versionName}.md`, "utf8");
+  const fastlaneNotes = fs.readFileSync(`fastlane/metadata/android/en-US/changelogs/${versionCode}.txt`, "utf8");
 
-  assert.deepEqual(readVersionConfig(buildGradle), { versionName: "0.1.0", versionCode: 19 });
-  assert.match(changelog, /^## \[0\.1\.0\] - \d{4}-\d{2}-\d{2}$/m);
-  assert.match(releaseNotes, /^# SvagaTV 0\.1\.0$/m);
-  assert.match(bundledChangelog, /^# SvagaTV 0\.1\.0$/m);
+  assert.match(changelog, new RegExp(`^## \\[${escapedVersion}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m"));
+  assert.match(releaseNotes, new RegExp(`^# SvagaTV ${escapedVersion}$`, "m"));
+  assert.match(bundledChangelog, new RegExp(`^# SvagaTV ${escapedVersion}$`, "m"));
   assert.doesNotThrow(() => assertCompleteReleaseNotes(releaseNotes));
   assert.doesNotMatch(releaseNotes + bundledChangelog + fastlaneNotes, /ThystTV/);
   assert.ok(fastlaneNotes.length <= 500);

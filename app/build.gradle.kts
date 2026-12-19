@@ -55,8 +55,8 @@ android {
         applicationId = "com.oleshaentertainment.svagatv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.1.0"
+        versionCode = 20
+        versionName = "0.1.1"
         buildConfigField("String", "SVAGA_STAGING_URL", "\"\"")
         // Off in the dev build: it installs as ".dev", so a release APK would not update it.
         buildConfigField("boolean", "UPDATES_ENABLED", "true")

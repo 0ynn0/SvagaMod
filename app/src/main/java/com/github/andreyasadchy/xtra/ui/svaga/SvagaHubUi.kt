@@ -85,8 +85,7 @@ internal object SvagaHubUi {
 
     /** Rectangle with 6dp corners instead of Material 3's stadium shape. */
     fun rect(button: com.google.android.material.button.MaterialButton): com.google.android.material.button.MaterialButton = button.apply {
-        shapeAppearanceModel = com.google.android.material.shape.ShapeAppearanceModel.builder()
-            .setAllCornerSizes(dp(context, 6).toFloat()).build()
+        cornerRadius = dp(context, 6)
     }
 
     fun rect(chip: com.google.android.material.chip.Chip): com.google.android.material.chip.Chip = chip.apply {

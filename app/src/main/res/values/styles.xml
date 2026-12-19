@@ -1303,10 +1303,36 @@
     <style name="BaseAppCompatDarkTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorAccent">@color/accent</item>
         <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimaryVariant">@color/accent</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">#1B3B5A</item>
+        <item name="colorOnPrimaryContainer">#D6EAFF</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryVariant">@color/accent</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">#2A3B4C</item>
+        <item name="colorOnSecondaryContainer">#E0EEFF</item>
+        <item name="colorTertiary">@color/primaryBlue</item>
         <item name="colorSurface">@color/surfaceDark</item>
+        <item name="colorOnSurface">@android:color/white</item>
+        <item name="colorOnBackground">@android:color/white</item>
+        <item name="colorSurfaceInverse">@android:color/white</item>
+        <item name="colorOnSurfaceInverse">@android:color/black</item>
+        <item name="colorOnSurfaceVariant">#B3B3B3</item>
+        <item name="colorSurfaceVariant">#383838</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">#1E1E1E</item>
+        <item name="colorSurfaceContainerLow">#2B2B2B</item>
         <item name="colorSurfaceContainer">#303030</item>
+        <item name="colorSurfaceContainerHigh">#363636</item>
+        <item name="colorSurfaceContainerHighest">#424242</item>
+        <item name="colorOutline">#757575</item>
+        <item name="colorOutlineVariant">#484848</item>
+        <item name="colorError">#F2B8B5</item>
+        <item name="colorOnError">#601410</item>
+        <item name="colorErrorContainer">#8C1D18</item>
+        <item name="colorOnErrorContainer">#F9DEDC</item>
         <item name="colorControlNormal">@android:color/white</item>
         <item name="android:textColor">?attr/colorControlNormal</item>
         <item name="android:textColorSecondary">@color/secondaryTextColorDark</item>
@@ -1318,6 +1344,14 @@
         <item name="tabLayoutHeight">48dp</item>
         <item name="bottomNavigationHeight">56dp</item>
         <item name="cardStyle">@style/MaterialCard</item>
+        <item name="materialCardViewStyle">@style/Widget.MaterialComponents.CardView</item>
+        <item name="materialCardViewFilledStyle">@style/MaterialFilledCard</item>
+        <item name="borderlessButtonStyle">@style/MaterialTextButton</item>
+        <item name="materialButtonStyle">@style/MaterialAccentButton</item>
+        <item name="materialButtonOutlinedStyle">@style/MaterialOutlinedButton</item>
+        <item name="materialIconButtonStyle">@style/Widget.Material3.Button.IconButton</item>
+        <item name="textInputOutlinedDenseStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense</item>
+        <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Action</item>
         <item name="bottomSheetButtonStyle">@style/MaterialButton</item>
         <item name="elevatedButtonStyle">@style/MaterialElevatedButton</item>
         <item name="dialogButtonStyle">@style/MaterialDialogButton</item>
@@ -1347,6 +1381,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.AppCompat.Body1</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.AppCompat.Caption</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.AppCompat.Button</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.AppCompat.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.AppCompat.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.AppCompat.Caption</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.None</item>
@@ -1363,10 +1404,36 @@
     <style name="BaseAppCompatLightTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorAccent">@color/accent</item>
         <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimaryVariant">@color/accent</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">#D4EBFF</item>
+        <item name="colorOnPrimaryContainer">#003355</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryVariant">@color/accent</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">#DCEBF7</item>
+        <item name="colorOnSecondaryContainer">#12344D</item>
+        <item name="colorTertiary">@color/accent</item>
         <item name="colorSurface">@android:color/white</item>
+        <item name="colorOnSurface">@android:color/black</item>
+        <item name="colorOnBackground">@android:color/black</item>
+        <item name="colorSurfaceInverse">#303030</item>
+        <item name="colorOnSurfaceInverse">@android:color/white</item>
+        <item name="colorOnSurfaceVariant">@color/secondaryTextColorLight</item>
+        <item name="colorSurfaceVariant">#E8E8EC</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">@android:color/white</item>
+        <item name="colorSurfaceContainerLow">#F7F7FA</item>
         <item name="colorSurfaceContainer">#fff3edf7</item>
+        <item name="colorSurfaceContainerHigh">#ECEAF2</item>
+        <item name="colorSurfaceContainerHighest">#E3E1EB</item>
+        <item name="colorOutline">#76767A</item>
+        <item name="colorOutlineVariant">#CAC8D0</item>
+        <item name="colorError">#B3261E</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorErrorContainer">#F9DEDC</item>
+        <item name="colorOnErrorContainer">#410E0B</item>
         <item name="colorControlNormal">@android:color/black</item>
         <item name="android:textColor">?attr/colorControlNormal</item>
         <item name="android:textColorSecondary">@color/secondaryTextColorLight</item>
@@ -1378,6 +1445,14 @@
         <item name="tabLayoutHeight">48dp</item>
         <item name="bottomNavigationHeight">56dp</item>
         <item name="cardStyle">@style/MaterialCard</item>
+        <item name="materialCardViewStyle">@style/Widget.MaterialComponents.CardView</item>
+        <item name="materialCardViewFilledStyle">@style/MaterialFilledCard</item>
+        <item name="borderlessButtonStyle">@style/MaterialTextButton</item>
+        <item name="materialButtonStyle">@style/MaterialAccentButton</item>
+        <item name="materialButtonOutlinedStyle">@style/MaterialOutlinedButton</item>
+        <item name="materialIconButtonStyle">@style/Widget.Material3.Button.IconButton</item>
+        <item name="textInputOutlinedDenseStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense</item>
+        <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Action</item>
         <item name="bottomSheetButtonStyle">@style/MaterialButton</item>
         <item name="elevatedButtonStyle">@style/MaterialElevatedButton</item>
         <item name="dialogButtonStyle">@style/MaterialDialogButton</item>
@@ -1407,6 +1482,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.AppCompat.Body1</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.AppCompat.Caption</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.AppCompat.Button</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.AppCompat.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.AppCompat.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.AppCompat.Caption</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.None</item>
@@ -1425,10 +1507,36 @@
     <style name="BaseAppCompatAmoledTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorAccent">@android:color/white</item>
         <item name="colorPrimary">@android:color/white</item>
+        <item name="colorPrimaryVariant">@android:color/white</item>
+        <item name="colorOnPrimary">@android:color/black</item>
+        <item name="colorPrimaryContainer">#262626</item>
+        <item name="colorOnPrimaryContainer">@android:color/white</item>
+        <item name="colorSecondary">@android:color/white</item>
+        <item name="colorSecondaryVariant">@android:color/white</item>
+        <item name="colorOnSecondary">@android:color/black</item>
+        <item name="colorSecondaryContainer">#222222</item>
+        <item name="colorOnSecondaryContainer">@android:color/white</item>
+        <item name="colorTertiary">@color/primaryBlue</item>
         <item name="colorSurface">@android:color/black</item>
+        <item name="colorOnSurface">@android:color/white</item>
+        <item name="colorOnBackground">@android:color/white</item>
+        <item name="colorSurfaceInverse">@android:color/white</item>
+        <item name="colorOnSurfaceInverse">@android:color/black</item>
+        <item name="colorOnSurfaceVariant">#A8A8A8</item>
+        <item name="colorSurfaceVariant">#1C1C1C</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">@android:color/black</item>
+        <item name="colorSurfaceContainerLow">#080808</item>
         <item name="colorSurfaceContainer">@color/surfaceContainerAmoled</item>
+        <item name="colorSurfaceContainerHigh">#161616</item>
+        <item name="colorSurfaceContainerHighest">#222222</item>
+        <item name="colorOutline">#666666</item>
+        <item name="colorOutlineVariant">#2E2E2E</item>
+        <item name="colorError">#F2B8B5</item>
+        <item name="colorOnError">#601410</item>
+        <item name="colorErrorContainer">#8C1D18</item>
+        <item name="colorOnErrorContainer">#F9DEDC</item>
         <item name="colorControlNormal">@android:color/white</item>
         <item name="android:textColor">?attr/colorControlNormal</item>
         <item name="android:textColorSecondary">@color/secondaryTextColorDark</item>
@@ -1440,6 +1548,14 @@
         <item name="tabLayoutHeight">48dp</item>
         <item name="bottomNavigationHeight">56dp</item>
         <item name="cardStyle">@style/MaterialCard</item>
+        <item name="materialCardViewStyle">@style/Widget.MaterialComponents.CardView</item>
+        <item name="materialCardViewFilledStyle">@style/MaterialFilledCard</item>
+        <item name="borderlessButtonStyle">@style/MaterialTextButton</item>
+        <item name="materialButtonStyle">@style/MaterialAccentButton</item>
+        <item name="materialButtonOutlinedStyle">@style/MaterialOutlinedButton</item>
+        <item name="materialIconButtonStyle">@style/Widget.Material3.Button.IconButton</item>
+        <item name="textInputOutlinedDenseStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense</item>
+        <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Action</item>
         <item name="bottomSheetButtonStyle">@style/MaterialButton</item>
         <item name="elevatedButtonStyle">@style/MaterialElevatedButton</item>
         <item name="dialogButtonStyle">@style/MaterialDialogButton</item>
@@ -1469,6 +1585,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.AppCompat.Body1</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.AppCompat.Caption</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.AppCompat.Button</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.AppCompat.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.AppCompat.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.AppCompat.Caption</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.None</item>
@@ -1485,10 +1608,36 @@
     <style name="BaseAppCompatBlueTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorAccent">@color/accent</item>
         <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimaryVariant">@color/accent</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/secondaryContainerBlue</item>
+        <item name="colorOnPrimaryContainer">#DCE7FF</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryVariant">@color/accent</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/secondaryContainerBlue</item>
+        <item name="colorOnSecondaryContainer">#DCE7FF</item>
+        <item name="colorTertiary">@color/primaryBlue</item>
         <item name="colorSurface">@color/surfaceBlue</item>
+        <item name="colorOnSurface">@android:color/white</item>
+        <item name="colorOnBackground">@android:color/white</item>
+        <item name="colorSurfaceInverse">@android:color/white</item>
+        <item name="colorOnSurfaceInverse">@android:color/black</item>
+        <item name="colorOnSurfaceVariant">#9AB0DC</item>
+        <item name="colorSurfaceVariant">@color/surfaceContainerHighBlue</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">@color/surfaceContainerLowestBlue</item>
+        <item name="colorSurfaceContainerLow">@color/surfaceContainerLowBlue</item>
         <item name="colorSurfaceContainer">@color/surfaceContainerBlue</item>
+        <item name="colorSurfaceContainerHigh">@color/surfaceContainerHighBlue</item>
+        <item name="colorSurfaceContainerHighest">@color/surfaceContainerHighestBlue</item>
+        <item name="colorOutline">#5E7CB5</item>
+        <item name="colorOutlineVariant">#2A4885</item>
+        <item name="colorError">#F2B8B5</item>
+        <item name="colorOnError">#601410</item>
+        <item name="colorErrorContainer">#8C1D18</item>
+        <item name="colorOnErrorContainer">#F9DEDC</item>
         <item name="colorControlNormal">@android:color/white</item>
         <item name="android:textColor">?attr/colorControlNormal</item>
         <item name="android:textColorSecondary">@color/secondaryTextColorBlue</item>
@@ -1500,6 +1649,14 @@
         <item name="tabLayoutHeight">48dp</item>
         <item name="bottomNavigationHeight">56dp</item>
         <item name="cardStyle">@style/MaterialCard</item>
+        <item name="materialCardViewStyle">@style/Widget.MaterialComponents.CardView</item>
+        <item name="materialCardViewFilledStyle">@style/MaterialFilledCard</item>
+        <item name="borderlessButtonStyle">@style/MaterialTextButton</item>
+        <item name="materialButtonStyle">@style/MaterialAccentButton</item>
+        <item name="materialButtonOutlinedStyle">@style/MaterialOutlinedButton</item>
+        <item name="materialIconButtonStyle">@style/Widget.Material3.Button.IconButton</item>
+        <item name="textInputOutlinedDenseStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense</item>
+        <item name="chipStyle">@style/Widget.MaterialComponents.Chip.Action</item>
         <item name="bottomSheetButtonStyle">@style/MaterialButton</item>
         <item name="elevatedButtonStyle">@style/MaterialElevatedButton</item>
         <item name="dialogButtonStyle">@style/MaterialDialogButton</item>
@@ -1529,6 +1686,13 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.AppCompat.Body1</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.AppCompat.Caption</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.AppCompat.Button</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.AppCompat.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.AppCompat.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.AppCompat.Caption</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.AppCompat.Caption</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.None</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.None</item>
@@ -1550,6 +1714,12 @@
 
     <style name="MaterialCardOverlay">
         <item name="colorPrimary">?attr/colorSurface</item>
+    </style>
+
+    <style name="MaterialFilledCard" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
     </style>
 
     <style name="MaterialButton" parent="Widget.MaterialComponents.Button">
@@ -1575,6 +1745,18 @@
     <style name="MaterialDialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
         <item name="android:textColor">?attr/colorControlNormal</item>
         <item name="android:textAppearance">@style/TextAppearance.AppCompat.Button</item>
+    </style>
+
+    <style name="MaterialTextButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="MaterialAccentButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="MaterialOutlinedButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:textAllCaps">false</item>
     </style>
 
     <style name="MaterialTabLayoutDark" parent="Widget.MaterialComponents.TabLayout">

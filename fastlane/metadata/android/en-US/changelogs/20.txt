@@ -1,0 +1,1 @@
+Hotfix for non-Material 3 themes and Svaga+ sign-in: fixed crash when opening Svaga+ authorization with Material 3 disabled, and added missing Material widget styles and full color palettes to all four classic AppCompat themes.
