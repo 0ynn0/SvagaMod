@@ -27,7 +27,6 @@ internal object VodUnmute {
         MUTED_SEGMENT.matchEntire(url)?.destructured?.let { (path, number, query) -> "$path$number-unmuted.mp4$query" }
 }
 
-/** The VoD source's segment loader, restoring muted sound when [unmute] is on. */
 @OptIn(UnstableApi::class)
 internal fun vodHlsDataSourceFactory(upstream: DataSource.Factory, unmute: Boolean): HlsDataSourceFactory =
     if (unmute) VodUnmuteHlsDataSourceFactory(upstream) else DefaultHlsDataSourceFactory(upstream)

@@ -5212,7 +5212,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 binding.floatingChatRoot.x = PlayerChatModeHelper.clampToSafeArea(x, chatWidth, area.left, area.right)
                 binding.floatingChatRoot.y = PlayerChatModeHelper.clampToSafeArea(y, chatHeight, area.top, area.bottom)
             } else {
-                // Default position: top-right corner of the safe area with some margin
                 val marginPx = (16 * density).toInt()
                 binding.floatingChatRoot.x = PlayerChatModeHelper.clampToSafeArea((area.right - chatWidth - marginPx).toFloat(), chatWidth, area.left, area.right)
                 binding.floatingChatRoot.y = PlayerChatModeHelper.clampToSafeArea((area.top + marginPx).toFloat(), chatHeight, area.top, area.bottom)

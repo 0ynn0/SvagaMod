@@ -30,7 +30,6 @@ import androidx.media3.common.util.UnstableApi
 import com.github.andreyasadchy.xtra.devtools.DebugSection
 import kotlin.math.roundToLong
 
-/** Debug-only floating diagnostics panel over the player. */
 @OptIn(UnstableApi::class)
 internal class PlayerDebugPanel(
     private val host: ViewGroup,

@@ -550,7 +550,6 @@ object ChatAdapterUtils {
 
     private fun primaryText(isLightTheme: Boolean) = if (isLightTheme) 0xFF0E0E10.toInt() else 0xFFEFEFF1.toInt()
 
-    /** Returns the new end index. */
     private fun appendIcon(builder: SpannableStringBuilder, iconRes: Int, itemView: View, isLightTheme: Boolean): Int {
         val drawable = androidx.core.content.ContextCompat.getDrawable(itemView.context, iconRes)?.mutate() ?: return builder.length
         val size = ((itemView as? android.widget.TextView)?.textSize ?: (14f * itemView.resources.displayMetrics.density)).toInt()
@@ -563,7 +562,6 @@ object ChatAdapterUtils {
         return builder.length
     }
 
-    /** Returns the new end index. */
     private fun appendEventHeader(builder: SpannableStringBuilder, text: String, iconRes: Int?, itemView: View, isLightTheme: Boolean): Int {
         if (iconRes != null) appendIcon(builder, iconRes, itemView, isLightTheme)
         val start = builder.length
@@ -597,7 +595,6 @@ object ChatAdapterUtils {
         builder.setSpan(StyleSpan(Typeface.BOLD), start + at, start + at + title.length, SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
-    /** Returns the new end index. */
     private fun appendRewardCost(builder: SpannableStringBuilder, reward: ChannelPointReward, images: ArrayList<Image>, gray: Int): Int {
         val cost = reward.cost ?: return builder.length
         var index = builder.length
