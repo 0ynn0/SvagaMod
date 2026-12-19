@@ -1,97 +1,26 @@
-# Roadmap
+# Дорожная карта SvagaTV
 
-## 1.6.0 / code 18
+## Текущий релиз: 0.1.0 / code 19 (первая бета)
 
-- Spoiler Shield for channels and categories across lists, the player,
-  notifications, bookmarks and downloads.
-- Create clip on live streams, then watch it in ThystTV, copy, share or edit it;
-  Android TV approves on another device.
-- "Watch last 3 minutes" and an opt-in local rewind buffer for live streams.
-- Two-pane Settings on wide windows and a compact download progress card.
-- Sign-in keeps the current account until a new grant is confirmed; chat timers
-  and cards survive sleep and screen rebuilds.
+Базовый релиз SvagaTV — клиента Twitch для Android с интеграцией [Сваги+](https://svagaplus.com), основанного на ThystTV и Xtra:
 
-The source is prepared for 1.6.0; database version remains 36. Publication requires
-the signed candidate, upgrade from official 1.5.2, exact-APK device approval and
-independent release reviews. See `release-notes/1.6.0.md`, `MANUAL_QA.md` and
-`RELEASE_PROCESS.md`; candidate evidence belongs in the release PR/workflow record
-so recording QA does not change the frozen source SHA.
+- **Свага+**: стили ников (цвета, градиенты, свечение, обводка, шрифты, картинки-пресеты), кастомные значки, вход через Twitch, центр зрителя с предпросмотром стиля, соцрейтинг из карточки пользователя в чате.
+- **Чат как в Twitch**: прогнозы со ставками баллами канала, опросы (включая доп. голоса), награды за баллы канала (включая выделение сообщения), все типы системных уведомлений, уведомления о режимах чата, общий чат нескольких каналов с аватарами, подгрузка пропущенных сообщений при переподключении, 7TV/BTTV/FFZ.
+- **Плеер**: вертикальный режим с панелью стримера, перемотка прямого эфира и кнопка «В эфир», восстановление заглушённого звука в fMP4 VoD и разметка заглушённых участков на полосе перемотки, оверлей «Статистика видео» с задержкой до стримера, плавающий чат поверх видео.
+- **Остальное**: русская локализация, иконка приложения и векторная иконка уведомлений Сваги+, закреплённые каналы и разделы «В эфире» / «Не в эфире», пульсирующая точка эфира и таймер, приветственный диалог беты, встроенные автообновления из `NekitTOP4IK/svagatv`.
 
-## Upgrade baseline: 1.5.2 / code 17 (published November 2, 2026)
+Подробности релиза: [docs/release-notes/0.1.0.md](release-notes/0.1.0.md) и [CHANGELOG.md](../CHANGELOG.md).
 
-- Landscape swipe to show/hide chat, with a chat-side strip on seekable media.
-- Optional extended zoom past Fill and one-finger dragging while magnified.
-- Restored-player startup/ownership fixes and deferred PiP Audio only intent.
-- A 16:9 mini-player on landscape phones, foldables and tablets; scrollable
-  gesture-guide rows on short screens.
+## Планы после 0.1.0
 
-See `release-notes/1.5.2.md` for the previous release's scope and limitations.
+- Сбор фидбека и стабилизация первой беты по [Issues](https://github.com/NekitTOP4IK/svagatv/issues) и предложениям из [центра зрителя](https://svagaplus.com/viewer/suggestions).
+- Расширение интеграции Сваги+ (коллекции, подписки и новые возможности центра зрителя).
+- Точечный перенос полезных исправлений стабильности и плеера из upstream (ThystTV / Xtra) без поломок UX и интеграции Сваги+.
+- Дальнейшая полировка вёрстки, плавающего чата и производительности на разных экранах.
 
-## Previous release: 1.5.1 / code 16 (published October 28, 2026)
+## Приоритеты
 
-- Live casting fixed for Chromecast with Google TV (#62); VoDs stay on the phone.
-- "Stop casting and play here" when a VoD is opened while casting (#64).
-- VoDs and downloads resume at their saved position again (#63).
-
-See `release-notes/1.5.1.md` for the previous release's scope and hardware
-limitations. Live casting, clips, live switching and disconnect were checked on
-a Chromecast with Google TV during development; receiver/device limits stay
-explicit in the release QA handoff.
-
-## Previous release: 1.5.0 / code 15 (published)
-
-- VoD seek previews, portrait live rewind and chat/performance improvements.
-- Media3 1.11.1, bounded live recovery and background VoD/clip retries.
-- Optional portrait PiP chat and TV sign-in from a phone.
-- Experimental Google Cast, off by default, with a separate default-off option
-  to keep receiver playback after the app closes.
-- Enlarged-text navigation fixes and corrected VoD replay chat.
-
-Version 1.5.0/code 15 is published. See `release-notes/1.5.0.md` for changes,
-upgrade guidance and limitations. Physical Cast/TV and authenticated TV sign-in
-remain unverified; Cast is experimental and off by default. Follow
-`RELEASE_PROCESS.md` when preparing the next release.
-
-## Previous release: 1.4.0 (published October 13, 2026)
-
-- Selective Xtra feature ports: live notification reliability, Channel Points
-  rewards, exact quality variants with a metered Wi-Fi preset, and
-  recording-backed live rewind (#30-#33).
-- Free pinch zoom between Fit and Fill (#37) and an opt-in spoiler-free mode for
-  VoDs (#38, issue #34).
-- Fixes for settings drag order (#35), the gesture guide in PiP (#36) and a
-  closed-player memory leak (#39).
-- A half-folded layout for foldables (#43) and spoiler-free VoDs hiding the
-  length in the games and download dialogs too (#42).
-
-Version 1.4.0/code 14 is published. See `release-notes/1.4.0.md` for its scope,
-upgrade guidance and limitations, and `RELEASE_PROCESS.md` for the release flow.
-
-## Previous target: 1.3.1 (published September 30, 2026)
-
-- Larger brightness/volume gesture feedback on large video surfaces.
-- Compatible upstream correctness and localization changes with a ledger.
-- D-pad navigation and visible focus for the existing Android TV interface
-  (issue #24).
-
-## Previous 1.2 priorities (historical)
-
-### P0
-- show current speed in the player speed button
-- make VoD seek scrubbing significantly more responsive
-- fix minimized-player black bars / ugly surface background behavior
-- refresh the adaptive icon background so the mark does not blend into the background
-- add polished screenshots to the README and site
-- create stronger repo visual branding / social preview
-
-### P1
-- verify large-screen layouts more rigorously
-- improve split-screen / resized-window behavior
-- strengthen release process and repo health files
-- clean up leftover branches and docs
-
-## Guiding priorities
-1. stability first
-2. player UX second
-3. visual polish third
-4. new features after confidence is restored
+1. Стабильность воспроизведения и чата.
+2. Удобный UX плеера и чата в стиле Twitch.
+3. Интеграция и визуальная полировка Сваги+.
+4. Новые функции — после уверенности в стабильности базы.

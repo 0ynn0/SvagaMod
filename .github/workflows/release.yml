@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write
     env:
-      PACKAGE_ID: com.olesha.entertainment.svagatv
+      PACKAGE_ID: com.oleshaentertainment.svagatv
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

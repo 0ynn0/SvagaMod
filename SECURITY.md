@@ -1,42 +1,33 @@
-# Security Policy
+# Безопасность
 
-## Supported versions
+## Какие версии поддерживаются
 
-Security fixes are generally applied to the latest supported release line.
+Исправления безопасности выходят в актуальной версии SvagaTV.
 
-| Version | Supported |
+| Версия | Поддержка |
 |---|---|
-| latest release | yes |
-| older releases | best effort only |
+| последний релиз | да |
+| старые версии | не гарантируется |
 
-## Reporting a vulnerability
+## Куда сообщать об уязвимости
 
-Please do **not** open a public GitHub issue for security-sensitive problems.
+Не создавайте публичный Issue, если нашли проблему с безопасностью.
 
-Preferred reporting path:
-- use GitHub private vulnerability reporting for this repository if it is enabled
+Лучше сообщить приватно:
+- через [Private Vulnerability Reporting](https://github.com/NekitTOP4IK/svagatv/security/advisories/new) в этом репозитории;
+- либо написать мейнтейнеру (`@NekitTOP4IK`) напрямую до публикации любых подробностей.
 
-Fallback:
-- contact the maintainer privately through GitHub before opening any public report
+## Что написать в отчёте
 
-## What to include
+- версию SvagaTV;
+- устройство и версию Android, если это важно;
+- пошаговое описание, как воспроизвести проблему;
+- пример срабатывания (если есть) и к чему проблема приводит.
 
-Please include:
-- affected version
-- device / Android version if relevant
-- clear reproduction steps
-- proof of concept if appropriate
-- impact assessment if known
+## Что будет дальше
 
-## Response expectations
+После получения отчёта я подтвержу его, воспроизведу проблему, подготовлю исправление (при необходимости — закрыто, до публикации) и выкачу обновление с заметкой в релизе.
 
-Best effort:
-- acknowledge receipt within a reasonable time
-- reproduce and assess severity
-- fix privately where appropriate
-- publish a coordinated fix or release note when ready
+## Проверка официальных APK
 
-## Verifying official builds
-
-Official APKs are signed with the ThystTV release key. Package name, certificate
-fingerprint, and verification instructions: [docs/APK_VERIFICATION.md](docs/APK_VERIFICATION.md).
+Официальные релизы подписываются ключом SvagaTV. Идентификатор пакета, отпечаток сертификата и инструкция по проверке — в [docs/APK_VERIFICATION.md](docs/APK_VERIFICATION.md).

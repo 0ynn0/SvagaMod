@@ -1,84 +1,76 @@
-name: Bug report
-description: Report a reproducible bug in ThystTV
+name: Сообщить об ошибке
+description: Расскажите о воспроизводимой ошибке в SvagaTV
 title: "[bug] "
 labels: ["bug"]
 body:
   - type: input
     id: version
     attributes:
-      label: ThystTV version
-      placeholder: "e.g. 1.1.6"
+      label: Версия SvagaTV
+      placeholder: "например, 0.1.0"
     validations:
       required: true
 
   - type: input
     id: android
     attributes:
-      label: Android version
-      placeholder: "e.g. Android 15"
+      label: Версия Android
+      placeholder: "например, Android 15"
     validations:
       required: true
 
   - type: input
     id: device
     attributes:
-      label: Device model
-      placeholder: "e.g. Pixel 8"
+      label: Модель устройства
+      placeholder: "например, Pixel 8 / Poco X6"
     validations:
       required: true
 
   - type: dropdown
     id: category
     attributes:
-      label: Area
+      label: Раздел
       options:
-        - player
-        - gestures
-        - floating chat
-        - stats
-        - layout
-        - startup / crash
-        - build / install
-        - other
+        - Свага+ (стили ников, значки, рейтинг, центр зрителя)
+        - плеер / VoD / перемотка
+        - чат / плавающий чат / прогнозы и опросы
+        - жесты
+        - интерфейс / вёрстка
+        - статистика
+        - запуск / вылет
+        - установка / обновления
+        - другое
     validations:
       required: true
 
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: Как воспроизвести
       placeholder: |
-        1. Open ...
-        2. Tap ...
-        3. Rotate ...
+        1. Открыть ...
+        2. Нажать ...
+        3. Повернуть экран ...
     validations:
       required: true
 
   - type: textarea
     id: expected
     attributes:
-      label: Expected result
+      label: Ожидаемое поведение
     validations:
       required: true
 
   - type: textarea
     id: actual
     attributes:
-      label: Actual result
+      label: Что происходит на самом деле
     validations:
       required: true
 
   - type: textarea
     id: media
     attributes:
-      label: Screenshot / recording / logs
-      description: Paste links or relevant text here.
-
-  - type: dropdown
-    id: upstream
-    attributes:
-      label: Does this also happen in upstream Xtra?
-      options:
-        - unknown
-        - yes
-        - no
+      label: Скриншоты / запись экрана / логи
+      description: Прикрепите скриншоты, видео или текст ошибки.

@@ -1,1 +1,1 @@
-First SvagaTV beta: Svaga+ name styles, badges and social rating, Twitch-style chat with predictions, polls and channel point rewards, a vertical player with live rewind and video stats, and in-app updates.
+First SvagaTV beta: Svaga+ name styles, badges and social rating, Twitch-style chat with predictions, polls and channel point rewards, vertical player with live rewind, fMP4 VoD unmute and video stats, full Russian translation and in-app updates.

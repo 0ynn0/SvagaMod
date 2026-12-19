@@ -20,9 +20,9 @@ import java.io.File
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(application = Application::class, sdk = [23, 28])
 class FeaturePortsMigrationTest {
-    @Test fun `35 to 36 retains old rows and persists exact download identity across reopen`() {
+    @Test fun migration35To36RetainsRows() {
         val context = RuntimeEnvironment.getApplication()
-        val name = "quality-migration-test.db"
+        val name = "m35.db"
         context.deleteDatabase(name)
         val relative = "schemas/com.github.andreyasadchy.xtra.db.AppDatabase/35.json"
         val schema = JSONObject(listOf(File(relative), File("app/$relative")).first { it.isFile }.readText()).getJSONObject("database")

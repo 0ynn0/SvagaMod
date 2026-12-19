@@ -1,109 +1,66 @@
-# Contributing to ThystTV
+# Участие в разработке SvagaTV
 
-Thanks for contributing.
+Благодарю за желение поучаствовать в разработке!
 
-This project is still relatively small, so the rules are intentionally simple. The main goal is to keep the repo stable, reviewable, and easy to maintain.
+Правила простые: держим репозиторий стабильным, понятным для ревью и удобным в поддержке.
 
-## Before you start
+## Перед началом работы
 
-For anything non-trivial:
-1. search existing issues first
-2. open an issue if the change affects UX, architecture, release process, or upstream sync behavior
-3. avoid opening a giant surprise PR
+Для нетривиальных изменений:
+1. Сначала проверьте существующие [Issues](https://github.com/NekitTOP4IK/svagatv/issues).
+2. Если правка затрагивает UX, архитектуру, плеер или релизный процесс — лучше сначала обсудить её в Issues.
+3. Избегайте огромных PR.
 
-## Local setup
+Идеи и предложения по функционалу можно также оставлять в [центре зрителя СВАГА+](https://svagaplus.com/viewer/suggestions) (требуется авторизация).
 
-Recommended:
-- Android Studio current stable
-- JDK 21
-- Android SDK matching the repo config
+## Локальная сборка
 
-Basic commands:
+Понадобятся:
+- актуальная стабильная версия Android Studio;
+- JDK 21;
+- Android SDK под конфигурацию проекта (`compileSdk = 36`).
+
+Базовые команды (на Windows — `.\gradlew.bat`, на Linux/macOS — `./gradlew`):
 
 ```bash
-./gradlew assembleDebug
-./gradlew test
-./gradlew assembleRelease
+./gradlew assembleDev     # R8-сборка для разработки (.dev), ставится рядом с релизной
+./gradlew assembleDebug   # отладочная сборка (.debug) с LeakCanary
+./gradlew test            # юнит-тесты
+./gradlew lintDebug       # проверка lint
 ```
 
-## Branch naming
+## Ветки и Pull Request
 
-Use short, specific branch names:
+В репозитории используются ветки:
+- `dev` — ежедневная разработка;
+- `beta` — готовые обновления перед релизом (запускает CI);
+- `main` — стабильные релизы (запускает CI).
 
-- `feat/<topic>`
-- `fix/<topic>`
-- `docs/<topic>`
-- `chore/<topic>`
-- `refactor/<topic>`
-- `release/<topic>`
+Для сторонних PR используйте короткие понятные имена веток: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `refactor/<topic>`.
 
-Examples:
-- `fix/player-speed-label`
-- `feat/faster-vod-scrub`
-- `docs/release-process`
+Хороший PR:
+- решает одну конкретную задачу;
+- ясно описывает, что меняется для пользователя;
+- не смешивает функциональные правки с массовым форматированием;
+- прикладывает скриншоты для изменений UI (телефон и, при изменении вёрстки, широкий экран) (это необязательно, но предпочтительно);
+- включает заметки по ручной проверке, если затронуты плеер, жесты или вёрстка.
 
-## Pull request expectations
+## Изменения в плеере и жестах
 
-Keep PRs focused.
+Если вы меняете плеер, воспроизведение или жесты, обязательно проверьте вручную:
+- прямой эфир и VoD (включая перемотку и заглушённые сегменты);
+- переключение стримов;
+- смену ориентации экрана;
+- сворачивание и разворачивание мини-плеера;
+- плавающий чат и возможные конфликты жестов.
 
-A good PR should:
-- solve one main problem
-- explain user impact clearly
-- avoid unrelated refactors
-- include screenshots for UI changes
-- include manual test notes for player/layout changes
-- link the relevant issue
+## Портирование изменений из upstream (ThystTV / Xtra)
 
-## UI changes
+Если PR переносит правки из upstream:
+- укажите, какие именно коммиты/изменения взяты и зачем;
+- отметьте, что осознанно пропущено;
+- назовите зоны риска для повторного тестирования.
 
-If you touch UI, include:
-- before/after screenshots when useful
-- phone screenshots at minimum
-- tablet / wide screenshots if layout behavior changes
-- light explanation of the intended UX
+## Безопасность
 
-## Player and gesture changes
-
-If you touch player, playback, or gestures:
-- test live playback
-- test VoD playback
-- test orientation change
-- test minimize/restore if affected
-- test gesture interactions that could conflict
-
-## Upstream sync changes
-
-If the PR pulls in upstream Xtra changes:
-- say exactly what was taken
-- say why it was taken
-- mention any intentionally skipped adjacent upstream changes
-- call out risk areas to retest
-
-## Code style
-
-General expectations:
-- prefer small, readable changes
-- do not mix cleanup and functional changes without reason
-- do not introduce broad formatting churn
-- preserve project consistency over personal preference
-
-## Review standard
-
-PRs may be rejected if they are:
-- too broad
-- hard to test
-- weakly explained
-- likely to cause regressions without enough validation
-- clearly branch-dump style work instead of a reviewable change
-
-## Release changes
-
-Release-related PRs should include:
-- version bump
-- release notes draft
-- changelog update
-- confirmation that release workflow path was considered
-
-## Security
-
-Please do not report vulnerabilities in public issues. See [SECURITY.md](SECURITY.md).
+Не публикуйте уязвимости в открытом виде! Подробнее: [SECURITY.md](SECURITY.md).

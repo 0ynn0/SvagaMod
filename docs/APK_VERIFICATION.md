@@ -1,90 +1,70 @@
-# Verifying ThystTV APKs
+# Проверка официальных APK SvagaTV
 
-Every official ThystTV release APK is signed with the same release key and published on
-[GitHub Releases](https://github.com/tzii/ThystTV/releases). This page lets you verify that
-an APK you downloaded is a genuine, unmodified ThystTV build. (Requested in
-[issue #8](https://github.com/tzii/ThystTV/issues/8).)
+Каждый официальный релизный APK SvagaTV подписывается одним и тем же релизным ключом и публикуется на [GitHub Releases](https://github.com/NekitTOP4IK/svagatv/releases). Эта инструкция позволяет убедиться, что скачанный файл — подлинная, неизменённая сборка SvagaTV.
 
-## Official identity
+## Официальные реквизиты
 
-| Field | Value |
+| Поле | Значение |
 |---|---|
-| Package name (`applicationId`) | `com.tzii.thysttv` |
-| Release signing certificate SHA-256 | `7F:8A:84:3B:92:56:1E:0F:FF:49:D7:75:89:F5:4D:95:16:9F:6B:73:9F:CF:23:5B:52:D4:CA:6B:8A:B7:1F:4A` |
+| Идентификатор пакета (`applicationId`) | `com.oleshaentertainment.svagatv` |
+| SHA-256 сертификата подписи | `18:68:14:D3:74:FE:88:B7:86:6E:A0:A9:DF:B9:2A:40:00:D7:98:F7:4D:DA:F8:03:8E:CF:A7:81:EA:02:97:C0` |
 
-Same fingerprint without separators (the format used by `AllowedAPKSigningKeys` /
-F-Droid-style repos and some verification tools):
-
-```text
-7f8a843b92561e0fff49d77589f54d95169f6b739fcf235b52d4ca6b8ab71f4a
-```
-
-The intention is to keep using this release signing key for all future ThystTV updates. If
-that ever has to change, it will be announced clearly in the release notes — never silently.
-
-> Debug builds (`com.tzii.thysttv.debug`) use a throwaway debug key and are **not** covered
-> by this fingerprint.
-
-## Verify the signing certificate
-
-### With apksigner (Android SDK build-tools)
-
-```bash
-apksigner verify --print-certs ThystTV-X.Y.Z.apk
-```
-
-Check that the output contains:
+Тот же отпечаток без разделителей (формат для утилит проверки и репозиториев вроде F-Droid / IzzyOnDroid):
 
 ```text
-Signer #1 certificate SHA-256 digest: 7f8a843b92561e0fff49d77589f54d95169f6b739fcf235b52d4ca6b8ab71f4a
+186814d374fe88b7866ea0a9dfb92a4000d798f74ddaf8038ecfa781ea0297c0
 ```
 
-### With keytool (any JDK)
+Все официальные обновления SvagaTV подписываются этим ключом. Если ключ когда-нибудь придётся сменить, об этом будет явно объявлено в заметках к релизу.
+
+> Сборки для разработки (`com.oleshaentertainment.svagatv.dev` и `com.oleshaentertainment.svagatv.debug`) подписываются отладочным ключом и **не** совпадают с этим отпечатком.
+
+## Проверка сертификата подписи
+
+### Через `apksigner` (Android SDK build-tools)
 
 ```bash
-keytool -printcert -jarfile ThystTV-X.Y.Z.apk
+apksigner verify --print-certs SvagaTV-X.Y.Z.apk
 ```
 
-Compare the `SHA256:` line against the fingerprint above.
-
-### With AppVerifier (on-device)
-
-[AppVerifier](https://github.com/soupslurpr/AppVerifier) can verify an installed app or an
-APK file. Use this entry:
+В выводе должна быть строка:
 
 ```text
-com.tzii.thysttv
-7F:8A:84:3B:92:56:1E:0F:FF:49:D7:75:89:F5:4D:95:16:9F:6B:73:9F:CF:23:5B:52:D4:CA:6B:8A:B7:1F:4A
+Signer #1 certificate SHA-256 digest: 186814d374fe88b7866ea0a9dfb92a4000d798f74ddaf8038ecfa781ea0297c0
 ```
 
-## Verify the file checksum
-
-Each GitHub release attaches the APK, and GitHub publishes a `sha256:` digest for every
-release asset (visible via the API and shown next to assets). Releases also ship a
-`ThystTV-X.Y.Z.apk.sha256` checksum file starting after v1.2.0.
+### Через `keytool` (любой JDK)
 
 ```bash
-sha256sum ThystTV-X.Y.Z.apk
+keytool -printcert -jarfile SvagaTV-X.Y.Z.apk
+```
+
+Сравните строку `SHA256:` с отпечатком выше.
+
+### Через AppVerifier (прямо на телефоне)
+
+[AppVerifier](https://github.com/soupslurpr/AppVerifier) умеет проверять и установленное приложение, и APK-файл. Используйте эти данные:
+
+```text
+com.oleshaentertainment.svagatv
+18:68:14:D3:74:FE:88:B7:86:6E:A0:A9:DF:B9:2A:40:00:D7:98:F7:4D:DA:F8:03:8E:CF:A7:81:EA:02:97:C0
+```
+
+## Проверка контрольной суммы файла
+
+К каждому релизу на GitHub приложены `SvagaTV-X.Y.Z.apk`, файл контрольной суммы `SvagaTV-X.Y.Z.apk.sha256` и стабильная копия `SvagaTV.apk`.
+
+```bash
+# Linux / macOS:
+sha256sum -c SvagaTV-X.Y.Z.apk.sha256
+
 # Windows PowerShell:
-Get-FileHash ThystTV-X.Y.Z.apk -Algorithm SHA256
+Get-FileHash SvagaTV-X.Y.Z.apk -Algorithm SHA256
 ```
 
-Known checksums:
+## Если Android пишет «Приложение не установлено» / конфликт подписи
 
-| Release | APK | SHA-256 |
-|---|---|---|
-| v1.2.0 | `ThystTV-1.2.0.apk` | `b597295d17bc64478e7369135495298333958345803232ea3363c8e7d68968bf` |
-
-## Troubleshooting: "App not installed" / signature mismatch
-
-- **Updating from an older official ThystTV?** All official releases use the same key, so
-  updates install over each other. If an update is refused, re-download the APK (a corrupted
-  download is the most common cause) and verify the checksum.
-- **Coming from a debug build or a self-built APK?** Those are signed with a different key.
-  Android will refuse the update — uninstall the old build first (this clears local app data,
-  including local stats).
-- **Coming from upstream Xtra?** ThystTV uses a different package name (`com.tzii.thysttv`),
-  so it installs alongside Xtra; there is no signature conflict.
-- **Fingerprint doesn't match the value above?** Do not install the APK. Only download
-  ThystTV from [github.com/tzii/ThystTV/releases](https://github.com/tzii/ThystTV/releases),
-  and please report where you got the file via an issue.
+- **Обновляетесь с предыдущего официального SvagaTV?** Все релизы подписаны одним ключом и ставятся поверх друг друга. Если установка сорвалась — перекачайте APK (чаще всего файл битый) и сверьте SHA-256.
+- **Стояла локальная или чужая самособранная версия с тем же `applicationId`?** У неё другая подпись — сначала удалите старую сборку (локальные данные и статистика при этом сбросятся).
+- **Стоит `.dev` сборка, ThystTV или Xtra?** У SvagaTV отдельный пакет `com.oleshaentertainment.svagatv`, поэтому он спокойно ставится рядом без конфликтов.
+- **Отпечаток не совпадает с указанным выше?** Не устанавливайте такой APK. Скачивайте SvagaTV только с [github.com/NekitTOP4IK/svagatv/releases](https://github.com/NekitTOP4IK/svagatv/releases).

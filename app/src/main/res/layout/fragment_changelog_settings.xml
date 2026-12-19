@@ -235,7 +235,7 @@
                 android:padding="20dp"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="ThystTV 1.3.0&#10;&#10;- Update notes" />
+                tools:text="SvagaTV 0.1.0&#10;&#10;- Примечания к релизу" />
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>

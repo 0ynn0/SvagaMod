@@ -65,8 +65,11 @@ Thumbs.db
 .kotlin/
 .superpowers/
 docs/superpowers/
-# Agent ExecPlans stay local (see .agent/PLANS.md)
-.agent/plans/
+# Local agent instructions, rules, skills and plans (stay local, never public)
+AGENTS.md
+.agent/
+.agents/
+docs/AGENT_MAP.md
 
 ### Fastlane local artifacts
 fastlane/report.xml

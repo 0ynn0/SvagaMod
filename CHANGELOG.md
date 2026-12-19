@@ -1,38 +1,39 @@
-# Changelog
+# История изменений
 
-All notable changes to SvagaTV are documented here. Release notes for each version are in
-`docs/release-notes/<version>.md`.
+Все значимые изменения SvagaTV фиксируются здесь. Подробные заметки к каждому релизу лежат в
+`docs/release-notes/<версия>.md`.
 
 ## [Unreleased]
 
-### Added
-- VoDs play the original sound in parts Twitch muted for copyrighted audio, when Twitch still
-  keeps it (fMP4 recordings). The seek bar shows muted parts in red and restored ones in
-  green. Both can be turned off separately in player settings, section "Muted VOD sound".
+## [0.1.0] - 2026-12-18
 
-### Changed
-- The Russian translation covers the text that was still in English: settings sections and
-  their descriptions, player gestures, clips, live rewind, Spoiler Shield, Google Cast,
-  device sign-in and update installation.
+Первая бета SvagaTV: Android-клиент Twitch с интеграцией Сваги+, форк ThystTV и Xtra.
 
-## [0.1.0] - 2026-11-29
+### Добавлено
+- Интеграция Сваги+: стили ников (цвета, градиенты, свечение, обводка, шрифты, картинки-пресеты),
+  кастомные значки, вход через Twitch, центр зрителя с предпросмотром стиля и соцрейтинг прямо
+  из карточки пользователя в чате.
+- Чат как в Twitch: прогнозы со ставками баллами канала, опросы с доп. голосами, награды за
+  баллы канала (включая «Выделить моё сообщение»), все типы системных сообщений, уведомления о
+  режимах чата, общий чат с аватарами каналов-источников и подгрузка пропущенных сообщений при
+  переподключении.
+- Плеер: вертикальный режим с панелью стримера, перемотка прямого эфира и кнопка «В эфир»,
+  восстановление заглушённого звука в fMP4 VoD и разметка заглушённых участков на полосе
+  перемотки (красные / зелёные, с раздельными переключателями в настройках), оверлей
+  «Статистика видео» с задержкой до стримера.
+- Интерфейс в стиле Twitch, иконка Сваги+, монохромная векторная иконка уведомлений,
+  закреплённые и офлайн-разделы в отслеживаемых, пульсирующая точка эфира, таймер трансляции
+  и приветственный диалог беты при первом запуске.
 
-First SvagaTV beta: a Twitch client for Android with Svaga+ integration, forked from
-ThystTV and Xtra.
+### Изменено
+- Идентификатор пакета `com.oleshaentertainment.svagatv`, версия `0.1.0` (`versionCode = 19`).
+- Обновления загружаются из релизов `NekitTOP4IK/svagatv`, автопроверка включена по умолчанию
+  (раз в неделю, отключается в настройках обновлений).
+- Завершён русский перевод разделов настроек, жестов, клипов, перемотки эфира, защиты от
+  спойлеров, Google Cast, входа с устройства и установки обновлений.
 
-### Added
-- Svaga+ name styles, custom badges, Svaga+ sign-in through Twitch, the viewer hub with a
-  name style preview, and social rating votes from the chat user card.
-- Twitch-style chat: predictions with channel point bets, polls with extra channel point
-  votes, channel point rewards including "Highlight my message", every user notice type,
-  chat mode change notices, shared chat with source channel avatars, and backfill of
-  messages missed while reconnecting.
-- Vertical player with the streamer panel, live rewind with a "Go live" button, and a
-  video stats overlay with latency to the broadcaster that only uses the free space.
-- Twitch-style interface, the Svaga+ launcher icon, pinned/live/offline followed channel
-  sections, a pulsing live dot and stream uptime.
-
-### Changed
-- App ID `com.olesha.entertainment.svagatv`, version 0.1.0 (code 19).
-- Updates come from `NekitTOP4IK/svagatv` releases, and the automatic update check is on by
-  default (weekly; can be turned off in update settings).
+### Исправлено
+- Переключение режима высокой видимости (high visibility) больше не пересоздаёт фрагмент чата
+  и не теряет его при смене бокового/плавающего чата.
+- При догрузке истории после переподключения больше не дублируются удаления сообщений, баны и
+  только что пришедшие строки.

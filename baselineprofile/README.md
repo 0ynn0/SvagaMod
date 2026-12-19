@@ -1,54 +1,35 @@
-# Startup profiles and measurement
+# Baseline Profiles и замер холодного старта
 
-This module generates real ART profiles for startup and local Stats navigation.
-It also supplies cold-start benchmarks comparing no compilation with a required
-packaged Baseline Profile. It does not benchmark network latency or video decoding.
+Модуль `:baselineprofile` генерирует реальные ART-профили для ускорения холодного старта SvagaTV и навигации по локальному экрану статистики, а также содержит бенчмарки холодного старта (без профиля vs с упакованным Baseline Profile). Сетевые задержки и декодирование видео этот модуль не замеряет.
 
-The Gradle plugin creates `nonMinifiedRelease` for capture and `benchmarkRelease`
-for measurement. Both install as **`com.tzii.thysttv.benchmark`**, signed with the
-local debug key. The production `com.tzii.thysttv` and ordinary debug app are
-separate. Check APK metadata before installing tooling builds. Do not distribute
-the capture APK; normal `assembleRelease` remains conditionally release-signed or
-unsigned, using the existing release rules.
+Плагин Gradle создаёт варианты `nonMinifiedRelease` (для снятия профиля) и `benchmarkRelease` (для замеров). Оба устанавливаются с идентификатором **`com.oleshaentertainment.svagatv.benchmark`** и подписываются локальным отладочным ключом — отдельно от релизного `com.oleshaentertainment.svagatv` и `.dev`/`.debug` сборок. Эти APK предназначены только для локальных измерений и никогда не публикуются.
 
-Use JDK 21 and an API 33+ emulator/device (or a rooted API 28+ device). Keep one
-test device connected. Use a clean benchmark install with default navigation tabs;
-the generator fails if the expected home/Stats controls are absent. It uses stable
-resource IDs, not translated text, and never signs in or opens a stream.
+## Требования
 
-Generate from the repository root:
+- JDK 21;
+- эмулятор/устройство с API 33+ (либо устройство с root на API 28+);
+- одно подключённое устройство, чистая установка benchmark-сборки со стандартными вкладками (генератор использует стабильные resource ID, не входит в аккаунт и не открывает стримы).
+
+## Генерация профиля
+
+Из корня репозитория (Windows PowerShell):
 
 ```powershell
 .\gradlew.bat :app:generateBaselineProfile '-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=BaselineProfile' --no-daemon
 ```
 
-The plugin copies `baseline-prof.txt` and `startup-prof.txt` into
-`app/src/main/generated/baselineProfiles/`. Commit both. The startup profile covers
-launch only; the broader baseline also covers Stats filters and scrolling. Raw
-captures/results stay under `baselineprofile/build/outputs/`. Regenerate after
-changes to startup/navigation or dependencies; never repair generated rules by
-hand. Normal builds consume the saved files with automatic generation disabled,
-so CI and release builds do not need a device.
+Плагин сохраняет `baseline-prof.txt` и `startup-prof.txt` в `app/src/main/generated/baselineProfiles/` — оба файла нужно коммитить. Обычные сборки (`assembleDev`, `assembleRelease`) используют уже сохранённые профили, без подключения устройства.
 
-After generation, build `assembleRelease` and inspect the APK ZIP for nonempty
-`assets/dexopt/baseline.prof` and `assets/dexopt/baseline.profm`. Source rules should
-include `ThystTVApp`, with no stale `AmethytwApp` entries. Preserve ordinary unsigned
-release behavior when no release credentials are supplied.
+После генерации соберите `assembleRelease` и убедитесь, что внутри APK лежат непустые `assets/dexopt/baseline.prof` и `assets/dexopt/baseline.profm`. В правилах должен присутствовать `ThystTVApp` (текущее имя класса `Application`).
 
-Measure on a cool physical device with stable power/thermal conditions, keeping
-device/settings/build fixed:
+## Замер на физическом устройстве
+
+Проводить на холодном устройстве с фиксированными настройками:
 
 ```powershell
 .\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.tzii.thysttv.baselineprofile.StartupBenchmarks' --no-daemon
 ```
 
-This runs ten cold starts per mode. The profile mode requires a successfully
-installed Baseline Profile; it cannot silently substitute warmup compilation.
-Keep the raw JSON and Perfetto traces under `baselineprofile/build/outputs/` with
-device/API/commit/thermal context. Emulator profile generation is useful for
-correctness but is not evidence of a physical-device speedup. Do not suppress
-benchmark validation errors to obtain a timing result.
+Сырые JSON-отчёты и Perfetto-трейсы хранятся в `baselineprofile/build/outputs/` и в репозиторий не коммитятся.
 
-References: [Android profile generation](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile),
-[configuration](https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles),
-[Macrobenchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview).
+Ссылки: [Android Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile), [Macrobenchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview).
