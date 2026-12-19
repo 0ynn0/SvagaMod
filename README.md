@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NekitTOP4IK/svagatv/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/NekitTOP4IK/svagatv?style=for-the-badge&label=релиз"></a>
+  <a href="https://github.com/NekitTOP4IK/svagatv/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/NekitTOP4IK/svagatv?style=for-the-badge&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7"></a>
   <a href="https://github.com/NekitTOP4IK/svagatv/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NekitTOP4IK/svagatv/ci.yml?style=for-the-badge&label=CI"></a>
-  <a href="LICENSE"><img alt="Лицензия AGPL-3.0" src="https://img.shields.io/github/license/NekitTOP4IK/svagatv?style=for-the-badge&label=лицензия"></a>
+  <a href="LICENSE"><img alt="Лицензия AGPL-3.0" src="https://img.shields.io/github/license/NekitTOP4IK/svagatv?style=for-the-badge&label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F"></a>
 </p>
 
 <p align="center">
