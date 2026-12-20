@@ -4,14 +4,27 @@ import io
 import os
 import shutil
 import sys
+import time
 import zipfile
 
 src = Path(sys.argv[1]).resolve() / "kitchen"
 sys.path.insert(0, str(src))
 from kitchen import config, deps, mod_builder
 
+def download(url, digest):
+    # Both mirrors must supply the pinned bytes. Only retry transport failures.
+    alternate = url.replace("https://repo1.maven.org/", "https://repo.maven.apache.org/")
+    for attempt in range(3):
+        try:
+            return deps._download(alternate if attempt != 1 else url, digest)
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
 for name, (url, digest, member) in deps.LIBS.items():
-    data = deps._download(url, digest)
+    data = download(url, digest)
     if member:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             data = archive.read(member)
@@ -23,7 +36,7 @@ pins = {
     "jarjar-1.7.2.jar": "0706a455e17b67718abe212e3a77688bbe8260852fc74e3e836d9f2e76d91c27",
 }
 for url, name in mod_builder._JARJAR_TOOL_JARS:
-    deps._write(config.BIN_DIR / "jarjar" / name, deps._download(url + "/" + name, pins[name]))
+    deps._write(config.BIN_DIR / "jarjar" / name, download(url + "/" + name, pins[name]))
 config.WORK_DIR.mkdir(exist_ok=True)
 env = config.Env(Path(shutil.which("java")), config.BIN_DIR / "APKEditor.jar",
                  Path(os.environ["RETWITCH_D8"]), Path(os.environ["RETWITCH_ANDROID_JAR"]))

@@ -53,10 +53,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Prepare Android SDK
-        run: |
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-          echo "RETWITCH_ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
-          echo "RETWITCH_D8=$ANDROID_HOME/build-tools/35.0.0/d8" >> "$GITHUB_ENV"
+        run: bash ci/sdk.sh
       - name: Merge Svaga+ with the release tag
         run: python3 ci/overlay.py "$RUNNER_TEMP/mod/src"
       - name: Compile the extension
@@ -89,9 +86,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: |
-          sdkmanager 'build-tools;35.0.0'
-          echo "RETWITCH_D8=$ANDROID_HOME/build-tools/35.0.0/d8" >> "$GITHUB_ENV"
+      - name: Prepare Android SDK
+        run: bash ci/sdk.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: module
