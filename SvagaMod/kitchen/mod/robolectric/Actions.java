@@ -1,0 +1,252 @@
+package tv.retwitch.mod;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import android.view.*;
+import android.widget.*;
+import android.webkit.WebView;
+import android.net.Uri;
+import android.app.*;
+import org.json.*;
+import java.util.concurrent.*;
+import java.nio.file.Files;
+import android.os.Looper;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35,manifest=Config.NONE, shadows=Actions.MockApi.class,instrumentedPackages={"tv.retwitch.mod"})
+public class Actions {
+ @Implements(value=SvagaApi.class,isInAndroidSdk=false)
+ public static class MockApi {
+   static volatile String verb,path;
+   static volatile int exchanges,profiles;
+   static volatile String exchangeJson,profileJson;
+   static volatile int exchangeStatus,profileStatus;
+   static volatile JSONObject body;
+   @Implementation public static JSONObject get(String p,String token)throws Exception{
+    if(p.startsWith("/api/auth/twitch/authorize-url?")) {
+     String state=Uri.parse(p).getQueryParameter("state");
+     return new JSONObject().put("url","https://id.twitch.tv/oauth2/authorize?client_id=n1hsangf078rhglie7k4vq93ccgedd"
+       +"&redirect_uri=https%3A%2F%2Fsvagaplus.com%2Fviewer-connect&response_type=code&state="+state);
+    }
+    if(p.equals("/api/viewer/me")){
+     assertEquals("fake",token);
+     profiles++;
+     if(profileStatus!=0)throw new SvagaApi.Error(profileStatus,new JSONObject("{message:'private'}"));
+     return new JSONObject(profileJson);
+    }
+    if(p.contains("presets"))return new JSONObject("{presets:[{id:7,name:'test',css_value:'color:#ff0000'}],font_presets:[]}");
+    return new JSONObject("{swag_score:9,social_score:1}");
+   }
+   @Implementation public static JSONObject request(String v,String p,String token,JSONObject data,String[] tag)throws Exception{
+    if(p.equals("/api/auth/twitch/viewer")){
+     exchanges++;
+     assertEquals("POST",v);
+     assertNull(token);
+     assertEquals("test",data.getString("twitch_code"));
+     assertEquals("https://svagaplus.com/viewer-connect",data.getString("redirect_uri"));
+     if(exchangeStatus!=0)throw new SvagaApi.Error(exchangeStatus,new JSONObject("{message:'private'}"));
+     return new JSONObject(exchangeJson);
+    }
+    if(!"fake".equals(token))throw new AssertionError("Wrong credentials");
+    if(p.contains("channels")&&p.endsWith("/rating"))return new JSONObject("{swag_score:9,social_score:1,viewer:{twitch_id:'12'}}");
+    if(p.endsWith("/channels"))return new JSONObject("{channels:[{channel_name:'olesha',current_color:{name_color:'#123456'}}]}");
+    if(p.endsWith("/collectible-badges"))return new JSONObject("{badges:[{id:'one',name:'First'}]}");
+    verb=v;path=p;body=data;
+    return new JSONObject("{swag_score:10,social_score:2,next_vote_at:2000000000}");
+   }
+ }
+ Activity a;
+ @Before public void setup() throws Exception {
+   a=Robolectric.buildActivity(Activity.class).setup().get();
+   AppContext.attach(a.getApplication());
+   Files.write(a.getNoBackupFilesDir().toPath().resolve("svaga-session.json"),"{token:'fake',login:'myname',owner:''}".getBytes());
+   MockApi.body=null;
+   MockApi.exchanges=MockApi.profiles=0;
+   MockApi.exchangeStatus=MockApi.profileStatus=0;
+   MockApi.exchangeJson="{success:true,token:'fake'}";
+   MockApi.profileJson="{success:true,twitch_username:'myname'}";
+ }
+ static void waitFor(java.util.function.BooleanSupplier ready)throws Exception{
+  for(int i=0;i<80;i++) {
+   Shadows.shadowOf(Looper.getMainLooper()).idle();
+   if(ready.getAsBoolean())return;
+   Thread.sleep(25);
+  }
+  fail("timed out waiting for UI");
+ }
+ static TextView find(View v,String name){
+   if(v instanceof TextView && name.equals(((TextView)v).getText().toString())) return (TextView)v;
+   if(v instanceof ViewGroup){
+    ViewGroup group=(ViewGroup)v;
+    for(int i=0;i<group.getChildCount();i++){ TextView t=find(group.getChildAt(i),name);if(t!=null)return t; }
+   }
+   return null;
+ }
+ static void tap(View root,String text)throws Exception{
+  waitFor(()->find(root,text)!=null);
+  assertTrue(find(root,text).performClick());
+ }
+ static WebView web(View v) {
+   if(v instanceof WebView)return (WebView)v;
+   if(v instanceof ViewGroup){
+    ViewGroup group=(ViewGroup)v;
+    for(int i=0;i<group.getChildCount();i++){ WebView t=web(group.getChildAt(i));if(t!=null)return t; }
+   }
+   return null;
+ }
+ static WebView browser()throws Exception{
+   Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   View root=dialog.getWindow().getDecorView();
+   WebView view=web(root);
+   assertNotNull(view);
+   waitFor(()->view.getUrl()!=null);
+   assertTrue(view.isAttachedToWindow());
+   // A bare WebView in AlertDialog used to be measured with zero height.
+   assertTrue(view.getMeasuredWidth()>0);
+   assertTrue(view.getMeasuredHeight()>root.getMeasuredHeight()/2);
+   assertEquals("id.twitch.tv",Uri.parse(view.getUrl()).getHost());
+   return view;
+ }
+ @Test public void signInFromViewerCenter()throws Exception{
+   SvagaSession.read().signOut();
+   SvagaHub.open(a);
+   View hub=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   tap(hub,"Войти через Twitch");
+   WebView view=browser();
+   String state=Uri.parse(view.getUrl()).getQueryParameter("state");
+   String login="https://www.twitch.tv/login";
+   view.getWebViewClient().onPageStarted(view,login,null);
+   view.getWebViewClient().onPageFinished(view,login);
+   String redirect="https://svagaplus.com/viewer-connect?state="+state+"&code=test";
+   view.getWebViewClient().onPageStarted(view,redirect,null);
+   view.getWebViewClient().onPageFinished(view,redirect);
+   waitFor(()->find(hub,"myname  ·  Olesha")!=null);
+   assertEquals(1,MockApi.exchanges);
+   assertEquals("myname",SvagaSession.read().login);
+ }
+ WebView returnFromTwitch()throws Exception{
+   SvagaSession.read().signOut();
+   SvagaSession.connect(a,()->{});
+   WebView view=browser();
+   String state=Uri.parse(view.getUrl()).getQueryParameter("state");
+   String url="https://svagaplus.com/viewer-connect?state="+state+"&code=test";
+   view.getWebViewClient().onPageStarted(view,url,null);
+   view.getWebViewClient().onPageFinished(view,url);
+   return view;
+ }
+ @Test public void wrappedProfileAndBearer()throws Exception{
+   MockApi.exchangeJson="{success:true,token:'  Bearer fake  ',data:{telegram_linked:true}}";
+   MockApi.profileJson="{success:true,data:{twitch_username:'  myname  '}}";
+   returnFromTwitch();
+   waitFor(()->SvagaSession.read()!=null);
+   assertEquals("myname",SvagaSession.read().login);
+   assertEquals("fake",SvagaSession.read().token);
+   assertEquals(1,MockApi.profiles);
+ }
+ @Test public void loginFromExchangeAfterProfileConfirmation()throws Exception{
+   MockApi.exchangeJson="{success:true,data:{token:'fake',twitch_login:'myname'}}";
+   MockApi.profileJson="{success:true,is_linked:false}";
+   returnFromTwitch();
+   waitFor(()->SvagaSession.read()!=null);
+   assertEquals("myname",SvagaSession.read().login);
+   assertEquals(1,MockApi.profiles);
+ }
+ @Test public void separateWebsiteAndNoCodeReuse()throws Exception{
+   MockApi.exchangeStatus=400;
+   WebView view=returnFromTwitch();
+   View root=view.getRootView();
+   waitFor(()->find(root,"Обмен кода Twitch · HTTP 400")!=null);
+   tap(root,"Открыть сайт Сваги+");
+   Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   WebView site=web(dialog.getWindow().getDecorView());
+   waitFor(()->"https://svagaplus.com/viewer-connect".equals(site.getUrl()));
+   site.getWebViewClient().onPageStarted(site,"https://svagaplus.com/viewer-connect?state=website&code=site-only",null);
+   site.getWebViewClient().onPageFinished(site,"https://svagaplus.com/viewer/settings");
+   assertNotNull(find(site.getRootView(),"Сайт Сваги+ · Отдельный вход для сайта"));
+   assertNull(SvagaSession.read());
+   assertEquals(1,MockApi.exchanges);
+   assertEquals(0,MockApi.profiles);
+ }
+ @Test public void rejectedSessionNeverSaved()throws Exception{
+   MockApi.exchangeJson="{success:true,token:'fake',twitch_login:'myname'}";
+   MockApi.profileStatus=401;
+   View root=returnFromTwitch().getRootView();
+   waitFor(()->find(root,"Профиль Сваги+ · HTTP 401")!=null);
+   assertNull(SvagaSession.read());
+   assertEquals(1,MockApi.profiles);
+   assertEquals(1,MockApi.exchanges);
+ }
+ @Test public void retryProfileOnly()throws Exception{
+   MockApi.profileStatus=503;
+   returnFromTwitch();
+   waitFor(()->MockApi.profiles==1);
+   MockApi.profileStatus=0;
+   for(int i=0;i<20&&SvagaSession.read()==null;i++){
+     Shadows.shadowOf(Looper.getMainLooper()).idleFor(200,TimeUnit.MILLISECONDS);
+     Thread.sleep(25);
+   }
+   assertNotNull(SvagaSession.read());
+   assertEquals(2,MockApi.profiles);
+   assertEquals(1,MockApi.exchanges);
+ }
+ @Test public void invalidStateAndRetry()throws Exception{
+   SvagaSession.read().signOut();
+   SvagaSession.connect(a,()->fail("Unexpected sign-in"));
+   WebView view=browser();
+   String url=view.getUrl();
+   view.getWebViewClient().onPageStarted(view,"https://svagaplus.com/viewer-connect?state=wrong&code=test",null);
+   assertNotNull(find(view.getRootView(),"Вход отменён или не подтверждён"));
+   tap(view.getRootView(),"Повторить");
+   WebView next=browser();
+   assertNotEquals(url,next.getUrl());
+   next.getWebViewClient().onPageStarted(next,next.getUrl().replace("id.twitch.tv","id.twitch.tv.example.org"),null);
+   assertNotNull(find(next.getRootView(),"Не удалось подтвердить адрес страницы входа."));
+   assertNull(SvagaSession.read());
+   assertEquals(0,MockApi.exchanges);
+ }
+ @Test public void loginTimeout()throws Exception{
+   SvagaSession.read().signOut();
+   SvagaSession.connect(a,()->fail("Unexpected sign-in"));
+   WebView view=browser();
+   Shadows.shadowOf(Looper.getMainLooper()).idleFor(31,TimeUnit.SECONDS);
+   assertNotNull(find(view.getRootView(),"Время ожидания истекло. Проверьте подключение и повторите вход."));
+   tap(view.getRootView(),"Отмена");
+   assertNull(SvagaSession.read());
+ }
+ @Test public void vote()throws Exception{
+   SvagaRating rating=new SvagaRating(a,"12","Target");
+   a.setContentView(rating);
+   rating.load();
+   waitFor(()->find(rating,"+").getVisibility()==View.VISIBLE);
+   tap(rating,"+");
+   waitFor(()->MockApi.body!=null);
+   assertEquals("POST",MockApi.verb);
+   assertEquals("/api/v3/social/channels/olesha/votes",MockApi.path);
+   assertEquals(1,MockApi.body.getInt("value"));
+   assertEquals("target",MockApi.body.getString("target_login"));
+   waitFor(()->((TextView)rating.getChildAt(0)).getText().toString().contains("Соцрейтинг  2"));
+   assertFalse(find(rating,"+").isEnabled());
+ }
+ @Test public void style()throws Exception{
+   SvagaHub.open(a);
+   View root=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   tap(root,"Оформление ника");
+   tap(root,"Сохранить на канале Olesha");
+   waitFor(()->MockApi.body!=null);
+   assertEquals("PUT",MockApi.verb);
+   assertEquals("/api/viewer/channel/olesha/color",MockApi.path);
+   assertEquals("#123456", MockApi.body.getString("name_color"));
+ }
+ @Test public void badge() throws Exception{
+   SvagaHub.open(a);
+   View root=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   tap(root,"Коллекционные значки");
+   tap(root,"First");
+   waitFor(()->MockApi.body!=null);
+   assertEquals("PUT",MockApi.verb);
+   assertEquals("/api/viewer/collectible-badge-selection",MockApi.path);
+   assertEquals("one",MockApi.body.getString("badge_id"));
+ }
+}

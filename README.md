@@ -1,3 +1,14 @@
+# SvagaMod для Olesha
+
+Ветка `svagamod` содержит два самостоятельных Android-проекта.
+
+- [SvagaMod 0.5.66-beta-svaga3](SvagaMod/) — модификация ReTwitch со стилями ников, значками, центром зрителя и голосованием в чате Olesha. [Как собрать APK](SvagaMod/SVAGAMOD.md) · [Лицензия](SvagaMod/LICENSE) · [Уведомления авторов](SvagaMod/NOTICE).
+- [SvagaTV](app/) — исходный клиент. Его документация приведена ниже. Команды Gradle в корне и исходные GitHub Actions относятся к SvagaTV.
+
+Для сборки SvagaMod сначала перейдите в каталог `SvagaMod`, затем следуйте инструкции в `SVAGAMOD.md`.
+
+---
+
 <p align="center">
   <img src="docs/images/brand/svagaplus.png" width="96" alt="Иконка SvagaTV: утка в красной кепке и очках">
 </p>
