@@ -102,7 +102,7 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    notes = (f"SvagaMod {name}{SUFFIX} · Свага+ для Olesha\n\n"
+    notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n"
              f"На базе ReTwitch {name}. Обновления SvagaMod загружаются только из 0ynn0/SvagaMod на GitHub. "
              "Для установки скачайте SvagaMod.apk. Исходники именно этой сборки находятся в SvagaMod-source.zip.\n\n"
              f"Android versionCode: {code}\n\nSHA-256 APK — `{sha(assets[0])}`")

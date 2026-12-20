@@ -33,8 +33,8 @@ def merge(path, base, ours, theirs, version):
         if version == BASE:
             return ours
         entry = (f'            {{"{version}{SUFFIX}",\n'
-                 f'                    "Свага+ для Olesha на базе ReTwitch {version}",\n'
-                 f'                    "Svaga+ for Olesha on ReTwitch {version}"}},\n')
+                 f'                    "Свага+ на базе ReTwitch {version}",\n'
+                 f'                    "Svaga+ on ReTwitch {version}"}},\n')
         original = f'            {{"{BASE}",'.encode()
         return theirs.replace(marker, marker + entry.encode()).replace(original, history + original, 1)
     if base == theirs:

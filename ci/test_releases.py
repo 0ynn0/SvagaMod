@@ -55,6 +55,7 @@ class TestRelease(unittest.TestCase):
         result = merge(MOD+"Changelog.java", b"", ours, theirs, "0.5.67-beta")
         self.assertIn(b"changed", result)
         self.assertIn(b"fork", result)
+        self.assertNotIn(b"olesha", result.split(b"changed")[0].lower())
 
     def test_publish_only_verified_assets(self):
         target = "0.5.67-beta"
@@ -77,6 +78,9 @@ class TestRelease(unittest.TestCase):
                     r.publish()
                 self.assertEqual(gh.call_count,1)
                 self.assertIn("--draft", gh.call_args.args)
+                notes = gh.call_args.args[gh.call_args.args.index("--notes") + 1]
+                self.assertEqual(notes.splitlines()[0], f"SvagaMod {target}{r.SUFFIX} · Свага+")
+                self.assertNotIn("olesha", notes.lower())
                 api.return_value = [draft]
                 r.publish()
                 self.assertIn("draft=false", gh.call_args.args)
