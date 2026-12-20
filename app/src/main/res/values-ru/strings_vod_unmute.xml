@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="settings_group_vod_muted_sound">Заглушённый звук в видео</string>
-    <string name="vod_unmute">Восстанавливать заглушённый звук</string>
-    <string name="vod_unmute_summary">Воспроизводит оригинальный звук в частях видео, которые Twitch заглушил из-за авторской музыки, если оригинал у Twitch ещё есть. Работает с проигрывателем по умолчанию.</string>
-    <string name="vod_muted_ranges">Отмечать заглушённые части на полосе перемотки</string>
-    <string name="vod_muted_ranges_summary">Красным - где звук остаётся заглушённым, зелёным - где он восстановлен. В видео без спойлеров не показывается.</string>
-</resources>

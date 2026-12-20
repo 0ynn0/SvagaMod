@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="settings_group_vod_muted_sound" tools:ignore="MissingTranslation">Muted VOD sound</string>
-    <string name="vod_unmute" tools:ignore="MissingTranslation">Restore muted sound</string>
-    <string name="vod_unmute_summary" tools:ignore="MissingTranslation">Plays the original sound in parts of a VOD Twitch muted for copyrighted audio, when Twitch still has it. Works with the default player.</string>
-    <string name="vod_muted_ranges" tools:ignore="MissingTranslation">Mark muted parts on the seek bar</string>
-    <string name="vod_muted_ranges_summary" tools:ignore="MissingTranslation">Red where the sound stays muted, green where it is restored. Hidden in spoiler-free VODs.</string>
-</resources>

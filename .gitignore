@@ -1,86 +1,17 @@
-### Android / Gradle
+# Fetched by `python3 -m kitchen.deps`
+kitchen/bin/
+kitchen/libs/
+# Build output
+kitchen/work/
+kitchen/mod/out/
+kitchen/retwitch-patches/out/
+kitchen/retwitch-patches/*.jar
+kitchen/retwitch-patches/resources/retwitch-extension.dex
+# Your signing key: keep it, never commit it
+kitchen/keystore/
 *.apk
-*.ap_
-*.dex
-*.class
-.gradle/
-build/
-**/build/
-.externalNativeBuild
-bin/
-gen/
-out/
-.localhistory/
-
-### Local SDK / IDE config
-local.properties
-.idea/
-*.iml
-.navigation/
-captures/
-
-### Signing / secrets
-*.jks
-debug-keystore.jks
-release-keystore.jks
-*.keystore
-release.keystore
-keystore.properties
-*.p12
-*.pem
-*.key
-
-### Environment / private local data
-.env
-.env.*
-.private/
-ops-private/
-release-private/
-crashlogs-private/
-
-### Logs / temp output
-*.log
-build_log.txt
-build_log_2.txt
-build_log_3.txt
-build_log_4.txt
-nul
-*_diff.txt
-staged_diff.diff
-temp_screenshots/
-TEMP_PROGRESS.md
-
-### OS / editor noise
-*.swp
-*.swo
-*~
-.DS_Store
-Thumbs.db
-
-### Local tool workspaces
-.factory/
-.kilo/
-.opencode/
-.gradle-user/
-.kotlin/
-.superpowers/
-docs/superpowers/
-# Local agent instructions, rules, skills and plans (stay local, never public)
-AGENTS.md
-.agent/
-.agents/
-docs/AGENT_MAP.md
-
-### Fastlane local artifacts
-fastlane/report.xml
-fastlane/Preview.html
-fastlane/screenshots
-fastlane/test_output
-
-### Optional local Google config
-# google-services.json
-
-# local agent tool sessions
-.commandcode/
-.zcode/
-.codex-remote-attachments/
+*.apks
+*.xapk
+*.apkm
+__pycache__/
+*.pyc

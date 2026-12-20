@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security issue
-    url: https://github.com/NekitTOP4IK/svagatv/security
-    about: Report vulnerabilities privately if private reporting is enabled.
+  - name: "News on Telegram / Новости в Telegram"
+    url: https://t.me/reyohoho_twitch_ext
+    about: "Releases and news; bugs and ideas go here, to Issues. / Релизы и объявления. Баги и идеи - здесь, в Issues."

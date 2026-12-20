@@ -1,133 +1,117 @@
-# SvagaMod для Olesha
+# SvagaMod
 
-Ветка `svagamod` содержит два самостоятельных Android-проекта.
-
-- [SvagaMod 0.5.66-beta-svaga3](SvagaMod/) — модификация ReTwitch со стилями ников, значками, центром зрителя и голосованием в чате Olesha. [Как собрать APK](SvagaMod/SVAGAMOD.md) · [Лицензия](SvagaMod/LICENSE) · [Уведомления авторов](SvagaMod/NOTICE).
-- [SvagaTV](app/) — исходный клиент. Его документация приведена ниже. Команды Gradle в корне и исходные GitHub Actions относятся к SvagaTV.
-
-Для сборки SvagaMod сначала перейдите в каталог `SvagaMod`, затем следуйте инструкции в `SVAGAMOD.md`.
+Неофициальная сборка с интеграцией Сваги+ для Olesha. [Использование и сборка из релизного APK](SVAGAMOD.md). Ниже приведена исходная документация ReTwitch.
 
 ---
 
-<p align="center">
-  <img src="docs/images/brand/svagaplus.png" width="96" alt="Иконка SvagaTV: утка в красной кепке и очках">
-</p>
+# ReTwitch
 
-<h1 align="center">SvagaTV</h1>
+An unofficial modification of the Twitch Android app, built with
+[Morphe](https://github.com/MorpheApp). Not affiliated with or endorsed by Twitch.
 
-<p align="center">
-  Клиент Twitch для Android с интеграцией <a href="https://svagaplus.com">Сваги+</a>.<br>
-  <sub>An Android Twitch client with Svaga+ integration. Russian-first; based on ThystTV and Xtra.</sub>
-</p>
+This repository holds the source of the mod and the "kitchen" that builds it from
+the original Twitch bundle. The Twitch app itself is not here: bring your own.
 
-<p align="center">
-  <a href="https://github.com/NekitTOP4IK/svagatv/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/NekitTOP4IK/svagatv?style=for-the-badge&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7"></a>
-  <a href="https://github.com/NekitTOP4IK/svagatv/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NekitTOP4IK/svagatv/ci.yml?style=for-the-badge&label=CI"></a>
-  <a href="LICENSE"><img alt="Лицензия AGPL-3.0" src="https://img.shields.io/github/license/NekitTOP4IK/svagatv?style=for-the-badge&label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F"></a>
-</p>
+[Русский - ниже](#русский)
 
-<p align="center">
-  <a href="https://github.com/NekitTOP4IK/svagatv/releases/latest/download/SvagaTV.apk"><strong>Скачать APK</strong></a>
-  ·
-  <a href="#возможности">Возможности</a>
-  ·
-  <a href="#установка">Установка</a>
-  ·
-  <a href="#сборка-из-исходников">Сборка</a>
-  ·
-  <a href="#благодарности">Благодарности</a>
-</p>
+![What the mod does](docs/features.png)
 
----
+## What you need
 
-> [!WARNING]
-> Приложение всё ещё в бете и может не всегда работать корректно! Если вы столкнулись с ошибками - пишите в
-> [Issues](https://github.com/NekitTOP4IK/svagatv/issues)! А если есть предложение по улучшению - создавайте
-> [Pull Request](https://github.com/NekitTOP4IK/svagatv/pulls) (если знаете, что делаете) или напишите
-> [предложение в центре зрителя](https://svagaplus.com/viewer/suggestions).
+- Linux or macOS, Python 3.10+, JDK 17+ (`java`, `javac`, `jar`, `keytool`)
+- Android SDK with build-tools (`d8`, `apksigner`) and a platform (`android.jar`);
+  set `ANDROID_HOME`
+- The Twitch **31.9.0** bundle (versionCode 3109006) as a split `.apks` file
 
-## Что это
+Check that the bundle is the original one before building:
 
-**SvagaTV** - клиент Twitch для Android с интеграцией [Сваги+](https://svagaplus.com), форк
-[ThystTV](https://github.com/tzii/ThystTV) (который ещё и форк [Xtra](https://github.com/crackededed/Xtra), вот так да).
-Сделано в попытке повторить интерфейс Twitch (вроде получилось), а также добавлена интеграция Сваги+ -
-кастомизация ника, кастомные значки, соцрейтинг.
-
-## Возможности
-
-### Свага+
-
-- Стили ников из Сваги+ в чате: цвета, градиенты, свечение, обводка, шрифты и картинки-пресеты.
-- Вход в Свагу+ через Twitch и центр зрителя: свой стиль ника с предпросмотром, соцрейтинг.
-
-### Чат как в Twitch
-
-- Прогнозы: плашка над чатом, ставки баллами канала, понятные сообщения об ошибках.
-- Опросы, включая дополнительные голоса за баллы канала.
-- Награды за баллы канала, в том числе «Выделить моё сообщение».
-- Все виды системных сообщений: подписки, подарки, рейды, юбилеи модерации и другие.
-- Уведомления о смене режима чата (только для подписчиков, медленный режим и т. п.).
-- Общий чат нескольких каналов с аватаром канала-источника.
-- Подгрузка сообщений, пропущенных при переподключении.
-- Эмоуты 7TV, BTTV и FFZ, включая живое обновление набора 7TV.
-
-### Плеер
-
-- Вертикальный режим с панелью стримера, как в Twitch.
-- Перемотка прямого эфира назад и кнопка «В эфир».
-- Восстановление оригинального звука на заглушённых участках VoD (fMP4) и разметка таких участков на полосе перемотки.
-- Плавающий чат поверх видео в полноэкранном режиме.
-- Жесты: перемотка, скорость, яркость, громкость; масштаб щипком.
-- Выбор качества по разрешению, частоте кадров и кодеку.
-
-### Остальное
-
-- Отслеживаемые каналы: закреплённые сверху, разделы «В эфире» и «Не в эфире».
-- Пульсирующая точка эфира и таймер трансляции.
-- Локальная статистика просмотра: она остаётся на телефоне.
-- Обновления прямо из приложения, со списком изменений.
-- Аккуратная работа с вырезом камеры и строкой состояния.
-
-## Установка
-
-1. Скачайте [SvagaTV.apk](https://github.com/NekitTOP4IK/svagatv/releases/latest/download/SvagaTV.apk).
-   Ссылка всегда ведёт на последнюю версию. Все версии - на странице
-   [релизов](https://github.com/NekitTOP4IK/svagatv/releases).
-2. Откройте файл на телефоне и разрешите установку из этого источника, если Android попросит.
-3. Дальше приложение само предложит обновиться, когда выйдет новая версия.
-
-Нужен Android 6.0 или новее. К каждому релизу приложен файл `.sha256` для проверки APK.
-
-SvagaTV распространяется независимо и не связан с Twitch Interactive или Amazon.
-
-## Сборка из исходников
-
-Понадобятся Android Studio (текущая стабильная версия), JDK 21 и Android SDK.
-
-```powershell
-.\gradlew.bat assembleDev        # сборка для разработки, ставится рядом с релизной
-.\gradlew.bat test               # юнит-тесты
-.\gradlew.bat lintDebug          # проверка lint
+```bash
+unzip -p Twitch+31.9.0.apks base.apk > /tmp/base.apk
+apksigner verify --print-certs /tmp/base.apk
 ```
 
-На Linux и macOS - то же самое через `./gradlew`. Подписанные релизы собирает GitHub Actions по тегу
-`v<версия>`.
+The signer's SHA-256 digest must be
+`1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
 
-## Документация
+## Build
 
-- [Тестирование](docs/TESTING.md)
-- [Ручная проверка](docs/MANUAL_QA.md)
-- [Плеер](docs/PLAYER.md)
-- [Жесты](docs/GESTURE_SYSTEM.md)
+```bash
+cd kitchen
+./rebuild.sh /path/to/Twitch+31.9.0.apks
+```
 
-## Благодарности
+The first run downloads the pinned tools and libraries into `kitchen/bin/` and
+`kitchen/libs/` (`python3 -m kitchen.deps`, every file is checked by SHA-256).
+The result is `kitchen/work/ReTwitch_<version>.apk`.
 
-- [Xtra](https://github.com/crackededed/Xtra) - основа клиента и годы работы, без которых этого форка бы не было.
-- [ThystTV](https://github.com/tzii/ThystTV) - плеер, плавающий чат, статистика, обновлялка и многое другое.
-- [Frosty](https://github.com/tommyxchow/frosty) Томми Чоу (AGPL-3.0) - переписаны на Kotlin: пульсирующая
-  точка эфира и таймер трансляции, закреплённые и офлайн-разделы в отслеживаемых, заглушки при загрузке,
-  уведомления в чате.
+The first build also creates your signing key, `kitchen/keystore/retwitch-morphe.keystore`.
+Keep it: later builds must be signed with the same key to install as updates. Your
+build is signed with a different key than the official one, so uninstall the
+official ReTwitch before installing it.
 
-## Лицензия
+Crash reports are off in this source: `CrashReporter.API_KEY` is empty. Put your own
+AppMetrica key there to get them.
 
-SvagaTV распространяется по лицензии [GNU Affero General Public License v3.0](LICENSE).
+## Bugs and ideas
+
+[Open an issue](https://github.com/reyohoho/ReTwitch-src/issues/new/choose): the bug form says which of the mod's
+logs to turn on, where the file lands and how to attach a screen recording and your settings.
+
+## Support the project
+
+- [Boosty](https://boosty.to/sentryward/)
+- [ext.rte.net.ru](https://ext.rte.net.ru/): a subscription on the ReYohoho site
+- USDT (TRC20): `TW7mGaKbgUNXsmF9CkggK2vrvKxW7uxFmG`
+- USDT (BEP20): `0xa994fc48Df0D519083cb4aaCD3aF440571B5658b`
+
+## Layout
+
+| Path | What |
+|------|------|
+| `kitchen/mod/src` | The mod's Java code, compiled into an extra dex |
+| `kitchen/mod/test` | JVM self-checks for the pure logic |
+| `kitchen/retwitch-patches` | Bytecode and resource patches (Kotlin, morphe-patcher) |
+| `kitchen/kitchen` | Build helpers: bundle merge, extension dex, pinned downloads |
+| `kitchen/i18n` | Translations; the key is the English text |
+
+## License
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the code this
+project builds on and the additional terms under GPLv3 section 7: modified
+versions must be marked as such and must not be distributed under the names
+"ReTwitch" or "ReYohoho".
+
+---
+
+## Русский
+
+Неофициальный мод приложения Twitch для Android, собирается на
+[Morphe](https://github.com/MorpheApp). Twitch к нему отношения не имеет.
+
+Здесь исходники мода и «кухня», которая собирает его из оригинального бандла Twitch.
+Самого Twitch тут нет: бандл нужен свой.
+
+**Что нужно:** Linux или macOS, Python 3.10+, JDK 17+, Android SDK с build-tools и
+platform (`ANDROID_HOME`), бандл Twitch **31.9.0** (versionCode 3109006) в виде `.apks`.
+Перед сборкой проверьте подпись (команда выше): SHA-256 подписанта -
+`1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
+
+**Сборка:** `cd kitchen && ./rebuild.sh /путь/к/Twitch+31.9.0.apks`. Первый запуск скачает
+инструменты и библиотеки (версии и SHA-256 зафиксированы в `kitchen/kitchen/deps.py`).
+Результат - `kitchen/work/ReTwitch_<версия>.apk`.
+
+Первая сборка создаёт ключ подписи `kitchen/keystore/retwitch-morphe.keystore`. Сохраните его:
+обновления ставятся поверх только с тем же ключом. Ваша сборка подписана не тем ключом,
+что официальная, поэтому официальный ReTwitch перед установкой нужно удалить.
+
+Отчёты о сбоях в этих исходниках выключены (`CrashReporter.API_KEY` пустой).
+
+**Баги и идеи** - в [Issues](https://github.com/reyohoho/ReTwitch-src/issues/new/choose): форма бага подскажет,
+какой лог мода включить, где лежит файл и как приложить запись экрана и настройки.
+
+**Поддержать проект:** [Boosty](https://boosty.to/sentryward/), подписка на сайте [ext.rte.net.ru](https://ext.rte.net.ru/),
+USDT (TRC20) `TW7mGaKbgUNXsmF9CkggK2vrvKxW7uxFmG`, USDT (BEP20) `0xa994fc48Df0D519083cb4aaCD3aF440571B5658b`.
+
+**Лицензия:** GPL-3.0-or-later ([LICENSE](LICENSE)). В [NOTICE](NOTICE) - на чём построен
+проект и дополнительные условия по §7 GPLv3: изменённые версии должны быть помечены как
+изменённые и не могут распространяться под именами «ReTwitch» и «ReYohoho».
