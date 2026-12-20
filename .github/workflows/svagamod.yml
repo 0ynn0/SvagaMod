@@ -1,0 +1,148 @@
+name: SvagaMod
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Проверить сборку и подпись без публикации'
+        type: boolean
+        default: true
+
+concurrency:
+  group: svagamod-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    if: github.repository == '0ynn0/SvagaMod' && github.ref == 'refs/heads/svagamod'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.latest.outputs.version }}
+      digest: ${{ steps.latest.outputs.digest }}
+      minimum: ${{ steps.latest.outputs.minimum }}
+      newer: ${{ steps.latest.outputs.newer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s ci -p 'test_*.py'
+      - id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/releases.py check
+
+  build:
+    needs: discover
+    if: needs.discover.outputs.newer == 'true' || inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      VERSION: ${{ needs.discover.outputs.version }}
+      DIGEST: ${{ needs.discover.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          echo "RETWITCH_ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+          echo "RETWITCH_D8=$ANDROID_HOME/build-tools/35.0.0/d8" >> "$GITHUB_ENV"
+      - name: Merge Svaga+ with the release tag
+        run: python3 ci/overlay.py "$RUNNER_TEMP/mod/src"
+      - name: Compile the extension
+        run: python3 -I ci/compile.py "$RUNNER_TEMP/mod/src"
+      - name: JVM and Android integration tests
+        run: bash ci/test.sh "$RUNNER_TEMP/mod/src"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: module
+          path: |
+            ${{ runner.temp }}/mod/classes.dex
+            ${{ runner.temp }}/mod/SvagaMod-source.zip
+          retention-days: 2
+          if-no-files-found: error
+          overwrite: true
+
+  sign:
+    needs: [discover, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.discover.outputs.version }}
+      DIGEST: ${{ needs.discover.outputs.digest }}
+      MINIMUM: ${{ needs.discover.outputs.minimum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          sdkmanager 'build-tools;35.0.0'
+          echo "RETWITCH_D8=$ANDROID_HOME/build-tools/35.0.0/d8" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: module
+          path: dist
+      - name: Verify ReTwitch and prepare APK
+        working-directory: dist
+        run: python3 ../ci/package.py prepare
+      - name: Sign on the isolated runner
+        working-directory: dist
+        env:
+          SVAGA_KEYSTORE_B64: ${{ secrets.SVAGA_KEYSTORE_B64 }}
+          SVAGA_PASSWORD: ${{ secrets.SVAGA_PASSWORD }}
+        run: python3 ../ci/package.py sign
+      - name: Verify package, certificate, version and DEX
+        working-directory: dist
+        run: python3 ../ci/package.py check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.discover.outputs.newer == 'true' && !inputs.dry_run
+        with:
+          name: release
+          path: |
+            dist/SvagaMod.apk
+            dist/SvagaMod-source.zip
+            dist/SHA256SUMS.txt
+            dist/versionCode.txt
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [discover, sign]
+    if: needs.discover.outputs.newer == 'true' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Publish only after verifying all uploaded assets
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.discover.outputs.version }}
+          DIGEST: ${{ needs.discover.outputs.digest }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          python3 ../ci/releases.py publish
