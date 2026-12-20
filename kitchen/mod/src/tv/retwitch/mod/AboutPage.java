@@ -98,7 +98,7 @@ final class AboutPage {
                         + "the terms of the GNU GPL version 3 or (at your option) any later version. It comes with no warranty of any kind.\n\n"
                         + "An unofficial modification, not affiliated with or endorsed by Twitch. Built with Morphe; "
                         + "the Morphe project has nothing to do with ReTwitch."));
-        s.external(t("Исходный код", "Source code"), "github.com/reyohoho/ReTwitch-src",
+        s.external(t("Исходный код", "Source code"), "github.com/0ynn0/SvagaMod",
                 () -> SettingsHook.openLink(c, SettingsHook.LINK_GITHUB));
         s.nav("GNU GPL 3.0", t("Лицензия мода и Morphe", "The mod's and Morphe's license"), screen -> screen.document(LicenseTexts.GPL_3));
         s.nav("Apache 2.0", "PurpleTV, ReVive, TwitchNoSub, OkHttp, Okio, Kotlin, Material Color Utilities", screen -> screen.document(

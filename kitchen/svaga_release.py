@@ -90,7 +90,7 @@ def check(host, extension):
     print(f"Verified {len(refs)} host references, {len(classes)} extension classes")
 
 
-def assemble(apk, dex, tools, output):
+def align(apk, dex, tools):
     if hashlib.sha256(apk.read_bytes()).hexdigest() != RELEASE_SHA:
         raise ValueError("Expected ReTwitch_0.5.66-beta.apk from reyohoho/ReTwitch-src")
     unsigned = WORK_DIR / "svaga-unsigned.apk"
@@ -115,6 +115,10 @@ def assemble(apk, dex, tools, output):
             info.extra = b""
             dst.writestr(info, data)
     subprocess.run([tools / "zipalign", "-P", "16", "-f", "4", unsigned, aligned], check=True)
+    return aligned
+
+
+def sign(apk, aligned, tools, output):
     subprocess.run([tools / "apksigner", "sign", "--ks", os.environ["SVAGA_KEYSTORE"],
                     "--ks-pass", "env:SVAGA_PASSWORD", "--out", output, aligned], check=True)
     subprocess.run([tools / "apksigner", "verify", "--verbose", output], check=True)
@@ -125,6 +129,10 @@ def assemble(apk, dex, tools, output):
             if src.read(name) != dst.read(name):
                 raise ValueError(f"Host changed: {name}")
     print(output)
+
+
+def assemble(apk, dex, tools, output):
+    sign(apk, align(apk, dex, tools), tools, output)
 
 
 if __name__ == "__main__":

@@ -10,12 +10,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Both release mirrors serve the APK identified by the size and SHA-256 from latest.json. */
+/** Resume partial GitHub downloads and verify the full APK before installation. */
 final class UpdateApk {
-    enum Source {
-        YANDEX, GITHUB;
-        Source other() { return this == YANDEX ? GITHUB : YANDEX; }
-    }
+    enum Source { GITHUB }
     interface Mirror { HttpURLConnection open(Source source, long offset) throws IOException; }
     interface Progress { void at(Source source, long bytes); }
 
@@ -46,7 +43,6 @@ final class UpdateApk {
                 total = 0;
             }
             for (int attempt = 0; attempt < CONNECTIONS && !cancelled.get(); attempt++) {
-                long from = total;
                 int shown = -1;
                 long lastShown = 0;
                 progress.at(source, total);
@@ -59,7 +55,7 @@ final class UpdateApk {
                             String range = connection.getHeaderField("Content-Range");
                             if (range == null || !range.startsWith("bytes " + total + "-")) throw new IOException("Wrong APK range");
                         } else if (code == HttpURLConnection.HTTP_OK) {
-                            // Some S3 proxies send the entire file even when Range is set.
+                            // Some servers send the entire file even when Range is set.
                             for (long left = total; left > 0; ) {
                                 if (cancelled.get()) return false;
                                 int n = in.read(buffer, 0, (int) Math.min(left, buffer.length));
@@ -88,16 +84,13 @@ final class UpdateApk {
                 } catch (IOException e) {
                     failure = e;
                     if (total == size) {
-                        // If the whole bad file came from one mirror, switch. If it was resumed,
-                        // give the last mirror a chance to supply a clean copy from the start.
-                        if (from == 0) source = source.other();
+                        // A bad checksum requires a clean download.
                         out.getChannel().truncate(0);
                         digest.reset();
                         total = 0;
                     } else {
                         // A failed file write can leave a partial buffer on disk.
                         out.getChannel().truncate(total);
-                        source = source.other();
                     }
                 } finally {
                     if (connection != null) connection.disconnect();
@@ -105,7 +98,7 @@ final class UpdateApk {
             }
         }
         if (cancelled.get()) return false;
-        throw new IOException("APK mirrors failed", failure);
+        throw new IOException("GitHub APK download failed", failure);
     }
 
     private static boolean matches(byte[] bytes, String expected) {

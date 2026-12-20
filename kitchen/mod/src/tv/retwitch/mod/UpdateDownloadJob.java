@@ -83,12 +83,12 @@ public final class UpdateDownloadJob extends JobService {
                 File dir = part.getParentFile();
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create update directory");
                 long start = SystemClock.elapsedRealtime(), offset = part.length();
-                verified = UpdateApk.fetch(part, r.size, r.sha256, ModUpdate.preferred(this), stopped,
+                verified = UpdateApk.fetch(part, r.size, r.sha256, UpdateApk.Source.GITHUB, stopped,
                         (source, from) -> ModUpdate.mirror(r, source, from), (source, bytes) -> {
                             if (stopped.get()) return;
                             long elapsed = SystemClock.elapsedRealtime() - start;
                             long left = elapsed > 2000 && bytes > offset ? (r.size - bytes) * elapsed / (bytes - offset) / 1000 : -1;
-                            progress = ModUpdate.sourceLabel(source) + " · " + Strings.updateProgress(bytes, r.size, left);
+                            progress = "GitHub" + " · " + Strings.updateProgress(bytes, r.size, left);
                         });
             } catch (Throwable e) {
                 if (!stopped.get()) {

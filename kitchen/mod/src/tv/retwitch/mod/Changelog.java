@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga4",
+                    "Проверка и загрузка обновлений SvagaMod теперь идут только через GitHub 0ynn0/SvagaMod.",
+                    "SvagaMod checks and downloads updates exclusively from 0ynn0/SvagaMod on GitHub."},
             {"0.5.66-beta-svaga3",
                     "Свага+ · Обновлена обработка ответа после входа через Twitch. При сбое видны этап входа и кнопка открытия сайта.",
                     "Svaga+ · Updated Twitch sign-in response handling. Sign-in errors show the failed step and a link to the site."},

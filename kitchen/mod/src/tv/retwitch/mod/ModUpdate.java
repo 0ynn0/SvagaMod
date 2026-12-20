@@ -22,9 +22,7 @@ import android.text.Html;
 import android.util.Log;
 import android.widget.Toast;
 
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -35,15 +33,13 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Mod updates from the public {@code latest.json} published next to the APK.
- * The file's SHA-256 comes from that JSON, and Android itself refuses an APK signed by another key.
+ * GitHub Releases provides the fork APK size and SHA-256. Android verifies the signing key.
  * The system installer always asks: an app can't update itself silently.
  */
 final class ModUpdate {
 
     private static final String TAG = "RTUpdate";
-    private static final String BASE_URL = "https://storage.yandexcloud.net/rte/ReTwitch/";
-    private static final String PREFS = "retwitch_update";
+    private static final String PREFS = "svagamod_github_update";
     private static final String KEY_LATER = "later_until";
     private static final String KEY_NOTIFIED = "notified_version";
     /** The background check's interval (issue #22): a setting, so outside the backup-excluded state file above. */
@@ -61,13 +57,6 @@ final class ModUpdate {
     private static final int NOTIFICATION_ID = 0x7e7001;
     private static final String APK_MIME = "application/vnd.android.package-archive";
     private static final int TIMEOUT_MS = 15000;
-    private static final String KEY_GITHUB_FIRST = "github_first";
-    /**
-     * Yandex's S3 doesn't answer for some users: once a direct connection fails, the rest of the session goes through
-     * the RTE emote proxy ({@link tv.retwitch.mod.emotes.EmoteProxy#proxied}, direct when that proxy is off).
-     */
-    private static volatile boolean viaProxy;
-    private static final String GITHUB_RELEASES = "https://github.com/reyohoho/ReTwitch-src/releases/download/v";
     private static final String TRANSFER = "download_request";
     private static final String FAILED = "download_failed";
     private static final String SKIPPED = "download_skipped";
@@ -118,7 +107,7 @@ final class ModUpdate {
                 checked = true;
                 SharedPreferences state = prefs(activity);
                 String version = state.getString("version", "");
-                if (!version.isEmpty() && !BuildInfo.isNewer(version, BuildInfo.VERSION_NAME)) {
+                if (!version.isEmpty() && !SvagaReleases.newer(version, BuildInfo.VERSION_NAME)) {
                     discard(activity);
                     state.edit().clear().apply();
                 } else if (pending(activity) && !UpdateDownloadJob.scheduled(activity)) {
@@ -239,7 +228,7 @@ final class ModUpdate {
                 MAIN.post(() -> {
                     checking = false;
                     if (check == UpdateCheckSource.MANUAL) Toast.makeText(app, Strings.updateCheckFailed(), Toast.LENGTH_SHORT).show();
-                    // A release already listed in Settings can still be offered when both mirrors are unreachable.
+                    // A release already listed in Settings can still be offered when GitHub is unreachable.
                     if (check.offersDialog(Toggles.on(Toggles.UPDATE_CHECK), Toggles.on(Toggles.UPDATE_AUTO_DOWNLOAD))) {
                         Release cached = stored(app);
                         if (cached != null) {
@@ -254,12 +243,7 @@ final class ModUpdate {
     }
 
     private static Release readRelease() throws IOException, JSONException {
-        try {
-            return parse(read(open(BASE_URL + "latest.json", 0)));
-        } catch (IOException | JSONException e) {
-            Log.w(TAG, "Update manifest unavailable, checking the GitHub release", e);
-            return parseGithub(read(connect("https://api.github.com/repos/reyohoho/ReTwitch-src/releases/latest", 0)));
-        }
+        return SvagaReleases.parse(read(connect(SvagaReleases.LATEST, 0)));
     }
 
     private static String read(HttpURLConnection connection) throws IOException {
@@ -275,117 +259,46 @@ final class ModUpdate {
         }
     }
 
-    /** {@code url} directly or, after a direct failure, through the proxy ({@link #viaProxy}). */
-    private static HttpURLConnection open(String url, long from) throws IOException {
-        if (!viaProxy) {
+    private static HttpURLConnection connect(String address, long from) throws IOException {
+        URL url = new URL(address);
+        boolean api = address.equals(SvagaReleases.LATEST);
+        for (int hop = 0; hop <= 3; hop++) {
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("User-Agent", "SvagaMod/" + BuildInfo.VERSION_NAME);
+            if (api) connection.setRequestProperty("Accept", "application/vnd.github+json");
+            if (from > 0) connection.setRequestProperty("Range", "bytes=" + from + "-");
             try {
-                return connect(url, from);
+                int code = connection.getResponseCode();
+                if (code == HttpURLConnection.HTTP_OK || from > 0 && code == HttpURLConnection.HTTP_PARTIAL)
+                    return connection;
+                String location = connection.getHeaderField("Location");
+                if (api || location == null || !(code == 301 || code == 302 || code == 303 || code == 307 || code == 308))
+                    throw new IOException("GitHub HTTP " + code);
+                url = new URL(url, location);
+                if (!SvagaReleases.assetRedirect(url)) throw new IOException("Unexpected GitHub asset redirect");
             } catch (IOException e) {
-                Log.w(TAG, "direct failed, going through the proxy", e);
-                viaProxy = true;
+                connection.disconnect();
+                throw e;
             }
-        }
-        String proxied = tv.retwitch.mod.emotes.EmoteProxy.proxied(url);
-        try {
-            return connect(proxied, from);
-        } catch (IOException e) {
-            tv.retwitch.mod.emotes.EmoteProxy.failed(proxied);
-            throw e;
-        }
-    }
-
-    private static HttpURLConnection connect(String url, long from) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-        connection.setUseCaches(false);
-        if (from > 0) {
-            connection.setRequestProperty("Range", "bytes=" + from + "-");
-        }
-        try {
-            int code = connection.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK && (from == 0 || code != HttpURLConnection.HTTP_PARTIAL)) {
-                throw new IOException("HTTP " + code);
-            }
-            return connection;
-        } catch (IOException e) {
             connection.disconnect();
-            throw e;
         }
-    }
-
-    /** The JSON comes from the network: only a plain file name, and no update without a hash. */
-    private static Release parse(String body) throws JSONException, IOException {
-        JSONObject json = new JSONObject(body);
-        Release release = new Release();
-        release.version = json.getString("version");
-        release.apk = json.getString("apk");
-        release.sha256 = json.getString("sha256");
-        release.size = json.getLong("size");
-        if (!release.version.matches("[0-9]+(?:\\.[0-9]+){2}(?:-[a-zA-Z0-9.-]+)?") || !release.apk.matches("[A-Za-z0-9._-]+\\.apk") || !release.sha256.matches("[0-9a-f]{64}") || release.size <= 0) {
-            throw new IOException("malformed latest.json");
-        }
-        StringBuilder notes = new StringBuilder();
-        JSONArray history = json.optJSONArray("history");
-        for (int i = 0; history != null && i < history.length(); i++) {
-            JSONObject entry = history.getJSONObject(i);
-            String version = entry.getString("version");
-            if (BuildInfo.isNewer(version, BuildInfo.VERSION_NAME)) {
-                notes.append(notes.length() == 0 ? "" : "<br><br>");
-                Changelog.entry(notes, version, Strings.pick(entry.optString("ru"), entry.optString("en")), false);
-            }
-        }
-        release.notes = notes.toString();
-        return release;
-    }
-
-    /** Older releases have no latest.json asset on GitHub. Use the published APK asset's digest and size. */
-    private static Release parseGithub(String body) throws JSONException, IOException {
-        JSONObject json = new JSONObject(body);
-        String tag = json.getString("tag_name");
-        if (!tag.matches("v[0-9]+(?:\\.[0-9]+){2}(?:-[a-zA-Z0-9.-]+)?") || json.getBoolean("draft")
-                || json.getBoolean("prerelease")) throw new IOException("Invalid GitHub release");
-        String version = tag.substring(1);
-        String name = "ReTwitch_" + version + ".apk";
-        JSONArray assets = json.getJSONArray("assets");
-        for (int i = 0; i < assets.length(); i++) {
-            JSONObject asset = assets.getJSONObject(i);
-            if (!name.equals(asset.optString("name")) || !"uploaded".equals(asset.optString("state"))) continue;
-            String digest = asset.optString("digest");
-            if (!digest.matches("sha256:[0-9a-f]{64}")) throw new IOException("Missing GitHub APK checksum");
-            String notes = json.optString("body");
-            String en = githubNotes(notes, "English"), ru = githubNotes(notes, "Русский");
-            JSONObject entry = new JSONObject().put("version", version).put("en", en).put("ru", ru.isEmpty() ? en : ru);
-            return parse(new JSONObject().put("version", version).put("apk", name).put("sha256", digest.substring(7))
-                    .put("size", asset.getLong("size")).put("history", new JSONArray().put(entry)).toString());
-        }
-        throw new IOException("GitHub release has no matching APK");
-    }
-
-    private static String githubNotes(String notes, String language) {
-        StringBuilder bullets = new StringBuilder();
-        boolean inSection = false;
-        for (String line : notes.split("\n")) {
-            line = line.trim();
-            if (line.startsWith("## ") || "EN:".equals(line) || "RU:".equals(line)) {
-                inSection = line.equals("## " + language) || line.equals(language.equals("English") ? "EN:" : "RU:");
-            } else if (inSection && line.startsWith("- ")) {
-                if (bullets.length() > 0) bullets.append('\n');
-                bullets.append(line.substring(2));
-            }
-        }
-        return bullets.toString();
+        throw new IOException("Too many redirects");
     }
 
     private static Release stored(Context c) {
         SharedPreferences p = prefs(c);
         String version = p.getString("version", "");
-        if (!BuildInfo.isNewer(version, BuildInfo.VERSION_NAME)) return null;
+        if (!SvagaReleases.newer(version, BuildInfo.VERSION_NAME)) return null;
         Release r = new Release();
         r.version = version;
         r.sha256 = p.getString("hash", "");
         r.size = p.getLong("size", 0);
         r.apk = p.getString("apk", "");
+        if (!SvagaReleases.APK.equals(r.apk) || !r.sha256.matches("[0-9a-f]{64}") || r.size <= 0) return null;
         r.notes = p.getString("notes", "");
         return r;
     }
@@ -432,13 +345,13 @@ final class ModUpdate {
     }
 
     private static void acceptRelease(Context c, Release r, UpdateCheckSource check) {
-        if (!BuildInfo.isNewer(r.version, BuildInfo.VERSION_NAME)) {
+        if (!SvagaReleases.newer(r.version, BuildInfo.VERSION_NAME)) {
             if (check == UpdateCheckSource.MANUAL) Toast.makeText(c, Strings.updateLatest(), Toast.LENGTH_SHORT).show();
             return;
         }
         SharedPreferences p = prefs(c);
         Release old = stored(c);
-        if (old != null && BuildInfo.isNewer(old.version, r.version)) return;
+        if (old != null && SvagaReleases.newer(old.version, r.version)) return;
         if (old == null || !r.sha256.equals(old.sha256)) {
             discard(c);
             p.edit().remove(TRANSFER).remove(FAILED).remove(SKIPPED).remove(KEY_NOTIFIED)
@@ -552,17 +465,7 @@ final class ModUpdate {
     }
 
     static HttpURLConnection mirror(Release r, UpdateApk.Source source, long offset) throws IOException {
-        return source == UpdateApk.Source.GITHUB ? connect(GITHUB_RELEASES + r.version + "/" + r.apk, offset)
-                : open(BASE_URL + r.apk, offset);
-    }
-
-    static UpdateApk.Source preferred(Context c) {
-        return c.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(KEY_GITHUB_FIRST, false)
-                ? UpdateApk.Source.GITHUB : UpdateApk.Source.YANDEX;
-    }
-
-    static String sourceLabel(UpdateApk.Source source) {
-        return source == UpdateApk.Source.GITHUB ? "GitHub" : Strings.pick("Яндекс", "Yandex");
+        return connect(SvagaReleases.download(r.version), offset);
     }
 
     static String title() { return Strings.pick("Обновления мода", "Mod updates"); }
@@ -634,9 +537,8 @@ final class ModUpdate {
                             Strings.pick("Дважды в день", "Twice a day"), Strings.pick("Раз в день", "Once a day")},
                     intervalIndex(c), false, i -> setIntervalIndex(c, i));
         }
-        s.choice(Strings.pick("Сначала скачивать с", "Download first from"),
-                new String[]{sourceLabel(UpdateApk.Source.YANDEX), "GitHub"}, preferred(c) == UpdateApk.Source.GITHUB ? 1 : 0, false,
-                i -> c.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(KEY_GITHUB_FIRST, i == 1).apply());
+        s.external(Strings.pick("Релизы на GitHub", "GitHub releases"), SvagaReleases.REPO,
+                () -> SettingsHook.openLink(c, SvagaReleases.HOME + "/releases"));
     }
 
     static void installFromNotification(Activity activity, String expectedHash) {

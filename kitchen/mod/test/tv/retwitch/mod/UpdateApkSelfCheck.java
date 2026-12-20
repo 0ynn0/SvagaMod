@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static tv.retwitch.mod.UpdateApk.Source.GITHUB;
-import static tv.retwitch.mod.UpdateApk.Source.YANDEX;
 
 /** javac -d /tmp/rt-tests kitchen/mod/{src/tv/retwitch/mod/{UpdateApk,UpdateCheckSource},test/tv/retwitch/mod/UpdateApkSelfCheck}.java
  *  java -ea -cp /tmp/rt-tests tv.retwitch.mod.UpdateApkSelfCheck */
@@ -63,7 +62,7 @@ public final class UpdateApkSelfCheck {
         File f = File.createTempFile("retwitch-update-", ".apk");
         try {
             for (UpdateApk.Source first : UpdateApk.Source.values()) {
-                String a = first.name(), b = first.other().name();
+                String a = first.name(), b = first.name();
                 verify(f, first, a+"@0", response(200, null, APK));
                 verify(f, first, a+"@0,"+b+"@0", response(404, null, new byte[0]), response(200, null, APK));
                 verify(f, first, a+"@0,"+b+"@3", response(200, null, CUT), response(206, "bytes 3-5/6", TAIL));
@@ -91,13 +90,13 @@ public final class UpdateApkSelfCheck {
                 cancel.set(true); return response(200, null, APK);
             }, (mirror, bytes) -> {});
             try {
-                UpdateApk.fetch(f, APK.length, sha(), YANDEX, new AtomicBoolean(),
+                UpdateApk.fetch(f, APK.length, sha(), GITHUB, new AtomicBoolean(),
                         (mirror, offset) -> response(200, null, WRONG), (mirror, bytes) -> {});
                 throw new AssertionError("Corrupt APK accepted");
             } catch (IOException expected) {
                 assert expected.getCause().getMessage().contains("checksum");
             }
-            System.out.println("APK mirrors: both preferences, fallback, byte ranges, checksum and cancellation OK");
+            System.out.println("GitHub APK: retry, byte ranges, checksum and cancellation OK");
         } finally {
             Files.deleteIfExists(f.toPath());
         }

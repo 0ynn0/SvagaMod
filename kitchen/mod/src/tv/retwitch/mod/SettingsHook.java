@@ -50,7 +50,7 @@ public final class SettingsHook {
     static final String LINK_SITE = "https://ext.rte.net.ru/";
     private static final String LINK_TELEGRAM = "https://t.me/reyohoho_twitch_ext";
     private static final String LINK_BOOSTY = "https://boosty.to/sentryward";
-    static final String LINK_GITHUB = "https://github.com/reyohoho/ReTwitch-src";
+    static final String LINK_GITHUB = SvagaReleases.HOME;
     /** New issue: GitHub offers the bug and idea templates first. */
     private static final String LINK_ISSUES = LINK_GITHUB + "/issues/new/choose";
 
