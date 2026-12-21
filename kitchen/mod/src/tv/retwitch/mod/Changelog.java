@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga5",
+                    "Свага+ · Центр зрителя в стиле настроек ReTwitch. В редакторе ника появился предпросмотр сообщения и конструктор градиентов с подвижными точками, углом и прозрачностью.",
+                    "Svaga+ · Viewer center now matches ReTwitch settings. Preview your nickname in chat and customize gradient stops, angle and opacity."},
             {"0.5.66-beta-svaga4",
                     "Проверка и загрузка обновлений SvagaMod теперь идут только через GitHub 0ynn0/SvagaMod.",
                     "SvagaMod checks and downloads updates exclusively from 0ynn0/SvagaMod on GitHub."},

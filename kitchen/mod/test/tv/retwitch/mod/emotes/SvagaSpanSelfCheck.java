@@ -22,6 +22,15 @@ public final class SvagaSpanSelfCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        for (String kind : new String[]{"linear", "radial", "conic"}) {
+            JSONObject style = new JSONObject().put("name_gradient", kind+"-gradient(#ff000080 0%, #00ff00 63%, #0000ff 100%)");
+            NickPaint paint = SvagaStyle.parse(style);
+            assert paint.colors[0] == 0x80ff0000 && paint.positions[1] == .63f;
+            android.graphics.Shader shader = paint.shader(0,0,180,25);
+            if ("linear".equals(kind)) assert shader instanceof android.graphics.LinearGradient;
+            if ("radial".equals(kind)) assert shader instanceof android.graphics.RadialGradient;
+            if ("conic".equals(kind)) assert shader instanceof android.graphics.SweepGradient;
+        }
         Field room = field(ChannelTracker.class, "currentChannelId");
         Field users = field(SvagaChat.class, "viewers");
         Field next = field(SvagaChat.class, "next");

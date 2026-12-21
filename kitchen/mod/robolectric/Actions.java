@@ -52,6 +52,7 @@ public class Actions {
     if(!"fake".equals(token))throw new AssertionError("Wrong credentials");
     if(p.contains("channels")&&p.endsWith("/rating"))return new JSONObject("{swag_score:9,social_score:1,viewer:{twitch_id:'12'}}");
     if(p.endsWith("/channels"))return new JSONObject("{channels:[{channel_name:'olesha',current_color:{name_color:'#123456'}}]}");
+    if(p.endsWith("/subscriptions"))return new JSONObject("{subscriptions:[]}");
     if(p.endsWith("/collectible-badges"))return new JSONObject("{badges:[{id:'one',name:'First'}]}");
     verb=v;path=p;body=data;
     return new JSONObject("{swag_score:10,social_score:2,next_vote_at:2000000000}");
@@ -86,7 +87,9 @@ public class Actions {
  }
  static void tap(View root,String text)throws Exception{
   waitFor(()->find(root,text)!=null);
-  assertTrue(find(root,text).performClick());
+  View v = find(root,text);
+  while (!v.isClickable() && v.getParent() instanceof View) v = (View) v.getParent();
+  assertTrue(v.performClick());
  }
  static WebView web(View v) {
    if(v instanceof WebView)return (WebView)v;
@@ -112,7 +115,7 @@ public class Actions {
  @Test public void signInFromViewerCenter()throws Exception{
    SvagaSession.read().signOut();
    SvagaHub.open(a);
-   View hub=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   View hub=org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
    tap(hub,"Войти через Twitch");
    WebView view=browser();
    String state=Uri.parse(view.getUrl()).getQueryParameter("state");
@@ -122,7 +125,7 @@ public class Actions {
    String redirect="https://svagaplus.com/viewer-connect?state="+state+"&code=test";
    view.getWebViewClient().onPageStarted(view,redirect,null);
    view.getWebViewClient().onPageFinished(view,redirect);
-   waitFor(()->find(hub,"myname  ·  Olesha")!=null);
+   waitFor(()->find(hub,"myname")!=null);
    assertEquals(1,MockApi.exchanges);
    assertEquals("myname",SvagaSession.read().login);
  }
@@ -231,7 +234,7 @@ public class Actions {
  }
  @Test public void style()throws Exception{
    SvagaHub.open(a);
-   View root=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   View root=org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
    tap(root,"Оформление ника");
    tap(root,"Сохранить на канале Olesha");
    waitFor(()->MockApi.body!=null);
@@ -241,12 +244,70 @@ public class Actions {
  }
  @Test public void badge() throws Exception{
    SvagaHub.open(a);
-   View root=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+   View root=org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
    tap(root,"Коллекционные значки");
    tap(root,"First");
    waitFor(()->MockApi.body!=null);
    assertEquals("PUT",MockApi.verb);
    assertEquals("/api/viewer/collectible-badge-selection",MockApi.path);
    assertEquals("one",MockApi.body.getString("badge_id"));
+ }
+ @Test public void gradientDraft() throws Exception {
+   SvagaHub.open(a);
+   Dialog screen=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   View root=screen.getWindow().getDecorView();
+   tap(root,"Оформление ника");
+   tap(root,"Цвет или пресет");
+   AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+   ListView list=dialog.getListView();
+   assertEquals("Градиент",list.getItemAtPosition(2));
+   list.performItemClick(null,2,2);
+   tap(root,"Настроить градиент");
+   Dialog picker=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   assertNotSame(screen,picker);
+   View page=picker.getWindow().getDecorView();
+   tap(page,"+");
+   tap(page,"Цвет точки");
+   AlertDialog color=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+   ((EditText)find(color.getWindow().getDecorView(),"#4887ff")).setText("#ffbb00");
+   color.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   waitFor(()->find(page,"#ffbb00")!=null);
+   tap(page,"Позиция");
+   AlertDialog position=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+   ((EditText)find(position.getWindow().getDecorView(),"50")).setText("63");
+   position.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   waitFor(()->find(page,"63%")!=null);
+   tap(page,"Угол");
+   AlertDialog exact=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+   ((EditText)find(exact.getWindow().getDecorView(),"90")).setText("137");
+   exact.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   waitFor(()->find(page,"137°")!=null);
+   tap(page,"Радиальный");
+   assertNull(find(page,"Угол"));
+   assertNotNull(find(page,"Точка 2 из 3"));
+   tap(page,"Линейный");
+   assertNotNull(find(page,"137°"));
+   tap(page,"Радиальный");
+   tap(page,"Применить градиент");
+   assertNull(MockApi.body);
+   tap(root,"Сохранить на канале Olesha");
+   waitFor(()->MockApi.body!=null);
+   assertEquals("radial-gradient(circle, #9146ff 0%, #ffbb00 63%, #00c8ff 100%)",MockApi.body.getString("name_gradient"));
+   assertFalse(MockApi.body.has("name_color"));
+ }
+ @Test public void profileNavigation() throws Exception {
+   SvagaHub.open(a);
+   Dialog screen=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   View root=screen.getWindow().getDecorView();
+   waitFor(()->find(root,"Соцрейтинг")!=null);
+   boolean initial=ChatSettings.svagaNames();
+   tap(root,"Стили ников");
+   assertEquals(!initial,ChatSettings.svagaNames());
+   tap(root,"Подписки");
+   waitFor(()->find(root,"Пока нет подписок")!=null);
+   screen.onBackPressed();
+   tap(root,"Стили ников");
+   assertEquals(initial,ChatSettings.svagaNames());
+   assertTrue(screen.isShowing());
  }
 }

@@ -176,7 +176,7 @@ public final class SettingsHook {
         final Context c = s.context;
         s.hero("SvagaMod", ModUpdate.homeSubtitle(c, BuildInfo.VERSION_NAME + " · " + t("о моде и что нового", "about and what's new")), AboutPage::build);
         RecordSettings.cards(s);
-        s.action("Свага+ · Olesha", t("Центр зрителя", "Viewer center"), () -> SvagaHub.open(c));
+        s.tile("ic_sub_star", 0xFF9147FF).action("Свага+", t("Центр зрителя", "Viewer center"), () -> SvagaHub.open(c));
         s.markNew("0.5.22-beta").tile("ic_lightning_bolt", 0xFF9147FF).action(t("Быстрая настройка", "Quick setup"),
                 t("Выбрать, что скрыть и какие функции включить", "Choose what to hide and which features to enable"), () -> QuickSetup.show(c));
         s.links(t("Новости / поддержать разработку", "News / support the development"), new SettingsScreen.Link[]{

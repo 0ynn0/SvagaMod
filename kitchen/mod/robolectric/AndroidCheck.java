@@ -22,6 +22,6 @@ public class AndroidCheck {
  @Test public void hub() throws Exception {
   android.app.Activity a=Robolectric.buildActivity(android.app.Activity.class).setup().get();
   SvagaHub.open(a);
-  Assert.assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing());
+  Assert.assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
  }
 }

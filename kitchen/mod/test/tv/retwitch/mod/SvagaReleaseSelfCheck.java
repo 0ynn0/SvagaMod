@@ -18,6 +18,7 @@ public final class SvagaReleaseSelfCheck {
     public static void main(String[] args) throws Exception {
         assert SvagaReleases.LATEST.equals("https://api.github.com/repos/0ynn0/SvagaMod/releases/latest");
         String v = "0.5.66-beta-svaga4";
+        assert SvagaReleases.newer("0.5.66-beta-svaga5", v);
         assert SvagaReleases.newer(v, "0.5.66-beta-svaga3");
         assert !SvagaReleases.newer("0.5.66-beta-svaga", v);
         assert !SvagaReleases.newer(v, v);

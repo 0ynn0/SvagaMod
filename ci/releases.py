@@ -12,7 +12,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 4
+REVISION = 5
 SUFFIX = f"-svaga{REVISION}"
 
 
@@ -64,7 +64,7 @@ def previous(releases):
         number = int(match[2] or 3)
         if (version(name), number) > (version(latest), revision):
             latest, revision = name, number
-        found = re.search(r"^Android versionCode: ([0-9]+)$", release.get("body") or "", re.M)
+        found = re.search(r"^Android versionCode: ([0-9]+)\r?$", release.get("body") or "", re.M)
         if found:
             code = max(code, int(found[1]))
     return latest, revision, code
@@ -102,7 +102,13 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n"
+    changes = ""
+    if name + SUFFIX == "0.5.66-beta-svaga5":
+        changes = ("- Полноэкранный Центр зрителя в стиле ReTwitch с рейтингом, значками и подписками.\n"
+                   "- Предпросмотр сообщения при настройке ника, шрифта, свечения и обводки.\n"
+                   "- Линейные, радиальные и конические градиенты. От 2 до 12 точек, выбор цвета, "
+                   "прозрачности и позиции, разворот и выравнивание. Сохранены пресеты и ввод CSS.\n\n")
+    notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n{changes}"
              f"На базе ReTwitch {name}. Обновления SvagaMod загружаются только из 0ynn0/SvagaMod на GitHub. "
              "Для установки скачайте SvagaMod.apk. Исходники именно этой сборки находятся в SvagaMod-source.zip.\n\n"
              f"Android versionCode: {code}\n\nSHA-256 APK — `{sha(assets[0])}`")

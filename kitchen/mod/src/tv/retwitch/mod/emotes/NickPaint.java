@@ -28,6 +28,7 @@ import org.json.JSONObject;
 final class NickPaint {
 
     final boolean radial;
+    boolean conic;
     final boolean repeat;
     final float angle;
     /** ARGB; 0 = none. */
@@ -117,6 +118,14 @@ final class NickPaint {
     }
 
     Shader shader(float left, float top, float w, float h) {
+        if (conic) {
+            float cx = left + w / 2, cy = top + h / 2;
+            Shader sweep = new android.graphics.SweepGradient(cx, cy, colors, positions);
+            android.graphics.Matrix rotation = new android.graphics.Matrix();
+            rotation.setRotate(angle - 90, cx, cy);
+            sweep.setLocalMatrix(rotation);
+            return sweep;
+        }
         float[] pos = positions;
         Shader.TileMode mode = Shader.TileMode.CLAMP;
         float from = 0;

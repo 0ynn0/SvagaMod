@@ -115,8 +115,11 @@ final class SvagaStyle {
             prev = i;
         }
         Matcher angle = ANGLE.matcher(s);
-        float degrees = angle.find() ? Float.parseFloat(angle.group(1)) % 360 : 180;
-        return new NickPaint("radial".equalsIgnoreCase(kind), repeat, degrees, base, argb, pos);
+        boolean cone = "conic".equalsIgnoreCase(kind);
+        float degrees = angle.find() ? Float.parseFloat(angle.group(1)) % 360 : cone ? 0 : 180;
+        NickPaint paint = new NickPaint("radial".equalsIgnoreCase(kind), repeat, degrees, base, argb, pos);
+        paint.conic = cone;
+        return paint;
     }
 
     private static void shadows(NickPaint p, String css, JSONObject effects) {

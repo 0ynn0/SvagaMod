@@ -2,21 +2,22 @@ package tv.retwitch.mod;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
@@ -24,32 +25,21 @@ import tv.retwitch.mod.emotes.SvagaChat;
 
 import static tv.retwitch.mod.SvagaApi.*;
 
-final class SvagaHub {
-    final Context c;
-    final LinearLayout list;
-    final AlertDialog dialog;
-    private SvagaSession session;
-    private boolean subpage;
+final class SvagaHub extends SvagaUi {
+    private final SvagaSession session;
+    private SvagaEditor editor;
 
-    static void open(Context c) { new SvagaHub(c).home(); }
-
-    private SvagaHub(Context context) {
-        c = context;
-        ScrollView scroll = new ScrollView(c);
-        list = new LinearLayout(c);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(18), dp(10), dp(18), dp(8));
-        scroll.addView(list);
-        dialog = new AlertDialog.Builder(c).setTitle("Свага+ · Центр зрителя")
-                .setView(scroll).setNegativeButton("Закрыть", null).show();
-        dialog.setOnKeyListener((d, key, e) -> {
-            if (key != android.view.KeyEvent.KEYCODE_BACK || !subpage) return false;
-            if (e.getAction() == android.view.KeyEvent.ACTION_UP) home();
-            return true;
-        });
+    static void open(Context c) {
+        SettingsScreen.show(c, "Свага+ · Центр зрителя", screen -> {
+            SvagaHub page = new SvagaHub(screen, null);
+            page.fetch(SvagaSession::read, account -> new SvagaHub(screen, account).home());
+        }, false, null);
     }
 
-    int dp(int px) { return Math.round(px * c.getResources().getDisplayMetrics().density); }
+    private SvagaHub(SettingsScreen screen, SvagaSession account) {
+        super(screen);
+        session = account;
+    }
 
     static <T> void task(View owner, Callable<T> work, Consumer<T> success, Consumer<Exception> fail) {
         Handler main = new Handler(Looper.getMainLooper());
@@ -68,122 +58,166 @@ final class SvagaHub {
         Toast.makeText(c, text, Toast.LENGTH_LONG).show();
     }
 
-    TextView label(String name) {
-        TextView text = new TextView(c);
-        text.setText(name);
-        text.setTextSize(15);
-        text.setPadding(dp(6), dp(6), dp(6), dp(4));
-        list.addView(text);
-        return text;
-    }
-
-    Button action(String name, Runnable callback) {
-        Button b = new Button(c);
-        b.setAllCaps(false);
-        b.setText(name);
-        b.setOnClickListener(v -> callback.run());
-        list.addView(b);
-        return b;
-    }
-
-    private void reset(String title) {
-        list.removeAllViews();
-        subpage = true;
-        dialog.setTitle(title);
-        ((ScrollView) list.getParent()).scrollTo(0, 0);
-        action("‹  Центр зрителя", this::home);
-    }
-
-    <T> void fetch(Callable<T> work, Consumer<T> success) {
-        TextView loading = label("Загрузка…");
-        task(loading, work, value -> {
-            list.removeView(loading);
+    private <T> void fetch(Callable<T> work, Consumer<T> success) {
+        s.keepDraft();
+        TextView loading = s.text("Загрузка…", 15, s.fgDim);
+        loading.setPadding(dp(16),dp(16),dp(16),dp(16));
+        s.block(loading, 0);
+        // Detaching this exact view cancels stale callbacks on back or retry.
+        // The root page is built before Dialog.show(). Start only once attached.
+        loading.post(() -> task(loading, work, value -> {
+            ((ViewGroup) loading.getParent()).removeView(loading);
             success.accept(value);
         }, e -> {
             loading.setText(e instanceof SvagaApi.Error ? e.getMessage() : "Нет ответа от Сваги+");
-            if (e instanceof SvagaApi.Error && ((SvagaApi.Error) e).status == 401) {
-                action("Войти", () -> SvagaSession.connect(c, this::home));
+            if (session != null && SvagaSession.read() == null) {
+                primary("Войти через Twitch", () -> SvagaSession.connect(c, s::back));
             } else {
-                Button retry = action("Повторить", () -> {});
-                retry.setOnClickListener(v -> {
-                    list.removeView(loading);
-                    list.removeView(retry);
-                    fetch(work, success);
-                });
+                primary("Повторить", () -> s.render(false));
             }
-        });
+        }));
     }
 
     private void home() {
-        list.removeAllViews();
-        subpage = false;
-        dialog.setTitle("Свага+ · Центр зрителя");
-        fetch(SvagaSession::read, account -> {
-            session = account;
-            if (account == null) {
-                label("Канал Olesha\nОформление чата доступно без входа. Для голосования и изменения своего ника подключите Свагу+.");
-                action("Войти через Twitch", () -> SvagaSession.connect(c, this::home));
+        if (session == null) {
+            s.action("Канал Olesha", "Войдите, чтобы изменить ник, выбрать значок и голосовать за зрителей.", null);
+            primary("Войти через Twitch", () -> SvagaSession.connect(c, () -> s.render(false)));
+        } else {
+            profile();
+            s.section("Мой профиль");
+            s.tile("ic_pencil", 0xFF9147FF).nav("Оформление ника", "Цвет, шрифт и эффекты",
+                    page -> { if (!page.searching()) style(); });
+            s.tile("ic_trophy", 0xFFE2A400).nav("Коллекционные значки", "Выбор значка для чата",
+                    page -> { if (!page.searching()) collection(); });
+            s.tile("ic_heart", 0xFFD6336C).nav("Подписки", "Статус и срок подписки",
+                    page -> { if (!page.searching()) subscriptions(); });
+        }
+        s.section("Отображение в чате");
+        s.toggle("Стили ников", "Цвета, градиенты и эффекты", ChatSettings.svagaNames(),
+                false, on -> ChatSettings.setSvaga(c, true, on));
+        s.toggle("Значки Сваги+", "Показывать рядом с никами", ChatSettings.svagaBadges(),
+                false, on -> ChatSettings.setSvaga(c, false, on));
+        if (session != null) {
+            gap();
+            s.danger("Выйти из Сваги+", null, () -> new AlertDialog.Builder(c)
+                    .setMessage("Выйти из Сваги+ на этом устройстве?")
+                    .setPositiveButton("Выйти", (d,w) -> { session.signOut(); s.render(false); })
+                    .setNegativeButton("Отмена", null).show());
+        }
+    }
+
+    private void profile() {
+        LinearLayout row = row();
+        row.setPadding(dp(16),dp(16),dp(16),dp(16));
+        String login = session.login;
+        TextView avatar = s.text(login.isEmpty() ? "?" : login.substring(0,1).toUpperCase(Locale.ROOT), 21, 0xFFE5D8FF);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(SettingsScreen.rounded(0xFF50338B,dp(23)));
+        row.addView(avatar, dp(46),dp(46));
+        LinearLayout name = box(true);
+        name.setPadding(dp(14),0,0,0);
+        TextView nick = s.text(login, 21, s.accentText);
+        nick.setTypeface(Typeface.DEFAULT_BOLD);
+        name.addView(nick);
+        name.addView(s.text("Канал Olesha", 13, s.fgDim));
+        fill(row, name);
+        s.addToCard(row);
+        task(nick, this::channel, item -> {
+            if (item == null) return;
+            JSONObject style = item.optJSONObject("current_color");
+            if (style != null) SvagaChat.preview(nick, login, style, style.optJSONObject("font_preset"));
+        }, ignored -> {});
+        LinearLayout stats = box(false);
+        stats.setMinimumHeight(dp(54));
+        s.addToCard(stats);
+        scores(stats);
+    }
+
+    private void score(LinearLayout stats, String icon, String label, int value, boolean social) {
+        LinearLayout cell = box(false);
+        cell.setGravity(Gravity.CENTER);
+        cell.addView(s.glyph(icon, s.accentText, 17), dp(17), dp(17));
+        TextView text = s.text(label, 13, s.fgDim);
+        text.setPadding(dp(4), 0, dp(6), 0);
+        cell.addView(text);
+        TextView number = s.text(String.format(Locale.US, social && value>0 ? "%+,d" : "%,d",value).replace(',', ' '),16,s.fg);
+        number.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        cell.addView(number);
+        stats.addView(cell, new LinearLayout.LayoutParams(0,-2, social ? 1.25f : 1f));
+    }
+
+    private void scores(LinearLayout stats) {
+        stats.removeAllViews();
+        stats.setGravity(Gravity.CENTER);
+        stats.setOnClickListener(null);
+        stats.addView(s.text("Загрузка рейтинга…", 13, s.fgDim));
+        task(stats, () -> session.get(SOCIAL + "/viewers/" + session.login.toLowerCase(Locale.ROOT) + "/rating"), data -> {
+            stats.removeAllViews();
+            if (!data.optBoolean("enabled",true) || !data.has("swag_score") && !data.has("score")) {
+                stats.addView(s.text("Рейтинг недоступен", 14, s.fgDim));
                 return;
             }
-            TextView title = label(account.login + "  ·  Olesha");
-            title.setTextSize(20);
-            SvagaRating rating = new SvagaRating(c, "", account.login);
-            list.addView(rating);
-            rating.load();
-            action("Оформление ника", this::style);
-            action("Коллекционные значки", this::collection);
-            action("Подписки", this::subscriptions);
-            action("Выйти из Сваги+", () -> { account.signOut(); home(); });
+            score(stats,"ic_lightning_bolt","Свага",data.optInt("swag_score",data.optInt("score")),false);
+            View line = new View(c);
+            line.setBackgroundColor(s.line);
+            stats.addView(line,1,dp(22));
+            score(stats,"ic_trophy","Соцрейтинг",data.optInt("social_score"),true);
+        }, e -> {
+            stats.removeAllViews();
+            if (SvagaSession.read() == null) { s.render(false); return; }
+            stats.addView(value("Обновить рейтинг"));
+            link(stats, () -> scores(stats));
         });
     }
 
     private void subscriptions() {
-        reset("Подписки");
-        SvagaSession account = session;
-        fetch(() -> account.get("/api/viewer/subscriptions").getJSONArray("subscriptions"), subs -> {
-            if (subs.length() == 0) label("Пока нет подписок");
+        s.keepDraft();
+        fetch(() -> session.get("/api/viewer/subscriptions").getJSONArray("subscriptions"), subs -> {
+            if (subs.length() == 0) s.hint("Пока нет подписок");
             for (int i = 0; i < subs.length(); i++) {
                 JSONObject o = subs.optJSONObject(i);
                 if (o == null) continue;
-                label(str(o, "channel_name") + " · " + (o.optBoolean("is_banned") ? "заблокирована"
-                        : o.optBoolean("is_active") ? "активна" : "истекла")
-                        + "\nМесяцев подряд  " + o.optInt("subscription_streak")
-                        + "   ·   Всего  " + o.optInt("total_subscription_months"));
+                s.action(str(o, "channel_name") + " · " + (o.optBoolean("is_banned") ? "заблокирована"
+                        : o.optBoolean("is_active") ? "активна" : "истекла"),
+                        "Месяцев подряд  " + o.optInt("subscription_streak")
+                        + "   ·   Всего  " + o.optInt("total_subscription_months"), null);
             }
         });
     }
 
     private void collection() {
-        reset("Коллекционные значки");
-        SvagaSession account = session;
-        fetch(() -> account.get("/api/viewer/collectible-badges"), data -> {
+        s.keepDraft();
+        fetch(() -> session.get("/api/viewer/collectible-badges"), data -> {
             String selected = str(data, "selected_badge_id");
             JSONArray badges = data.optJSONArray("badges");
-            if (badges == null || badges.length() == 0) label("В коллекции пока нет значков");
-            if (!selected.isEmpty()) action("Снять значок", () -> select(null));
+            if (badges == null || badges.length() == 0) s.hint("В коллекции пока нет значков");
             for (int i = 0; badges != null && i < badges.length(); i++) {
                 JSONObject badge = badges.optJSONObject(i);
                 String id = str(badge, "id");
                 if (id.isEmpty()) continue;
-                LinearLayout row = new LinearLayout(c);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                ImageView icon = new ImageView(c);
-                row.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-                list.addView(row);
-                icon.post(() -> icon(icon, str(badge, "image_url"), 0));
-                Button pick = new Button(c);
-                pick.setAllCaps(false);
-                pick.setText((selected.equals(id) ? "✓  " : "") + str(badge, "name"));
-                pick.setEnabled(!selected.equals(id));
-                pick.setOnClickListener(v -> select(id));
-                row.addView(pick, new LinearLayout.LayoutParams(0, -2, 1));
-                if (!str(badge, "description").isEmpty()) label(str(badge, "description"));
+                LinearLayout row = row();
+                ImageView image = new ImageView(c);
+                row.addView(image, dp(36),dp(36));
+                LinearLayout labels = box(true);
+                labels.setPadding(dp(14),0,0,0);
+                labels.addView(s.text(str(badge,"name"),15.5f,s.fg));
+                String description = str(badge,"description");
+                if (!description.isEmpty()) labels.addView(s.text(description,13,s.fgDim));
+                fill(row, labels);
+                if (selected.equals(id)) row.addView(value("Выбран"));
+                else link(row, () -> select(id));
+                s.addToCard(row);
+                image.post(() -> icon(image, str(badge, "image_url"), 0));
+            }
+            if (!selected.isEmpty()) {
+                gap();
+                s.danger("Снять значок", null, () -> select(null));
             }
         });
     }
 
     private static void icon(ImageView icon, String url, int attempt) {
-        if (!icon.isAttachedToWindow()) return;
+        if (!icon.isAttachedToWindow() || media(url) == null) return;
         Drawable image = SvagaChat.badge(url);
         if (image != null) icon.setImageDrawable(image);
         else if (attempt < 20) icon.postDelayed(() -> icon(icon, url, attempt + 1), 400);
@@ -191,7 +225,7 @@ final class SvagaHub {
 
     private void select(String id) {
         save("Выбор значка", () -> session.call("PUT", "/api/viewer/collectible-badge-selection",
-                new JSONObject().put("badge_id", id == null ? JSONObject.NULL : id)), this::collection);
+                new JSONObject().put("badge_id", id == null ? JSONObject.NULL : id)), () -> s.render(true));
     }
 
     void save(String title, Callable<JSONObject> work, Runnable done) {
@@ -202,32 +236,36 @@ final class SvagaHub {
             return result;
         }, result -> {
             progress.dismiss();
-            if (dialog.isShowing()) done.run();
+            done.run();
             Toast.makeText(c, "Сохранено", Toast.LENGTH_SHORT).show();
         }, e -> {
             progress.dismiss();
             error(c, e);
-            if (e instanceof SvagaApi.Error && ((SvagaApi.Error) e).status == 401) home();
+            if (SvagaSession.read() == null) s.back();
         });
     }
 
+    private JSONObject channel() throws Exception {
+        JSONArray channels = session.get("/api/viewer/channels").getJSONArray("channels");
+        for (int i = 0; i < channels.length(); i++) {
+            JSONObject channel = channels.optJSONObject(i);
+            if ("olesha".equalsIgnoreCase(str(channel, "channel_name"))) return channel;
+        }
+        return null;
+    }
+
     private void style() {
-        reset("Оформление ника");
-        SvagaSession account = session;
+        s.keepDraft();
+        if (editor != null) { editor.show(s::back); return; }
         fetch(() -> {
-            JSONArray channels = account.get("/api/viewer/channels").getJSONArray("channels");
-            for (int i = 0; i < channels.length(); i++) {
-                JSONObject channel = channels.optJSONObject(i);
-                if ("olesha".equalsIgnoreCase(str(channel, "channel_name"))) {
-                    return new SvagaEditor(this, account, channel,
-                            get("/api/viewer/presets", null).getJSONArray("presets"),
-                            get("/api/viewer/font-presets", null).getJSONArray("font_presets"));
-                }
-            }
-            return null;
+            JSONObject item = channel();
+            if (item == null) return null;
+            return new SvagaEditor(this, session, item,
+                    get("/api/viewer/presets", null).getJSONArray("presets"),
+                    get("/api/viewer/font-presets", null).getJSONArray("font_presets"));
         }, editor -> {
-            if (editor == null) label("Оформление ника для Olesha недоступно этому аккаунту.");
-            else editor.show(this::home);
+            if (editor == null) s.hint("Оформление ника для Olesha недоступно этому аккаунту.");
+            else { this.editor = editor; editor.show(s::back); }
         });
     }
 }

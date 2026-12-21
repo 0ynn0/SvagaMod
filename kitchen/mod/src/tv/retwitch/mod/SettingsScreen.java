@@ -115,7 +115,7 @@ final class SettingsScreen {
     }
 
     private static final String TAG = "RTSettings";
-    private final int accent;
+    final int accent;
 
     final Context context;
     private final Dialog dialog;
@@ -130,11 +130,11 @@ final class SettingsScreen {
     private final ArrayList<Page> pages = new ArrayList<>();
     private final ArrayList<Integer> offsets = new ArrayList<>();
     private final int bg;
-    private final int surface;
-    private final int fg;
-    private final int fgDim;
-    private final int line;
-    private final int accentText;
+    final int surface;
+    final int fg;
+    final int fgDim;
+    final int line;
+    final int accentText;
     private final SettingsPreview.Colors colors;
     private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private final HashMap<String, Drawable> icons = new HashMap<>();
@@ -226,7 +226,7 @@ final class SettingsScreen {
             @Override
             public void onWindowFocusChanged(boolean hasFocus) {
                 // Back from a picker or a sub-dialog: refresh summaries/values.
-                if (hasFocus && !pages.isEmpty()) {
+                if (hasFocus && !pages.isEmpty() && !keepDraft) {
                     render(true);
                 }
             }
@@ -401,7 +401,7 @@ final class SettingsScreen {
         slide(true);
     }
 
-    private void back() {
+    void back() {
         if (query != null) {
             clearSearch();
         } else if (pages.size() > 1) {
@@ -428,7 +428,32 @@ final class SettingsScreen {
         return enabled && (depth == 1 || hasQuery);
     }
 
+    // Stateful pages own their draft and explicit refreshes. Opening a picker
+    // must not rebuild them from the server when the window regains focus.
+    private boolean keepDraft;
+
+    void keepDraft() {
+        keepDraft = true;
+    }
+
+    void block(View view, int margin) {
+        card = null;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(margin);
+        list.addView(view, lp);
+    }
+
+    void preview(View view) {
+        if (context.getResources().getConfiguration().screenHeightDp < 560) {
+            block(view, 4);
+        } else {
+            stageSlot.addView(view, new FrameLayout.LayoutParams(-1, -2));
+            stageSlot.setVisibility(View.VISIBLE);
+        }
+    }
+
     void render(boolean keepScroll) {
+        keepDraft = false;
         final int y = scroll.getScrollY();
         list.removeAllViews();
         next = new Extra();
@@ -1960,7 +1985,7 @@ final class SettingsScreen {
 
     private static final int SETTINGS_ROW = 0x7e700efc;
 
-    private void addToCard(View row) {
+    void addToCard(View row) {
         row.setTag(SETTINGS_ROW, Boolean.TRUE);
         LinearLayout target = card();
         if (target.getChildCount() > 0 || target != list && target.getPaddingLeft() > 0) {
@@ -2296,7 +2321,7 @@ final class SettingsScreen {
         return tile;
     }
 
-    private ImageView glyph(String name, int tint, int sizeDp) {
+    ImageView glyph(String name, int tint, int sizeDp) {
         ImageView view = new ImageView(context);
         int id = UiHider.res(context, name, "drawable");
         if (id != 0) {
@@ -2307,7 +2332,7 @@ final class SettingsScreen {
         return view;
     }
 
-    private View chevron(int tint) {
+    View chevron(int tint) {
         ImageView view = glyph("ic_arrow_right", tint, 18);
         view.setLayoutParams(new LinearLayout.LayoutParams(dp(18), dp(18)));
         return view;
@@ -2363,14 +2388,14 @@ final class SettingsScreen {
         return text;
     }
 
-    private static GradientDrawable rounded(int color, int radius) {
+    static GradientDrawable rounded(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(radius);
         return shape;
     }
 
-    private TextView text(String value, float sp, int color) {
+    TextView text(String value, float sp, int color) {
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -2378,13 +2403,13 @@ final class SettingsScreen {
         return view;
     }
 
-    private Drawable ripple() {
+    Drawable ripple() {
         TypedValue value = new TypedValue();
         return context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true)
                 ? context.getDrawable(value.resourceId) : null;
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
