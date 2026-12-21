@@ -61,6 +61,16 @@ class SvagaUi {
 
     void gap() { s.block(new View(c), 16); }
 
+    TextView liveName() {
+        TextView nick = s.text("",21,s.fg);
+        nick.setTypeface(Typeface.DEFAULT_BOLD);
+        nick.setGravity(Gravity.CENTER);
+        nick.setBackgroundColor(s.surface);
+        nick.setPadding(dp(8),dp(10),dp(8),dp(10));
+        nick.setContentDescription("Предпросмотр ника");
+        return nick;
+    }
+
     TextView chat(String login) {
         LinearLayout card = box(true);
         card.setBackground(SettingsScreen.rounded(s.surface, dp(16)));

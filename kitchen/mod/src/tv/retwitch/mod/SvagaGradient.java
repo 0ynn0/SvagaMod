@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /** Lossless raw CSS until an explicit edit. Positions use hundredths of a percent. */
 final class SvagaGradient {
-    static final int LIMIT = 12;
+    static final int LIMIT = 128;
     static final int END = 10000;
     static final String DEFAULT = "linear-gradient(90deg, #9146ff 0%, #00c8ff 100%)";
     static final class Stop {
@@ -17,7 +17,7 @@ final class SvagaGradient {
     }
 
     private static final Pattern HEAD = Pattern.compile("(repeating-)?(linear|radial|conic)-gradient[(](.*)[)]");
-    private static final Pattern STOP = Pattern.compile("(#[0-9a-f]{3,8})(?:\\s+([0-9]{1,3}(?:[.][0-9]{1,2})?)%)?");
+    private static final Pattern STOP = Pattern.compile("(#[0-9a-f]{3,8}|rgba?[(][0-9., ]+[)])(?:\\s+([0-9]{1,3}(?:[.][0-9]{1,2})?)%)?");
     final ArrayList<Stop> points = new ArrayList<>();
     String kind;
     int angle;
@@ -31,14 +31,48 @@ final class SvagaGradient {
         return Integer.rotateRight((int) Long.parseLong(h,16),8);
     }
 
+    private static int stopColor(String value) {
+        if (value.startsWith("#")) return color(value);
+        String[] parts = value.substring(value.indexOf('(')+1,value.length()-1).split(",",-1);
+        if (parts.length != (value.startsWith("rgba") ? 4 : 3)) throw new IllegalArgumentException();
+        int rgb = 0;
+        for (int i=0; i<3; i++) {
+            int channel = Integer.parseInt(parts[i].trim());
+            if (channel<0 || channel>255) throw new IllegalArgumentException();
+            rgb = (rgb<<8) | channel;
+        }
+        float alpha = parts.length==4 ? Float.parseFloat(parts[3].trim()) : 1f;
+        if (!(alpha>=0 && alpha<=1)) throw new IllegalArgumentException();
+        return (Math.round(255*alpha)<<24) | rgb;
+    }
+
+    // Only top-level commas separate stops. rgb()/rgba() have their own commas.
+    private static String[] split(String body) {
+        ArrayList<String> parts = new ArrayList<>();
+        int start=0, depth=0;
+        for (int i=0; i<body.length(); i++) {
+            char ch = body.charAt(i);
+            if (ch=='(') depth++;
+            if (ch==')') depth--;
+            if (ch==',' && depth==0) {
+                parts.add(body.substring(start,i));
+                start=i+1;
+            }
+        }
+        parts.add(body.substring(start));
+        return parts.toArray(new String[0]);
+    }
+
     static String hex(int color) {
-        return (color >>> 24) == 255 ? String.format(Locale.US,"#%06x",color & 0xffffff)
-                : String.format(Locale.US,"#%08x",Integer.rotateLeft(color,8));
+        if ((color>>>24)==255) return "#"+Integer.toHexString(color).substring(2);
+        String digits = Integer.toHexString(Integer.rotateLeft(color,8));
+        return "#"+"00000000".substring(digits.length())+digits;
     }
 
     static String number(int hundredths) {
         if (hundredths % 100 == 0) return Integer.toString(hundredths / 100);
-        return String.format(Locale.US,"%.2f",hundredths / 100.0).replaceFirst("0$","");
+        int decimals = hundredths%100;
+        return hundredths/100+"."+(decimals<10 ? "0" : "")+(decimals%10==0 ? decimals/10 : decimals);
     }
 
     // Only the editable subset is imported. Preserve richer CSS in the text editor.
@@ -49,7 +83,7 @@ final class SvagaGradient {
         SvagaGradient g = new SvagaGradient();
         g.kind = head.group(2);
         g.repeat = head.group(1) != null;
-        String[] parts = head.group(3).split(",", -1);
+        String[] parts = split(head.group(3));
         int start = 0;
         String first = parts[0].trim();
         boolean cone = g.kind.equals("conic");
@@ -67,7 +101,7 @@ final class SvagaGradient {
             Matcher m = STOP.matcher(parts[i+start].trim());
             if (!m.matches()) return null;
             int color;
-            try { color = color(m.group(1)); } catch (IllegalArgumentException ex) { return null; }
+            try { color = stopColor(m.group(1)); } catch (IllegalArgumentException ex) { return null; }
             int at = m.group(2) != null ? Math.round(Float.parseFloat(m.group(2))*100)
                     : i == 0 ? 0 : i == count-1 ? END : -1;
             g.points.add(new Stop(color, at));
@@ -86,23 +120,34 @@ final class SvagaGradient {
         Collections.sort(points,(a,b) -> a.at - b.at);
     }
 
+    Stop insert(int at) {
+        if (points.size()>=LIMIT) return null;
+        int i=0;
+        while (i<points.size() && points.get(i).at<=at) i++;
+        Stop left=points.get(Math.max(0,i-1)), right=points.get(Math.min(i,points.size()-1));
+        float mix = left==right ? 0 : (at-left.at)/(float)(right.at-left.at);
+        int color=0;
+        for (int offset=0; offset<32; offset+=8) {
+            int a=(left.color>>>offset)&255, b=(right.color>>>offset)&255;
+            color |= ((int)(a+(b-a)*mix))<<offset;
+        }
+        Stop point = new Stop(color,at);
+        points.add(i,point);
+        return point;
+    }
+
     Stop add() {
         if (points.size() >= LIMIT) return null;
-        int gap = -1, index = 0, pos = 0;
+        int gap = -1, pos = 0;
         for (int i=0; i<=points.size(); i++) {
             int left = i==0 ? 0 : points.get(i-1).at;
             int right = i==points.size() ? END : points.get(i).at;
             if (right-left > gap) {
                 gap = right-left;
                 pos = (right+left)/2;
-                index = i;
             }
         }
-        int a = points.get(Math.max(0,index-1)).color;
-        int b = points.get(Math.min(index,points.size()-1)).color;
-        Stop added = new Stop((a & b) + (((a ^ b) >>> 1) & 0x7f7f7f7f), pos);
-        points.add(index, added);
-        return added;
+        return insert(pos);
     }
 
     void reverse() {
@@ -114,12 +159,18 @@ final class SvagaGradient {
         for (int i=0; i<points.size(); i++) points.get(i).at = Math.round(i*(float)END/(points.size()-1));
     }
 
-    String css() {
+    String css() { return css(null,0); }
+
+    // Render a picker draft without changing a point until the user confirms.
+    String css(Stop target, int rgb) {
         StringBuilder text = new StringBuilder(repeat ? "repeating-" : "");
         text.append(kind).append("-gradient(");
         if (kind.equals("radial")) text.append("circle");
         else text.append(kind.equals("conic") ? "from " : "").append(angle).append("deg");
-        for (Stop p : points) text.append(", ").append(hex(p.color)).append(' ').append(number(p.at)).append('%');
+        for (Stop p : points) {
+            int color = p==target ? (p.color & 0xff000000) | (rgb & 0xffffff) : p.color;
+            text.append(", ").append(hex(color)).append(' ').append(number(p.at)).append('%');
+        }
         return text.append(')').toString();
     }
 }

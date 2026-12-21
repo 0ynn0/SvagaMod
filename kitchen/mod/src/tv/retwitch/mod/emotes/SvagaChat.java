@@ -35,6 +35,9 @@ import static tv.retwitch.mod.SvagaApi.media;
 import static tv.retwitch.mod.SvagaApi.str;
 
 public final class SvagaChat {
+    // A long list of font previews must not starve authenticated viewer requests.
+    private static final java.util.concurrent.Executor FONT_IO = java.util.concurrent.Executors.newFixedThreadPool(3);
+    private static final Map<TextView, Viewer> previews = new java.util.WeakHashMap<>();
     private static volatile Map<String, Viewer> viewers = Collections.emptyMap();
     private static final Pattern LOGIN = Pattern.compile("[a-z0-9_]{1,25}");
     private static final Pattern FONT = Pattern.compile("url\\((https://fonts\\.gstatic\\.com/[^)]+\\.ttf)\\)");
@@ -178,6 +181,12 @@ public final class SvagaChat {
 
     public static void preview(TextView view, String login, JSONObject style, JSONObject font) {
         Viewer viewer = new Viewer(style, null, font);
+        previews.put(view, viewer);
+        drawPreview(view, login, viewer, 0);
+    }
+
+    private static void drawPreview(TextView view, String login, Viewer viewer, int attempt) {
+        if (previews.get(view) != viewer || attempt > 0 && !view.isAttachedToWindow()) return;
         SpannableStringBuilder out = new SpannableStringBuilder(login);
         NickPaint.Span span = resolve(viewer, null, null, view.getCurrentTextColor());
         if (span != null && !login.isEmpty()) {
@@ -185,6 +194,19 @@ public final class SvagaChat {
             span.attach(view);
         }
         view.setText(out);
+        if (viewer.paint != null && viewer.paint.imageUrl != null && span != null
+                && span.image == null && attempt < 12) {
+            view.postDelayed(() -> drawPreview(view,login,viewer,attempt+1),500);
+        }
+    }
+
+    // Only rebind rows still displaying this family. ListView recycles its children.
+    private static void fontReady(String family) {
+        for (TextView view : new java.util.ArrayList<>(previews.keySet())) {
+            Viewer viewer = previews.get(view);
+            if (viewer != null && family.equals(str(viewer.font,"font_family")) && view.isAttachedToWindow())
+                drawPreview(view,view.getText().toString(),viewer,0);
+        }
     }
 
     public static Drawable badge(String url) {
@@ -201,7 +223,7 @@ public final class SvagaChat {
             Long last = attempts.get(family);
             if (last == null || now - last > 300000) {
                 attempts.put(family, now);
-                SvagaApi.IO.execute(() -> loadFont(family, media(str(preset, "cdn_path"))));
+                FONT_IO.execute(() -> loadFont(family, media(str(preset, "cdn_path"))));
             }
         }
         return null;
@@ -238,6 +260,7 @@ public final class SvagaChat {
             Typeface typeface = new Typeface.Builder(file).build();
             if (typeface == null) { file.delete(); return; }
             fonts.put(family, typeface);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> fontReady(family));
             EmoteChatHook.requestRefresh();
         } catch (Exception ignored) { file.delete(); }
     }

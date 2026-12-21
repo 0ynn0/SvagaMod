@@ -125,7 +125,21 @@ final class SvagaHub extends SvagaUi {
         task(nick, this::channel, item -> {
             if (item == null) return;
             JSONObject style = item.optJSONObject("current_color");
-            if (style != null) SvagaChat.preview(nick, login, style, style.optJSONObject("font_preset"));
+            if (style == null) return;
+            JSONObject embedded = style.optJSONObject("font_preset");
+            SvagaChat.preview(nick, login, style, embedded);
+            String fontId = str(style, "font_preset_id");
+            if (fontId.isEmpty() || !str(embedded, "font_family").isEmpty()) return;
+            task(nick, () -> get("/api/viewer/font-presets", null).getJSONArray("font_presets"), fonts -> {
+                for (int i=0; i<fonts.length(); i++) {
+                    JSONObject face = fonts.optJSONObject(i);
+                    if (fontId.equals(str(face,"id"))) {
+                        SvagaChat.preview(nick, login, style, face);
+                        break;
+                    }
+                }
+            }, ignored -> {});
+
         }, ignored -> {});
         LinearLayout stats = box(false);
         stats.setMinimumHeight(dp(54));

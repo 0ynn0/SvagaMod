@@ -20,6 +20,7 @@ public class Actions {
  @Implements(value=SvagaApi.class,isInAndroidSdk=false)
  public static class MockApi {
    static volatile String verb,path;
+   static volatile boolean withFont;
    static volatile int exchanges,profiles;
    static volatile String exchangeJson,profileJson;
    static volatile int exchangeStatus,profileStatus;
@@ -36,6 +37,7 @@ public class Actions {
      if(profileStatus!=0)throw new SvagaApi.Error(profileStatus,new JSONObject("{message:'private'}"));
      return new JSONObject(profileJson);
     }
+    if(withFont && p.endsWith("/font-presets"))return new JSONObject("{font_presets:[{id:3,name:'Test Mono',font_family:'Test Mono'}]}");
     if(p.contains("presets"))return new JSONObject("{presets:[{id:7,name:'test',css_value:'color:#ff0000'}],font_presets:[]}");
     return new JSONObject("{swag_score:9,social_score:1}");
    }
@@ -51,6 +53,12 @@ public class Actions {
     }
     if(!"fake".equals(token))throw new AssertionError("Wrong credentials");
     if(p.contains("channels")&&p.endsWith("/rating"))return new JSONObject("{swag_score:9,social_score:1,viewer:{twitch_id:'12'}}");
+    if(p.endsWith("/color-slots")){
+      assertEquals("GET",v);
+      JSONObject slot=new JSONObject("{slot_index:6,kind:'gradient',name_effects:{stroke_color:'#000000',stroke_width:1,glow_color:'#04ff00',glow_blur:6}}").put("value",GRADIENT);
+      return new JSONObject().put("slots",new JSONArray().put(slot));
+    }
+    if(withFont && p.endsWith("/channels"))return new JSONObject("{channels:[{channel_name:'olesha',current_color:{name_color:'#123456',font_preset_id:3}}]}");
     if(p.endsWith("/channels"))return new JSONObject("{channels:[{channel_name:'olesha',current_color:{name_color:'#123456'}}]}");
     if(p.endsWith("/subscriptions"))return new JSONObject("{subscriptions:[]}");
     if(p.endsWith("/collectible-badges"))return new JSONObject("{badges:[{id:'one',name:'First'}]}");
@@ -64,6 +72,7 @@ public class Actions {
    AppContext.attach(a.getApplication());
    Files.write(a.getNoBackupFilesDir().toPath().resolve("svaga-session.json"),"{token:'fake',login:'myname',owner:''}".getBytes());
    MockApi.body=null;
+   MockApi.withFont=false;
    MockApi.exchanges=MockApi.profiles=0;
    MockApi.exchangeStatus=MockApi.profileStatus=0;
    MockApi.exchangeJson="{success:true,token:'fake'}";
@@ -266,7 +275,7 @@ public class Actions {
    Dialog picker=org.robolectric.shadows.ShadowDialog.getLatestDialog();
    assertNotSame(screen,picker);
    View page=picker.getWindow().getDecorView();
-   tap(page,"+");
+   tap(page,"+ Добавить точку");
    tap(page,"Цвет точки");
    AlertDialog color=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
    ((EditText)find(color.getWindow().getDecorView(),"#4887ff")).setText("#ffbb00");
@@ -309,5 +318,174 @@ public class Actions {
    tap(root,"Стили ников");
    assertEquals(initial,ChatSettings.svagaNames());
    assertTrue(screen.isShowing());
+ }
+ static View latest() {
+   return org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+ }
+ static AlertDialog alert() { return org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog(); }
+ static View described(View v,String label) {
+   if(label.equals(v.getContentDescription())) return v;
+   if(v instanceof ViewGroup){
+     ViewGroup g=(ViewGroup)v;
+     for(int i=0;i<g.getChildCount();i++){
+       View child=described(g.getChildAt(i),label);
+       if(child!=null)return child;
+     }
+   }
+   return null;
+ }
+ static Object span(TextView text) {
+   if(text==null || !(text.getText() instanceof android.text.Spanned))return null;
+   android.text.Spanned value=(android.text.Spanned)text.getText();
+   Object[] spans=value.getSpans(0,value.length(),android.text.style.ReplacementSpan.class);
+   return spans.length==0?null:spans[0];
+ }
+ static boolean styledFont(TextView text) {
+   Object p=span(text);
+   if(p==null)return false;
+   try {
+     java.lang.reflect.Field f=p.getClass().getDeclaredField("type");
+     f.setAccessible(true);
+     return f.get(p)==android.graphics.Typeface.MONOSPACE;
+   }catch(Exception e){throw new AssertionError(e);}
+ }
+ @Test public void profileAndChoicePreviews() throws Exception {
+   java.lang.reflect.Field f=tv.retwitch.mod.emotes.SvagaChat.class.getDeclaredField("fonts");
+   f.setAccessible(true);
+   ((java.util.Map)f.get(null)).put("Test Mono",android.graphics.Typeface.MONOSPACE);
+   MockApi.withFont=true;
+   SvagaHub.open(a);
+   View root=latest();
+   waitFor(()->styledFont(find(root,"myname")));
+   tap(root,"Оформление ника");
+   tap(root,"Цвет или пресет");
+   ListAdapter rows=alert().getListView().getAdapter();
+   TextView colored=(TextView)rows.getView(3,null,alert().getListView());
+   assertEquals("test",colored.getText().toString());
+   assertNotNull(span(colored));
+   assertNull(span((TextView)rows.getView(0,colored,alert().getListView())));
+   alert().dismiss();
+   tap(root,"Шрифт");
+   ListView list=alert().getListView();
+   TextView font=(TextView)list.getAdapter().getView(1,null,list);
+   assertTrue(styledFont(font));
+   assertEquals("Test Mono",font.getText().toString());
+ }
+ @Test public void paletteAndDirectGradient() throws Exception {
+   SvagaHub.open(a);
+   View root=latest();
+   tap(root,"Оформление ника");
+   for(String effect:new String[]{"Свечение","Обводка"}){
+     tap(root,effect);
+     View picker=latest();
+     View square=described(picker,"Открыть палитру");
+     View wheel=described(picker,"Палитра насыщенности и яркости");
+     assertFalse(wheel.isShown());
+     assertTrue(square.performClick());
+     waitFor(()->wheel.isShown()&&wheel.getWidth()>0);
+     assertTrue(described(picker,"Спектр оттенков").isShown());
+     wheel.dispatchTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,0,0,0));
+     wheel.dispatchTouchEvent(MotionEvent.obtain(0,5,MotionEvent.ACTION_UP,0,0,0));
+     assertNotNull(find(picker,"#ffffff"));
+     alert().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   }
+   tap(root,"Конструктор градиента");
+   View page=latest();
+   tap(page,"+ Добавить точку");
+   tap(page,"Дублировать точку");
+   assertNotNull(find(page,"Точка 3 из 4"));
+   tap(page,"Удалить");
+   tap(page,"Применить градиент");
+   assertNotNull(find(root,"Настроить градиент"));
+   assertNull(MockApi.body);
+ }
+ static final String GRADIENT = "linear-gradient(90deg, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 9%, rgba(80,80,80,1) 9%,  rgba(80,80,80,1) 21%, rgba(255,255,255,1) 21%, rgba(253,255,255,1) 32%, rgba(0,138,0,1) 32%, rgba(0,138,0,1) 43%, rgba(0,138,0,1) 43%, rgba(0,138,0,1) 54%, rgba(0,138,0,1) 54%, rgba(0,138,0,1) 65%, rgba(255,255,255,1) 65%, rgba(255,255,255,1) 74%, rgba(80,80,80,1) 74%, rgba(80,80,80,1) 87%, rgba(255,255,255,1) 87%)";
+ @Test public void viewerSlots() throws Exception {
+   SvagaHub.open(a);
+   View root=latest();
+   tap(root,"Оформление ника");
+   tap(root,"Сохранённые оформления");
+   tap(latest(),"Слот 6");
+   alert().getListView().performItemClick(null,0,0);
+   tap(root,"Настроить градиент");
+   View page=latest();
+   assertNotNull(find(page,"Точка 1 из 17"));
+   tap(page,"Применить градиент");
+   tap(root,"Сохранённые оформления");
+   tap(latest(),"Слот 6");
+   alert().getListView().performItemClick(null,1,1);
+   waitFor(()->find(latest(),"Перезаписать слот 6?")!=null);
+   assertNull(MockApi.body);
+   alert().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   waitFor(()->MockApi.body!=null);
+   assertEquals("PUT",MockApi.verb);
+   assertEquals("/api/viewer/color-slots/6",MockApi.path);
+   assertEquals(3,MockApi.body.length());
+   assertEquals("gradient",MockApi.body.getString("kind"));
+   assertEquals(GRADIENT,MockApi.body.getString("value"));
+   JSONObject fx=MockApi.body.getJSONObject("name_effects");
+   assertEquals("#04ff00",fx.getString("glow_color"));
+   assertEquals(6,fx.getInt("glow_blur"));
+   assertEquals("#000000",fx.getString("stroke_color"));
+   assertEquals(1,fx.getInt("stroke_width"));
+ }
+ @Test public void localSlots() throws Exception {
+   SvagaHub.open(a);
+   View root=latest();
+   tap(root,"Оформление ника");
+   tap(root,"Цвет или пресет");
+   alert().getListView().performItemClick(null,3,3);
+   tap(root,"Сохранённые оформления");
+   Dialog slots=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+   View page=latest();
+   tap(page,"На устройстве");
+   tap(page,"Слот 2");
+   alert().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   waitFor(()->find(slots.getWindow().getDecorView(),"myname")!=null);
+   slots.onBackPressed();
+   tap(root,"Цвет или пресет");
+   alert().getListView().performItemClick(null,1,1);
+   tap(root,"Сохранённые оформления");
+   page=latest();
+   tap(page,"На устройстве");
+   tap(page,"Слот 2");
+   alert().getListView().performItemClick(null,0,0);
+   waitFor(()->find(root,"test")!=null);
+   assertNull(MockApi.body);
+ }
+ static int firstColor(TextView view)throws Exception {
+   Object p=span(view);
+   assertNotNull(p);
+   java.lang.reflect.Field fixed=p.getClass().getDeclaredField("fixed");
+   fixed.setAccessible(true);
+   Object paint=fixed.get(p);
+   java.lang.reflect.Field colors=paint.getClass().getDeclaredField("colors");
+   colors.setAccessible(true);
+   return ((int[])colors.get(paint))[0];
+ }
+ @Test public void liveColorBeforeConfirmAndCancel()throws Exception{
+   SvagaHub.open(a);
+   View root=latest();
+   tap(root,"Оформление ника");
+   tap(root,"Конструктор градиента");
+   View page=latest();
+   tap(page,"Цвет точки");
+   View color=latest();
+   TextView nick=find(color,"myname");
+   assertEquals(0xff9146ff,firstColor(nick));
+   EditText hex=(EditText)find(color,"#9146ff");
+   hex.setText("#ff0000");
+   assertEquals(0xffff0000,firstColor(nick));
+   described(color,"Открыть палитру").performClick();
+   View field=described(color,"Палитра насыщенности и яркости");
+   waitFor(()->field.isShown()&&field.getWidth()>0);
+   field.dispatchTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,0,0,0));
+   field.dispatchTouchEvent(MotionEvent.obtain(0,2,MotionEvent.ACTION_MOVE,0,field.getHeight(),0));
+   assertEquals(0xff000000,firstColor(nick));
+   field.dispatchTouchEvent(MotionEvent.obtain(0,5,MotionEvent.ACTION_UP,0,0,0));
+   assertEquals(0xffffffff,firstColor(nick));
+   alert().getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+   assertEquals(0xff9146ff,firstColor(find(page,"myname")));
+   assertNull(MockApi.body);
  }
 }

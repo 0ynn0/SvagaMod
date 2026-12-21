@@ -21,12 +21,18 @@ public final class SvagaGradientSelfCheck {
         assert p.at == 2500;
         g.repeat = true;
         assert SvagaGradient.parse(g.css()).css().equals(g.css());
-        while (g.points.size()<12) g.add();
+        while (g.points.size()<SvagaGradient.LIMIT) g.add();
         assert g.add()==null && SvagaGradient.parse(g.css())!=null;
         assert SvagaGradient.parse("linear-gradient(to right,#fff,#000)") == null;
         assert SvagaGradient.parse("radial-gradient(circle,#fff 60%,#000 50%)") == null;
         assert SvagaGradient.parse("linear-gradient(90deg,#f00)") == null;
         assert SvagaGradient.parse("conic-gradient(from 28deg,#abc,#1234)").angle == 28;
+        g = SvagaGradient.parse("linear-gradient(90deg,rgba(0, 0, 255, .5) 0%, rgb(10,20,30) 45%, rgba(255,0,0,1) 45%, #fafafa 87%)");
+        assert g.points.size()==4 && g.points.get(0).color==0x800000ff;
+        assert g.points.get(1).at==4500 && g.points.get(2).at==4500;
+        assert g.points.get(2).color==0xffff0000 && g.points.get(1).color==0xff0a141e;
+        assert SvagaGradient.parse(g.css()).css().equals(g.css());
+        assert SvagaGradient.parse("radial-gradient(circle, rgba(256,0,1,1),#fff)") == null;
         System.out.println("SvagaGradientSelfCheck OK");
     }
 }

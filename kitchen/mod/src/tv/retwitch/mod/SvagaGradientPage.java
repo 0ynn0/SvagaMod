@@ -73,7 +73,13 @@ final class SvagaGradientPage extends SvagaUi {
         preview = chat(editor.login());
         editor.gradientPreview(preview,css);
         if (g != null) controls();
-        else s.hint("Сложный градиент сохранён без преобразования. Измените CSS или выберите готовый вариант для визуальной настройки.");
+        else {
+            s.hint("Этот CSS сохранён без преобразования. Можно отредактировать его вручную или начать новый градиент.");
+            s.action("Открыть конструктор", "Создать новый градиент с двумя точками", () -> {
+                load(SvagaGradient.DEFAULT);
+                s.render(false);
+            });
+        }
         s.section("Другие варианты");
         s.action("Готовые градиенты",null,() -> new AlertDialog.Builder(c).setTitle("Готовые градиенты")
                 .setItems(SAMPLES,(d,i) -> {
@@ -97,7 +103,7 @@ final class SvagaGradientPage extends SvagaUi {
             rebuild();
         });
         if (type != 1) slider("Угол",359,g.angle,n -> n+"°",n -> { g.angle=n; changed(); },
-                null,() -> exact("Угол",g.angle,359,n -> { g.angle=n; rebuild(); }));
+                null,() -> exact("Угол",g.angle,359,true,n -> { g.angle=n; rebuild(); }));
         s.section("Цветовые точки");
         LinearLayout panel = box(true);
         panel.setPadding(dp(6),dp(5),dp(6),0);
@@ -109,21 +115,38 @@ final class SvagaGradientPage extends SvagaUi {
         tools.addView(button("‹","Предыдущая точка",() -> cycle(-1)),dp(48),dp(48));
         fill(tools,index);
         tools.addView(button("›","Следующая точка",() -> cycle(1)),dp(48),dp(48));
-        if (g.points.size()>2) tools.addView(button("−","Удалить точку",() -> {
-            int old = g.points.indexOf(selected);
-            g.points.remove(selected);
-            selected = g.points.get(Math.max(0,old-1));
-            rebuild();
-        }),dp(48),dp(48));
-        if (g.points.size()<SvagaGradient.LIMIT) tools.addView(button("+","Добавить точку",() -> {
-            selected = g.add();
-            rebuild();
-        }),dp(48),dp(48));
         panel.addView(tools);
+        LinearLayout actions = box(false);
+        if (g.points.size()<SvagaGradient.LIMIT) {
+            TextView add = button("+ Добавить точку","Добавить точку",() -> {
+                selected = g.add();
+                rebuild();
+            });
+            add.setTextSize(15);
+            add.setTextColor(android.graphics.Color.WHITE);
+            add.setBackground(SettingsScreen.rounded(s.accent,dp(12)));
+            add.setMinHeight(dp(44));
+            fill(actions,add);
+        }
+        if (g.points.size()>2) {
+            TextView remove = button("Удалить","Удалить точку",() -> {
+                int old = g.points.indexOf(selected);
+                g.points.remove(selected);
+                selected = g.points.get(Math.max(0,old-1));
+                rebuild();
+            });
+            remove.setTextSize(15);
+            remove.setTextColor(0xffeb5757);
+            actions.addView(remove,dp(100),dp(44));
+        }
+        actions.setPadding(dp(8),dp(4),dp(8),dp(12));
+        panel.addView(actions);
+        index.setOnClickListener(v -> selectPoint());
         s.addToCard(panel);
         chip = dot(selected.color);
         option("Цвет точки",SvagaGradient.hex(selected.color | 0xff000000),chip,
-                () -> new SvagaColor(this,"Цвет точки",selected.color,v -> {
+                () -> new SvagaColor(this,"Цвет точки",selected.color,
+                        (nick,rgb) -> editor.gradientPreview(nick,g.css(selected,rgb)), v -> {
                     selected.color = (v & 0xffffff) | (selected.color & 0xff000000);
                     rebuild();
                 }));
@@ -131,19 +154,40 @@ final class SvagaGradientPage extends SvagaUi {
             g.move(selected,Math.round(n/100f)*100);
             position.setProgress(selected.at);
             changed();
-        },null,() -> exact("Позиция, %",Math.round(selected.at/100f),100,n -> {g.move(selected,n*100); rebuild();}));
+        },null,() -> exact("Позиция, %",Math.round(selected.at/100f),100,false,n -> {g.move(selected,n*100); rebuild();}));
         slider("Непрозрачность",100,Math.round((selected.color>>>24)*100f/255),n -> n+"%",n -> {
             selected.color = (Math.round(n*255f/100)<<24) | (selected.color & 0xffffff);
             chip.setBackground(dot(selected.color).getBackground());
             changed();
         },null,null);
-        s.hint("Перетащите точку по шкале. Кнопки ‹ и › выбирают точку, даже если цвета совпадают по позиции.");
+        s.hint("Коснитесь свободного места на шкале, чтобы добавить точку. Перетащите её или задайте позицию числом.");
+        s.action("Все точки", "Выбрать цвет даже на совпадающих позициях", this::selectPoint);
+        if (g.points.size()<SvagaGradient.LIMIT) s.action("Дублировать точку","Для резкой границы между цветами",() -> {
+            Stop copy = new Stop(selected.color,selected.at);
+            g.points.add(g.points.indexOf(selected)+1,copy);
+            selected = copy;
+            rebuild();
+        });
         s.action("Распределить равномерно",null,() -> { g.distribute(); rebuild(); });
         s.action("Развернуть градиент",null,() -> { g.reverse(); rebuild(); });
         if (type != 2) s.toggle("Повторять градиент","Период задают крайние точки",g.repeat,false,on -> {
             g.repeat = on;
             changed();
         });
+    }
+
+    private void selectPoint() {
+        String[] labels = new String[g.points.size()];
+        for (int i=0;i<labels.length;i++) {
+            Stop p = g.points.get(i);
+            labels[i] = (i+1)+"   ·   "+SvagaGradient.number(p.at)+"%   ·   "+SvagaGradient.hex(p.color);
+        }
+        new AlertDialog.Builder(c).setTitle("Все точки")
+                .setSingleChoiceItems(labels,g.points.indexOf(selected),(d,i) -> {
+                    d.dismiss();
+                    selected = g.points.get(i);
+                    s.render(true);
+                }).setNegativeButton("Отмена",null).show();
     }
 
     private TextView button(String text,String label,Runnable action) {
@@ -161,12 +205,24 @@ final class SvagaGradientPage extends SvagaUi {
         s.render(true);
     }
 
-    private void exact(String name,int current,int max,IntConsumer change) {
+    private void exact(String name,int current,int max,boolean angle,IntConsumer change) {
         EditText field = new EditText(c);
         field.setInputType(InputType.TYPE_CLASS_NUMBER);
         field.setText(Integer.toString(current));
         field.selectAll();
-        input(name,field,() -> {
+        input(name,field,text -> {
+            try {
+                int n = Integer.parseInt(text);
+                if (n>=0 && n<=max) {
+                    SvagaGradient copy = SvagaGradient.parse(g.css());
+                    if (copy == null) return css;
+                    if (angle) copy.angle=n;
+                    else copy.move(copy.points.get(g.points.indexOf(selected)),n*100);
+                    return copy.css();
+                }
+            } catch (NumberFormatException ignored) {}
+            return css;
+        },() -> {
             try {
                 int n = Integer.parseInt(field.getText().toString());
                 if (n>=0 && n<=max) { change.accept(n); return true; }
@@ -184,7 +240,7 @@ final class SvagaGradientPage extends SvagaUi {
         EditText field = new EditText(c);
         field.setText(css);
         field.setMaxLines(8);
-        input("Градиент CSS",field,() -> {
+        input("Градиент CSS",field,text -> text,() -> {
             String text = field.getText().toString().trim();
             if (!allowed(text)) { field.setError("Проверьте градиент CSS"); return false; }
             load(text);
@@ -193,8 +249,22 @@ final class SvagaGradientPage extends SvagaUi {
         });
     }
 
-    private void input(String name, EditText field, java.util.function.BooleanSupplier save) {
-        AlertDialog dialog = new AlertDialog.Builder(c).setTitle(name).setView(field)
+    private void input(String name, EditText field, java.util.function.Function<String,String> asCss,
+                       java.util.function.BooleanSupplier save) {
+        LinearLayout content = box(true);
+        TextView nick = liveName();
+        content.addView(nick,-1,-2);
+        editor.gradientPreview(nick,css);
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence t,int a,int b,int d) {}
+            public void onTextChanged(CharSequence t,int a,int b,int d) {}
+            public void afterTextChanged(android.text.Editable editable) {
+                String candidate = asCss.apply(editable.toString().trim());
+                if (allowed(candidate)) editor.gradientPreview(nick,candidate);
+            }
+        });
+        content.addView(field);
+        AlertDialog dialog = new AlertDialog.Builder(c).setTitle(name).setView(content)
                 .setPositiveButton("Применить",null).setNegativeButton("Отмена",null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (save.getAsBoolean()) dialog.dismiss();
@@ -257,6 +327,11 @@ final class SvagaGradientPage extends SvagaUi {
                     getParent().requestDisallowInterceptTouchEvent(true);
                     for (Stop p : gradient.points)
                         if (Math.abs(px-x(p))<Math.abs(px-x(page.selected))) page.selected = p;
+                    if (Math.abs(px-x(page.selected))>page.dp(15) && gradient.points.size()<SvagaGradient.LIMIT) {
+                        int at = Math.round(100*(px-inset)/(getWidth()-2*inset))*100;
+                        page.selected = gradient.insert(Math.max(0,Math.min(SvagaGradient.END,at)));
+                        page.changed();
+                    }
                     invalidate();
                     return true;
                 case MotionEvent.ACTION_MOVE:

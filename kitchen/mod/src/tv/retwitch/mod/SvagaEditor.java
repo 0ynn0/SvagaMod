@@ -3,6 +3,8 @@ package tv.retwitch.mod;
 import android.app.AlertDialog;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.ArrayAdapter;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -24,7 +26,7 @@ final class SvagaEditor extends SvagaUi {
     private int mode, font, color, glow, stroke, blur, width;
     private String gradient;
     private TextView preview;
-    private int revision;
+
 
     // Data only: constructed on the worker, views are created by show().
     SvagaEditor(SvagaHub hub, SvagaSession account, JSONObject channel, JSONArray colors, JSONArray fontList) {
@@ -34,8 +36,7 @@ final class SvagaEditor extends SvagaUi {
         enabled = channel.optBoolean("viewer_colors_enabled",true);
         JSONObject current = channel.optJSONObject("current_color");
         if (current == null) current = new JSONObject();
-        JSONObject effects = current.optJSONObject("name_effects");
-        if (effects == null) effects = new JSONObject();
+        readEffects(current);
         modes.add("Цвет Twitch");
         modes.add("Свой цвет");
         modes.add("Градиент");
@@ -48,6 +49,11 @@ final class SvagaEditor extends SvagaUi {
         if (mode == 0 && !str(current,"name_color").isEmpty()) mode = 1;
         if (gradient.isEmpty()) gradient = SvagaGradient.DEFAULT;
         color = readColor(current,"name_color",0xff9146ff);
+    }
+
+    private void readEffects(JSONObject current) {
+        JSONObject effects = current.optJSONObject("name_effects");
+        if (effects == null) effects = new JSONObject();
         stroke = readColor(effects,"stroke_color",0xff111111);
         glow = readColor(effects,"glow_color",0xff9146ff);
         width = Math.max(0, Math.min(8, (int)Math.round(effects.optDouble("stroke_width",0)*4)));
@@ -72,12 +78,31 @@ final class SvagaEditor extends SvagaUi {
     }
 
     private void choose(String name, ArrayList<String> labels, int selected, IntConsumer change) {
-        option(name, labels.get(selected), null, () -> new AlertDialog.Builder(c).setTitle(name)
-                .setSingleChoiceItems(labels.toArray(new String[0]),selected,(d,i) -> {
-                    d.dismiss();
-                    change.accept(i);
-                    s.render(true);
-                }).setNegativeButton("Отмена",null).show());
+        option(name, labels.get(selected), null, () -> {
+            AlertDialog.Builder dialog = new AlertDialog.Builder(c).setTitle(name);
+            ArrayAdapter<String> rows = new ArrayAdapter<String>(dialog.getContext(),
+                    android.R.layout.simple_list_item_single_choice, labels) {
+                @Override public View getView(int i, View recycled, ViewGroup parent) {
+                    TextView row = (TextView) super.getView(i,recycled,parent);
+                    JSONObject style = new JSONObject(), face = null;
+                    if (labels == faces && i>0) face = fonts.get(i-1);
+                    if (labels == modes) {
+                        try {
+                            if (i==1) style.put("name_color",SvagaGradient.hex(color));
+                            if (i==2) style.put("name_gradient",gradient);
+                            if (i>=3) style.put("name_css",str(presets.get(i-3),"css_value"));
+                        } catch (org.json.JSONException invalid) { style = new JSONObject(); }
+                    }
+                    SvagaChat.preview(row,labels.get(i),style,face);
+                    return row;
+                }
+            };
+            dialog.setSingleChoiceItems(rows,selected,(d,i) -> {
+                d.dismiss();
+                change.accept(i);
+                s.render(true);
+            }).setNegativeButton("Отмена",null).show();
+        });
     }
 
     void show(Runnable done) {
@@ -89,12 +114,17 @@ final class SvagaEditor extends SvagaUi {
         choose("Цвет или пресет", modes, mode, n -> { mode = n; missing = false; });
         if (mode == 1) option("Цвет", SvagaGradient.hex(color), dot(color),
                 () -> new SvagaColor(this,"Цвет ника",color, v -> { color = v; s.render(true); }));
-        if (mode == 2) {
+        {
             SvagaGradient g = SvagaGradient.parse(gradient);
             View chip = g == null ? null : new SvagaGradientPage.Rail(this,g,null);
             if (chip != null) chip.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(92),dp(18)));
-            option("Настроить градиент", g == null ? "CSS" : null, chip,
-                    () -> SvagaGradientPage.open(this,gradient, css -> { gradient = css; s.render(true); }));
+            option(mode == 2 ? "Настроить градиент" : "Конструктор градиента", g == null ? "CSS" : null, chip,
+                    () -> SvagaGradientPage.open(this,gradient, css -> {
+                        mode = 2;
+                        missing = false;
+                        gradient = css;
+                        s.render(true);
+                    }));
         }
         choose("Шрифт",faces,font,n -> font = n);
         if (mode < 3) {
@@ -105,6 +135,9 @@ final class SvagaEditor extends SvagaUi {
                     () -> new SvagaColor(this,"Цвет обводки",stroke,v -> { stroke=v; s.render(true); }));
         }
         update();
+        gap();
+        s.tile("ic_sub_star", s.accent).action("Сохранённые оформления", "Загрузить или сохранить в слот",
+                () -> SvagaSlots.open(this,account));
         primary("Сохранить на канале Olesha", () -> {
             try {
                 JSONObject body = draft();
@@ -120,7 +153,9 @@ final class SvagaEditor extends SvagaUi {
 
     private static String px(int value) { return SvagaGradient.number(value).replace('.',',') + " px"; }
 
-    private JSONObject draft() throws Exception {
+    private JSONObject draft() throws Exception { return draft(mode,gradient); }
+
+    private JSONObject draft(int mode, String gradient) throws Exception {
         JSONObject body = new JSONObject(), effects = new JSONObject();
         if (mode == 0) body.put("clear_color", true);
         else if (mode == 1) body.put("name_color", SvagaGradient.hex(color));
@@ -138,24 +173,59 @@ final class SvagaEditor extends SvagaUi {
 
     void gradientPreview(TextView name, String css) {
         try {
-            JSONObject style = draft().put("name_gradient",css);
+            JSONObject style = draft(2,css);
             SvagaChat.preview(name,login(),style,font==0 ? null : fonts.get(font-1));
         } catch (Exception e) { name.setText("Проверьте градиент"); }
     }
 
+    JSONObject slotDraft(boolean local) throws Exception {
+        JSONObject style = draft();
+        if (local) return style;
+        if (mode != 1 && mode != 2) return null;
+        return new JSONObject().put("kind", mode==1 ? "color" : "gradient")
+                .put("value", mode==1 ? SvagaGradient.hex(color) : gradient)
+                .put("name_effects",style.get("name_effects"));
+    }
+
+    private int findId(ArrayList<JSONObject> items, String id) {
+        for (int i=0;i<items.size();i++) if (id.equals(str(items.get(i),"id"))) return i;
+        throw new IllegalArgumentException("Недоступный пресет или шрифт");
+    }
+
+    private JSONObject slotFont(JSONObject style) {
+        if (!style.has("font_preset_id")) return font==0 ? null : fonts.get(font-1);
+        String id = str(style,"font_preset_id");
+        return id.isEmpty() ? null : fonts.get(findId(fonts,id));
+    }
+
+    void slotPreview(TextView name,JSONObject style) throws Exception {
+        String id = str(style,"preset_id");
+        if (!id.isEmpty()) style.put("name_css",str(presets.get(findId(presets,id)),"css_value"));
+        SvagaChat.preview(name,login(),style,slotFont(style));
+    }
+
+    void loadSlot(JSONObject style) {
+        JSONObject face = slotFont(style);
+        int nextFont = face==null ? 0 : fonts.indexOf(face)+1;
+        String preset = str(style,"preset_id"), css = str(style,"name_gradient");
+        String plain = str(style,"name_color");
+        if (!preset.isEmpty()) mode = 3+findId(presets,preset);
+        else if (!css.isEmpty() && SvagaGradientPage.allowed(css)) { mode=2; gradient=css; }
+        else if (!plain.isEmpty()) { color=SvagaGradient.color(plain) | 0xff000000; mode=1; }
+        else if (style.optBoolean("clear_color")) mode=0;
+        else throw new IllegalArgumentException();
+        missing = false;
+        font = nextFont;
+        readEffects(style);
+        s.render(false);
+    }
+
     private void update() {
-        int id = ++revision;
         try {
             JSONObject style = draft();
             if (mode >= 3) style.put("name_css",str(presets.get(mode-3),"css_value"));
-            render(id,style,font==0 ? null : fonts.get(font-1),0);
+            SvagaChat.preview(preview,login(),style,font==0 ? null : fonts.get(font-1));
         } catch (Exception e) { preview.setText("Проверьте цвет и градиент"); }
     }
 
-    private void render(int id, JSONObject style, JSONObject type, int attempt) {
-        if (revision != id || attempt > 0 && !preview.isAttachedToWindow()) return;
-        SvagaChat.preview(preview, account.login, style, type);
-        if (attempt < 12 && (type != null || style.has("name_css")))
-            preview.postDelayed(() -> render(id,style,type,attempt+1),500);
-    }
 }

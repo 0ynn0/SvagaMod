@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga6",
+                    "Свага+ · Шрифт в профиле, предпросмотр пресетов и шрифтов, палитра и живой предпросмотр ника. Градиенты до 128 точек, слоты Сваги+ и локальные оформления.",
+                    "Svaga+ · Profile fonts, styled preset and font lists, a color picker with live nickname preview, gradients with up to 128 stops, viewer slots and local styles."},
             {"0.5.66-beta-svaga5",
                     "Свага+ · Центр зрителя в стиле настроек ReTwitch. В редакторе ника появился предпросмотр сообщения и конструктор градиентов с подвижными точками, углом и прозрачностью.",
                     "Svaga+ · Viewer center now matches ReTwitch settings. Preview your nickname in chat and customize gradient stops, angle and opacity."},
