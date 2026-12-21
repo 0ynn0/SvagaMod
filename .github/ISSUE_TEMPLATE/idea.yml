@@ -1,25 +1,25 @@
-name: "Idea / Идея"
-description: "A new feature or an improvement / Новая функция или улучшение"
+name: "Идея"
+description: "Предложить новую функцию или улучшение SvagaMod"
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        One idea per issue. Search first: if it's there, give it a 👍, that's how we see what matters most.
-        Одна идея - одна заявка. Сначала поищите похожие: если такая уже есть, поставьте ей 👍, так видно, что нужнее.
+        Посвятите заявку одной идее. Если её уже предложили, поставьте 👍 в существующей заявке. Так будет видно, какие идеи наиболее востребованы.
   - type: textarea
     id: idea
     attributes:
-      label: "What you'd like / Что хочется"
+      label: "Что вы предлагаете"
+      description: "Опишите, что вы хотите добавить или изменить в SvagaMod."
     validations:
       required: true
   - type: textarea
     id: why
     attributes:
-      label: "Why / Зачем"
-      description: "What it solves, when you'd use it / какую проблему решит, когда пригодится"
+      label: "Чем это поможет"
+      description: "Какую проблему решит ваше предложение и когда оно пригодится?"
   - type: textarea
     id: look
     attributes:
-      label: "How it could look / Как может выглядеть"
-      description: "Screenshots, sketches, how another app does it / скриншоты, наброски, как сделано в другом приложении"
+      label: "Как это может выглядеть"
+      description: "Можно приложить скриншот, набросок или пример из другого приложения."
