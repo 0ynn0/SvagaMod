@@ -28,8 +28,8 @@ final class SvagaGradientPage extends SvagaUi {
     private String css;
     private SvagaGradient g;
     private Stop selected;
-    private TextView preview, index;
-    private SeekBar position;
+    private TextView preview, index, hex, add, remove;
+    private SeekBar position, opacity;
     private Rail rail;
     private View chip;
     private boolean oldRepeat;
@@ -60,6 +60,18 @@ final class SvagaGradientPage extends SvagaUi {
         css = g.css();
         editor.gradientPreview(preview,css);
         index.setText("Точка " + (g.points.indexOf(selected)+1) + " из " + g.points.size());
+        rail.invalidate();
+    }
+
+    // Keep the touch target attached throughout dispatch, including ACTION_CANCEL.
+    private void syncSelection() {
+        index.setText("Точка " + (g.points.indexOf(selected)+1) + " из " + g.points.size());
+        position.setProgress(selected.at);
+        opacity.setProgress(Math.round((selected.color>>>24)*100f/255));
+        hex.setText(SvagaGradient.hex(selected.color | 0xff000000));
+        chip.setBackground(dot(selected.color).getBackground());
+        add.setVisibility(g.points.size()<SvagaGradient.LIMIT ? View.VISIBLE : View.GONE);
+        remove.setVisibility(g.points.size()>2 ? View.VISIBLE : View.GONE);
         rail.invalidate();
     }
 
@@ -117,34 +129,30 @@ final class SvagaGradientPage extends SvagaUi {
         tools.addView(button("›","Следующая точка",() -> cycle(1)),dp(48),dp(48));
         panel.addView(tools);
         LinearLayout actions = box(false);
-        if (g.points.size()<SvagaGradient.LIMIT) {
-            TextView add = button("+ Добавить точку","Добавить точку",() -> {
-                selected = g.add();
-                rebuild();
-            });
-            add.setTextSize(15);
-            add.setTextColor(android.graphics.Color.WHITE);
-            add.setBackground(SettingsScreen.rounded(s.accent,dp(12)));
-            add.setMinHeight(dp(44));
-            fill(actions,add);
-        }
-        if (g.points.size()>2) {
-            TextView remove = button("Удалить","Удалить точку",() -> {
-                int old = g.points.indexOf(selected);
-                g.points.remove(selected);
-                selected = g.points.get(Math.max(0,old-1));
-                rebuild();
-            });
-            remove.setTextSize(15);
-            remove.setTextColor(0xffeb5757);
-            actions.addView(remove,dp(100),dp(44));
-        }
+        add = button("+ Добавить точку","Добавить точку",() -> {
+            selected = g.add();
+            rebuild();
+        });
+        add.setTextSize(15);
+        add.setTextColor(android.graphics.Color.WHITE);
+        add.setBackground(SettingsScreen.rounded(s.accent,dp(12)));
+        add.setMinHeight(dp(44));
+        fill(actions,add);
+        remove = button("Удалить","Удалить точку",() -> {
+            int old = g.points.indexOf(selected);
+            g.points.remove(selected);
+            selected = g.points.get(Math.max(0,old-1));
+            rebuild();
+        });
+        remove.setTextSize(15);
+        remove.setTextColor(0xffeb5757);
+        actions.addView(remove,dp(100),dp(44));
         actions.setPadding(dp(8),dp(4),dp(8),dp(12));
         panel.addView(actions);
         index.setOnClickListener(v -> selectPoint());
         s.addToCard(panel);
         chip = dot(selected.color);
-        option("Цвет точки",SvagaGradient.hex(selected.color | 0xff000000),chip,
+        hex = option("Цвет точки",SvagaGradient.hex(selected.color | 0xff000000),chip,
                 () -> new SvagaColor(this,"Цвет точки",selected.color,
                         (nick,rgb) -> editor.gradientPreview(nick,g.css(selected,rgb)), v -> {
                     selected.color = (v & 0xffffff) | (selected.color & 0xff000000);
@@ -155,14 +163,19 @@ final class SvagaGradientPage extends SvagaUi {
             position.setProgress(selected.at);
             changed();
         },null,() -> exact("Позиция, %",Math.round(selected.at/100f),100,false,n -> {g.move(selected,n*100); rebuild();}));
-        slider("Непрозрачность",100,Math.round((selected.color>>>24)*100f/255),n -> n+"%",n -> {
+        opacity = slider("Непрозрачность",100,Math.round((selected.color>>>24)*100f/255),n -> n+"%",n -> {
             selected.color = (Math.round(n*255f/100)<<24) | (selected.color & 0xffffff);
             chip.setBackground(dot(selected.color).getBackground());
             changed();
         },null,null);
+        syncSelection();
         s.hint("Коснитесь свободного места на шкале, чтобы добавить точку. Перетащите её или задайте позицию числом.");
         s.action("Все точки", "Выбрать цвет даже на совпадающих позициях", this::selectPoint);
         if (g.points.size()<SvagaGradient.LIMIT) s.action("Дублировать точку","Для резкой границы между цветами",() -> {
+            if (g.points.size()>=SvagaGradient.LIMIT) {
+                android.widget.Toast.makeText(c,"Достигнут лимит точек",android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
             Stop copy = new Stop(selected.color,selected.at);
             g.points.add(g.points.indexOf(selected)+1,copy);
             selected = copy;
@@ -186,7 +199,7 @@ final class SvagaGradientPage extends SvagaUi {
                 .setSingleChoiceItems(labels,g.points.indexOf(selected),(d,i) -> {
                     d.dismiss();
                     selected = g.points.get(i);
-                    s.render(true);
+                    syncSelection();
                 }).setNegativeButton("Отмена",null).show();
     }
 
@@ -202,7 +215,7 @@ final class SvagaGradientPage extends SvagaUi {
     private void cycle(int delta) {
         int size = g.points.size();
         selected = g.points.get((g.points.indexOf(selected)+delta+size)%size);
-        s.render(true);
+        syncSelection();
     }
 
     private void exact(String name,int current,int max,boolean angle,IntConsumer change) {
@@ -277,6 +290,11 @@ final class SvagaGradientPage extends SvagaUi {
         private final SvagaGradientPage page;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int inset;
+        private final int slop;
+        private int pointer = MotionEvent.INVALID_POINTER_ID;
+        private Stop previous, target;
+        private int oldIndex, oldPosition;
+        private String oldCss;
         private boolean moved;
         private float start;
 
@@ -284,6 +302,7 @@ final class SvagaGradientPage extends SvagaUi {
             super(ui.c);
             this.gradient = gradient;
             this.page = page;
+            slop = android.view.ViewConfiguration.get(ui.c).getScaledTouchSlop();
             inset = page==null ? 0 : ui.dp(16);
             if (page != null) setContentDescription("Шкала градиента");
         }
@@ -317,39 +336,75 @@ final class SvagaGradientPage extends SvagaUi {
             paint.setAlpha(255);
         }
 
+        private int at(float px) {
+            int value = Math.round(100*(px-inset)/(getWidth()-2*inset))*100;
+            return Math.max(0, Math.min(SvagaGradient.END,value));
+        }
+
+        private void begin(MotionEvent event) {
+            pointer = event.getPointerId(0);
+            start = event.getX();
+            moved = false;
+            previous = target = page.selected;
+            oldCss = page.css;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            for (Stop p : gradient.points)
+                if (Math.abs(start-x(p))<Math.abs(start-x(target))) target = p;
+            if (Math.abs(start-x(target))>page.dp(15) && gradient.points.size()<SvagaGradient.LIMIT) {
+                oldIndex = -1;
+                page.selected = target = gradient.insert(at(start));
+                page.changed();
+            } else {
+                oldIndex = gradient.points.indexOf(target);
+                oldPosition = target.at;
+                page.selected = target;
+            }
+            page.syncSelection();
+        }
+
+        private void finish(boolean cancel) {
+            pointer = MotionEvent.INVALID_POINTER_ID;
+            if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(false);
+            if (cancel) {
+                // Restore exact stop order at hard edges and preserve the original CSS.
+                gradient.points.remove(target);
+                if (oldIndex>=0) {
+                    target.at = oldPosition;
+                    gradient.points.add(oldIndex,target);
+                }
+                page.selected = previous;
+                page.css = oldCss;
+                page.editor.gradientPreview(page.preview,oldCss);
+                page.syncSelection();
+            } else if (!moved) performClick();
+        }
+
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (page==null || getWidth()<=2*inset) return false;
-            float px = event.getX();
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    start = px;
-                    moved = false;
-                    getParent().requestDisallowInterceptTouchEvent(true);
-                    for (Stop p : gradient.points)
-                        if (Math.abs(px-x(p))<Math.abs(px-x(page.selected))) page.selected = p;
-                    if (Math.abs(px-x(page.selected))>page.dp(15) && gradient.points.size()<SvagaGradient.LIMIT) {
-                        int at = Math.round(100*(px-inset)/(getWidth()-2*inset))*100;
-                        page.selected = gradient.insert(Math.max(0,Math.min(SvagaGradient.END,at)));
-                        page.changed();
-                    }
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (Math.abs(px-start)>page.dp(2)) moved = true;
-                    if (moved) {
-                        gradient.move(page.selected,Math.round(100*(px-inset)/(getWidth()-2*inset))*100);
-                        page.position.setProgress(page.selected.at);
-                        page.changed();
-                    }
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    getParent().requestDisallowInterceptTouchEvent(false);
-                    if (!moved) performClick();
-                    page.s.render(true);
-                    return true;
-                default: return true;
+            int action = event.getActionMasked();
+            if (action==MotionEvent.ACTION_DOWN) {
+                begin(event);
+                return true;
             }
+            if (pointer==MotionEvent.INVALID_POINTER_ID) return true;
+            int i = event.findPointerIndex(pointer);
+            if (action==MotionEvent.ACTION_CANCEL || i<0) {
+                finish(true);
+                return true;
+            }
+            boolean up = action==MotionEvent.ACTION_UP ||
+                    (action==MotionEvent.ACTION_POINTER_UP && event.getActionIndex()==i);
+            if (action==MotionEvent.ACTION_MOVE || up) {
+                float px = event.getX(i);
+                if (Math.abs(px-start)>slop) moved = true;
+                if (moved && target.at!=at(px)) {
+                    gradient.move(target,at(px));
+                    page.position.setProgress(target.at);
+                    page.changed();
+                }
+                if (up) finish(false);
+            }
+            return true;
         }
 
         @Override public boolean performClick() { super.performClick(); return true; }

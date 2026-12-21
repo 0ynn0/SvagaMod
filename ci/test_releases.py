@@ -24,7 +24,7 @@ class TestRelease(unittest.TestCase):
             return r.check()
 
     def test_hotfix_and_repeat(self):
-        installed = fork(r.BASE + "-svaga5")
+        installed = fork(r.BASE + "-svaga6")
         installed["body"] = "Android versionCode: 3200010\r\n"
         self.assertEqual(self.run_check(r.BASE, [installed])["minimum"],3200010)
         self.assertEqual(self.run_check(r.BASE, [installed])["newer"],"true")

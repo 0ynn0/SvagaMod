@@ -100,12 +100,13 @@ class SvagaUi {
         return nick;
     }
 
-    void option(String name, String label, View icon, Runnable click) {
+    TextView option(String name, String label, View icon, Runnable click) {
         LinearLayout row = row();
         fill(row, s.text(name, 15.5f, s.fg));
         if (icon != null) row.addView(icon);
+        TextView desc = null;
         if (label != null) {
-            TextView desc = value(label);
+            desc = value(label);
             desc.setMaxWidth(dp(145));
             desc.setPadding(dp(6),0,0,0);
             row.addView(desc);
@@ -113,6 +114,7 @@ class SvagaUi {
         row.addView(s.chevron(s.fgDim));
         link(row, click);
         s.addToCard(row);
+        return desc;
     }
 
     View dot(int color) {

@@ -77,6 +77,37 @@ final class SvagaEditor extends SvagaUi {
         return selected;
     }
 
+    private JSONObject previewStyle(int choice) throws Exception {
+        JSONObject style = draft(choice,gradient);
+        if (choice>=3) style.put("name_css",str(presets.get(choice-3),"css_value"));
+        return style;
+    }
+
+    private JSONObject faceAt(int choice) {
+        return choice==0 ? null : fonts.get(choice-1);
+    }
+
+    private static final java.util.regex.Pattern FONT_FAMILY = java.util.regex.Pattern.compile(
+            "(?:^|;)\\s*font-family\\s*:\\s*['\"]?([^,'\";!]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private JSONObject presetFace(int choice) {
+        if (choice<3) return faceAt(font);
+        JSONObject preset = presets.get(choice-3);
+        JSONObject embedded = preset.optJSONObject("font_preset");
+        if (embedded!=null && !str(embedded,"font_family").isEmpty()) return embedded;
+        String id = str(preset,"font_preset_id");
+        if (id.isEmpty()) id = str(embedded,"id");
+        for (JSONObject item : fonts) if (id.equals(str(item,"id"))) return item;
+        String family = str(preset,"font_family");
+        if (family.isEmpty()) {
+            java.util.regex.Matcher m = FONT_FAMILY.matcher(str(preset,"css_value"));
+            if (m.find()) family = m.group(1).trim();
+        }
+        for (JSONObject item : fonts) if (family.equalsIgnoreCase(str(item,"font_family"))) return item;
+        // Color-only presets keep the nickname's independently selected font.
+        return faceAt(font);
+    }
+
     private void choose(String name, ArrayList<String> labels, int selected, IntConsumer change) {
         option(name, labels.get(selected), null, () -> {
             AlertDialog.Builder dialog = new AlertDialog.Builder(c).setTitle(name);
@@ -84,15 +115,10 @@ final class SvagaEditor extends SvagaUi {
                     android.R.layout.simple_list_item_single_choice, labels) {
                 @Override public View getView(int i, View recycled, ViewGroup parent) {
                     TextView row = (TextView) super.getView(i,recycled,parent);
-                    JSONObject style = new JSONObject(), face = null;
-                    if (labels == faces && i>0) face = fonts.get(i-1);
-                    if (labels == modes) {
-                        try {
-                            if (i==1) style.put("name_color",SvagaGradient.hex(color));
-                            if (i==2) style.put("name_gradient",gradient);
-                            if (i>=3) style.put("name_css",str(presets.get(i-3),"css_value"));
-                        } catch (org.json.JSONException invalid) { style = new JSONObject(); }
-                    }
+                    JSONObject style;
+                    try { style = previewStyle(labels==modes ? i : mode); }
+                    catch (Exception invalid) { style = new JSONObject(); }
+                    JSONObject face = labels==faces ? faceAt(i) : presetFace(i);
                     SvagaChat.preview(row,labels.get(i),style,face);
                     return row;
                 }
@@ -222,9 +248,7 @@ final class SvagaEditor extends SvagaUi {
 
     private void update() {
         try {
-            JSONObject style = draft();
-            if (mode >= 3) style.put("name_css",str(presets.get(mode-3),"css_value"));
-            SvagaChat.preview(preview,login(),style,font==0 ? null : fonts.get(font-1));
+            SvagaChat.preview(preview,login(),previewStyle(mode),faceAt(font));
         } catch (Exception e) { preview.setText("Проверьте цвет и градиент"); }
     }
 

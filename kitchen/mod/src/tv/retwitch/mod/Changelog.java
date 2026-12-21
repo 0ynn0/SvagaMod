@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga7",
+                    "Свага+ · Исправлен вылет при касании точки градиента. Пресеты показаны своим шрифтом или шрифтом ника, а шрифты — в текущем цвете или градиенте.",
+                    "Svaga+ · Fixed a crash when tapping a gradient stop. Preset labels use their own font or your nickname font. Fonts show the current nickname color or gradient."},
             {"0.5.66-beta-svaga6",
                     "Свага+ · Шрифт в профиле, предпросмотр пресетов и шрифтов, палитра и живой предпросмотр ника. Градиенты до 128 точек, слоты Сваги+ и локальные оформления.",
                     "Svaga+ · Profile fonts, styled preset and font lists, a color picker with live nickname preview, gradients with up to 128 stops, viewer slots and local styles."},
