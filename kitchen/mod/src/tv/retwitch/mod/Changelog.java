@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga8",
+                    "В настройках мода у раздела «Свага+» появилась фирменная иконка с уткой.",
+                    "The Svaga+ section in mod settings now has its own duck icon."},
             {"0.5.66-beta-svaga7",
                     "Свага+ · Исправлен вылет при касании точки градиента. Пресеты показаны своим шрифтом или шрифтом ника, а шрифты — в текущем цвете или градиенте.",
                     "Svaga+ · Fixed a crash when tapping a gradient stop. Preset labels use their own font or your nickname font. Fonts show the current nickname color or gradient."},

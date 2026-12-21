@@ -12,7 +12,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 7
+REVISION = 8
 SUFFIX = f"-svaga{REVISION}"
 
 
@@ -103,8 +103,9 @@ def publish():
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
     changes = ""
-    if name + SUFFIX == "0.5.66-beta-svaga7":
-        changes = ("- Исправлен вылет при касании точки градиента. При отмене жеста возвращается прежнее положение точки.\n"
+    if name + SUFFIX == "0.5.66-beta-svaga8":
+        changes = ("- У раздела «Свага+» появилась иконка с уткой.\n\nИзменения из svaga7\n\n"
+                   "- Исправлен вылет при касании точки градиента. При отмене жеста возвращается прежнее положение точки.\n"
                    "- Названия пресетов используют шрифт пресета или выбранный шрифт ника, если у пресета своего нет.\n"
                    "- В списке шрифтов сразу виден текущий цвет, градиент или пресет ника.\n\n")
     notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n{changes}"

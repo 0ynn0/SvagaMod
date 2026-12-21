@@ -111,6 +111,7 @@ final class SettingsScreen {
         String after;
         String note;
         String glyph;
+        android.graphics.Bitmap artwork;
         int tint;
     }
 
@@ -692,6 +693,12 @@ final class SettingsScreen {
     SettingsScreen tile(String glyph, int tint) {
         next.glyph = glyph;
         next.tint = tint;
+        return this;
+    }
+
+    /** Full-color artwork occupies the same square as a tinted glyph tile. */
+    SettingsScreen tile(android.graphics.Bitmap artwork) {
+        next.artwork = artwork;
         return this;
     }
 
@@ -2175,8 +2182,8 @@ final class SettingsScreen {
         LinearLayout main = new LinearLayout(context);
         main.setGravity(Gravity.CENTER_VERTICAL);
         main.setPadding(dp(16), dp(11), detail != null ? dp(8) : dp(16), dp(11));
-        if (extra.glyph != null) {
-            main.addView(tileView(extra.glyph, extra.tint));
+        if (extra.glyph != null || extra.artwork != null) {
+            main.addView(tileView(extra));
         }
         main.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(main, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -2311,10 +2318,17 @@ final class SettingsScreen {
 
     // ---- helpers ----
 
-    private View tileView(String name, int tint) {
-        ImageView tile = glyph(name, Color.WHITE, 20);
-        tile.setBackground(rounded(tint, dp(9)));
-        tile.setPadding(dp(7), dp(7), dp(7), dp(7));
+    private View tileView(Extra extra) {
+        ImageView tile;
+        if (extra.artwork != null) {
+            tile = new ImageView(context);
+            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.setImageBitmap(extra.artwork);
+        } else {
+            tile = glyph(extra.glyph, Color.WHITE, 20);
+            tile.setBackground(rounded(extra.tint, dp(9)));
+            tile.setPadding(dp(7), dp(7), dp(7), dp(7));
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
         lp.rightMargin = dp(14);
         tile.setLayoutParams(lp);
