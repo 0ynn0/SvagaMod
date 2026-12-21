@@ -23,6 +23,7 @@ class TestRelease(unittest.TestCase):
         with patch.dict(os.environ, GITHUB_OUTPUT=""), patch.object(r, "api", side_effect=[upstream(target), prior]):
             return r.check()
 
+    @patch.object(r, "REVISION", 10)
     def test_hotfix_and_repeat(self):
         old = fork(r.BASE + "-svaga9")
         old["body"] = "Android versionCode: 3200010\r\n"
@@ -34,7 +35,11 @@ class TestRelease(unittest.TestCase):
             planned = self.run_check(r.BASE, [last])
             self.assertEqual(planned["mod_version"], "0.11.0")
             self.assertEqual(planned["newer"], "true")
+            released = dict(tag_name="svaga-0.11.0", draft=False, body=f"ReTwitch: {r.BASE}\n")
+            self.assertEqual(self.run_check(r.BASE, [last, released])["newer"], "false")
+            self.assertEqual(self.run_check("0.5.67-beta", [released])["mod_version"], "0.12.0")
 
+    @patch.object(r, "REVISION", 10)
     def test_archive_tags(self):
         tags = [f"svaga-0.{i:02d}.0" for i in range(5, 12)]
         self.assertEqual(tags, sorted(tags))

@@ -20,6 +20,8 @@ public final class SvagaReleaseSelfCheck {
         String v = "0.11.0";
         assert SvagaReleases.newer("0.10.0", "0.9.0");
         assert SvagaReleases.newer(v, "0.10.0");
+        assert SvagaReleases.newer("0.12.0", v);
+        assert SvagaReleases.download("0.12.0").endsWith("/svaga-0.12.0/SvagaMod-0.12.0.apk");
         assert SvagaReleases.newer("0.100.0", "0.99.0");
         assert SvagaReleases.newer("0.11.1", v);
         assert SvagaReleases.newer("1.0.0", "0.99.0");

@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.11.0",
+                    "SvagaMod распознаёт новые теги GitHub и загружает APK с номером версии в имени файла. Следующие обновления можно установить из приложения.",
+                    "SvagaMod now recognizes the new GitHub tags and downloads versioned APK files. Future updates can be installed from the app."},
             {"0.10.0",
                     "Диагностические логи, тестовые отчёты и резервные копии теперь подписаны SvagaMod. Прежние файлы настроек по-прежнему можно импортировать.",
                     "Diagnostic logs, test crash reports and settings backups now use the SvagaMod name. Earlier settings backups can still be imported."},
