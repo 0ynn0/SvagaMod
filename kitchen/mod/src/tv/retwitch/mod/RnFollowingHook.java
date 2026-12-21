@@ -24,7 +24,7 @@ import java.util.List;
  */
 public final class RnFollowingHook {
 
-    private static final String TAG = "ReTwitch/RnFollowing";
+    private static final String TAG = "SvagaMod/RnFollowing";
     /** Twitch's own watch streak tag on Following cards, off behind its flag and experiment. */
     private static final String STREAK_FLAGS = "{\"ultralight_following_ws_tag\":true,\"ws-following-tab\":\"treatment\"}";
     private static final String SECTIONS_QUERY = "query MwebFollowingTabSections";

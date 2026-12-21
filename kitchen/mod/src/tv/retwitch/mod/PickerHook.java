@@ -609,8 +609,8 @@ public final class PickerHook {
             // A failed or not yet finished load: kick it; refreshSections puts the section in.
             EmoteCache.ensureChannelLoaded(ChannelTracker.getCurrentChannelId(), "picker");
             Toast.makeText(ctx, Strings.pickf(
-                    "ReTwitch: эмоуты %s ещё грузятся, откройте панель заново через пару секунд",
-                    "ReTwitch: %s emotes are still loading, reopen the picker in a few seconds", provider),
+                    "SvagaMod: эмоуты %s ещё грузятся, откройте панель заново через пару секунд",
+                    "SvagaMod: %s emotes are still loading, reopen the picker in a few seconds", provider),
                     Toast.LENGTH_SHORT).show();
             return;
         }

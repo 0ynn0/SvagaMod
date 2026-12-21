@@ -68,7 +68,7 @@ final class AboutPage {
                 () -> SettingsHook.showChangelog(c), () -> {
                     ClipboardManager clipboard = c.getSystemService(ClipboardManager.class);
                     if (clipboard != null) {
-                        clipboard.setPrimaryClip(ClipData.newPlainText("ReTwitch", BuildInfo.VERSION_NAME));
+                        clipboard.setPrimaryClip(ClipData.newPlainText(SvagaDiagnostics.NAME, BuildInfo.VERSION_NAME));
                         if (Build.VERSION.SDK_INT < 33) {
                             Toast.makeText(c, Strings.pick("Версия скопирована", "Version copied"), Toast.LENGTH_SHORT).show();
                         }

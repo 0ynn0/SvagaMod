@@ -181,7 +181,7 @@ final class QuickSetup {
                 toggle(Toggles.NO_AUTOPLAY), optional(Toggles.BATTERY_LABEL), optional(Toggles.PIP_REPLAY)));
         steps.add(new Step(t("Прокси плейлиста", "Playlist proxy"),
                 t("Через прокси мод запрашивает только список доступных разрешений. Видео загружается напрямую с Twitch. Выбранный вручную сервер сохранится.",
-                        "ReTwitch uses the proxy only to request the available resolutions. Video loads directly from Twitch. Any server you selected manually stays selected."),
+                        "SvagaMod uses the proxy only to request the available resolutions. Video loads directly from Twitch. Any server you selected manually stays selected."),
                 0,
                 new Item(t("Разблокировать исходное качество", "Unlock source quality"), () -> ProxySettings.getSelected().isActive(),
                         (c, on) -> ProxySettings.setSelected(c, on ? ProxyBackend.AUTO : ProxyBackend.DISABLED),
@@ -431,8 +431,8 @@ final class QuickSetup {
         TextView title = text(t("Готово", "All set"), 28, fg);
         title.setTypeface(medium);
         body.addView(title);
-        String message = t("Остальное - в настройках мода: Профиль > Настройки > ReTwitch. Пройти быструю настройку ещё раз можно там же.",
-                "Everything else is in the mod's settings: Profile > Settings > ReTwitch. Quick setup can be run again from there.");
+        String message = t("Остальное - в настройках мода: Профиль > Настройки > SvagaMod. Пройти быструю настройку ещё раз можно там же.",
+                "Everything else is in the mod's settings: Profile > Settings > SvagaMod. Quick setup can be run again from there.");
         if (restartNeeded) {
             message += "\n\n" + t("Часть изменений заработает после перезапуска приложения.",
                     "Some changes take effect after the app restarts.");

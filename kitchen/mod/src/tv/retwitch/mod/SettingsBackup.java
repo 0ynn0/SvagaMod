@@ -57,6 +57,7 @@ import java.util.TreeSet;
  */
 public final class SettingsBackup {
 
+    // Keep the shared wire identifier so previous releases can also read new exports.
     static final String FORMAT = "retwitch-settings";
     static final int VERSION = 1;
     private static final String PREFIX = "retwitch_";
@@ -78,7 +79,7 @@ public final class SettingsBackup {
     }
 
     static void exportTo(Context context) {
-        String name = "retwitch-settings-" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ".json";
+        String name = SvagaDiagnostics.NAME + "-settings-" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ".json";
         pick(context, new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), REQ_EXPORT);
     }
@@ -156,7 +157,7 @@ public final class SettingsBackup {
                         }
                     }
                 });
-            }, "retwitch-backup").start();
+            }, "SvagaMod-backup").start();
         }
     }
 
@@ -190,13 +191,13 @@ public final class SettingsBackup {
         } catch (Exception ignored) {
             // informational only
         }
-        return new JSONObject().put("format", FORMAT).put("version", VERSION)
+        return new JSONObject().put("app", SvagaDiagnostics.NAME).put("format", FORMAT).put("version", VERSION)
                 .put("mod", BuildInfo.VERSION_NAME).put("twitch", twitch).put("exported", System.currentTimeMillis())
                 .put("experiments", experiments).put("prefs", prefs)
                 .put("appIcon", AppIcon.backup(context)).put("twitchLanguage", TwitchLanguage.selected(context));
     }
 
-    /** @return how many values were restored, or -1 when the text is not a ReTwitch settings backup. */
+    /** @return how many values were restored, or -1 when the text is not a compatible settings backup. */
     static int restore(Context context, String text) throws JSONException {
         JSONObject root;
         try {

@@ -37,7 +37,7 @@ import io.appmetrica.analytics.AppMetricaConfig;
  */
 public final class CrashReporter {
 
-    private static final String TAG = "RTcrash";
+    private static final String TAG = "SvagaMod/Crash";
 
     /**
      * AppMetrica application API key. Client-side key (it only lets the app
@@ -79,6 +79,8 @@ public final class CrashReporter {
                     .withCrashReporting(true)
                     .withLocationTracking(false)
                     .withAdvIdentifiersTracking(false)
+                    .withAppEnvironmentValue("modName", SvagaDiagnostics.NAME)
+                    .withErrorEnvironmentValue("modName", SvagaDiagnostics.NAME)
                     .withAppEnvironmentValue("twitchVersion", twitchVersion)
                     .withErrorEnvironmentValue("twitchVersion", twitchVersion)
                     // Device vs. resource locale: several crashes (e.g. the annotation-
@@ -122,7 +124,7 @@ public final class CrashReporter {
             if (t == null || !started) {
                 return;
             }
-            String scope = tag != null ? tag : TAG;
+            String scope = tag != null ? SvagaDiagnostics.NAME + "/" + tag : TAG;
             // The group name drops URLs and long numbers (timings, ids): each URL was its own group. The message keeps them.
             String identifier = where != null
                     ? scope + ": " + where.replaceAll("https?://\\S+", "<url>").replaceAll("\\d{2,}", "N") : scope;

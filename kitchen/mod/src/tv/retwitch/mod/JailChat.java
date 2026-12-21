@@ -284,7 +284,7 @@ public final class JailChat {
         watchdogPing = 0;
         watchdogRestUntil = now + WATCHDOG_REST_MS;
         Log.w(TAG, "watchdog: no IRC frame for " + (now - last) / 1000 + " s and no answer to a PING, dropping the chat socket");
-        new Thread(() -> failIrcSocket(collector), "ReTwitch-chat-watchdog").start();
+        new Thread(() -> failIrcSocket(collector), "SvagaMod-chat-watchdog").start();
     }
 
     /**
@@ -303,7 +303,7 @@ public final class JailChat {
                 Object socket = f.get(wrapper);
                 Method fail = socket == null ? null : failMethod(socket.getClass());
                 if (fail != null) {
-                    fail.invoke(socket, new java.io.IOException("ReTwitch chat watchdog: no answer to PING"), null);
+                    fail.invoke(socket, new java.io.IOException("SvagaMod chat watchdog: no answer to PING"), null);
                     return;
                 }
             }

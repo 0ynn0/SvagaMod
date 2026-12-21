@@ -1,7 +1,6 @@
 package tv.retwitch.mod;
 
 import android.content.Context;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
@@ -17,7 +16,7 @@ import java.util.Locale;
 
 /**
  * Diagnostics for "a permanently banned user's message disappears" ({@link Toggles#BAN_DIAG_LOG},
- * Downloads/{@code ReTwitch-bans-*.txt} and logcat {@code RTBanDiag}): the clear events, and for
+ * Downloads/{@code SvagaMod-bans-*.txt} and logcat {@code RTBanDiag}): the clear events, and for
  * a minute after a ban / timeout / delete every chat row bound with that login in it (holder,
  * visibility, text) and what the deleted-message styling made of it. Off: nothing runs.
  * shortcut: a debugging aid for one report -- remove once the cause is found.
@@ -60,12 +59,11 @@ final class BanDiag {
         if (writer != null) {
             return fileName;
         }
-        String name = "ReTwitch-bans-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".txt";
+        String name = SvagaDiagnostics.logName("bans");
         try {
             writer = new OutputStreamWriter(tv.retwitch.mod.ads.VaftLog.openDownload(context, name), StandardCharsets.UTF_8);
             fileName = name;
-            log("log started: ReTwitch " + BuildInfo.VERSION_NAME + ", Android " + Build.VERSION.RELEASE + ", "
-                    + Build.MANUFACTURER + " " + Build.MODEL + ", deleted mode " + ChatSettings.getDeletedMode());
+            log(SvagaDiagnostics.logHeader() + ", deleted mode " + ChatSettings.getDeletedMode());
         } catch (Throwable t) {
             Log.w(TAG, "could not create the log file", t);
         }

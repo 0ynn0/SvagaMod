@@ -167,7 +167,7 @@ public final class RecordService extends Service {
     private void check() {
         lastCheck = SystemClock.elapsedRealtime();
         final PowerManager.WakeLock brief = ((PowerManager) getSystemService(POWER_SERVICE))
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ReTwitch:record-check");
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SvagaMod:record-check");
         brief.acquire(30_000);
         final Context app = getApplicationContext();
         new Thread(() -> {
@@ -213,11 +213,11 @@ public final class RecordService extends Service {
     private void locks(boolean on) {
         if (on && wake == null) {
             wake = ((PowerManager) getSystemService(POWER_SERVICE))
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ReTwitch:record");
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SvagaMod:record");
             wake.acquire();
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             if (wm != null) {
-                wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ReTwitch:record");
+                wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "SvagaMod:record");
                 wifi.acquire();
             }
         } else if (!on && wake != null) {
@@ -281,7 +281,7 @@ public final class RecordService extends Service {
         } else {
             int channels = AutoRecord.enabledCount();
             b.setSmallIcon(AppContext.notificationIcon(this, android.R.drawable.presence_video_away))
-                    .setContentTitle(Strings.pick("ReTwitch ждёт эфира", "ReTwitch is waiting for streams"))
+                    .setContentTitle(Strings.pick("SvagaMod ждёт эфира", "SvagaMod is waiting for streams"))
                     .setContentText(AutoRecord.waitingLine(this, channels))
                     .addAction(action(ACTION_AUTO_OFF, null, android.R.drawable.ic_menu_close_clear_cancel,
                             Strings.pick("Выключить", "Turn off")));

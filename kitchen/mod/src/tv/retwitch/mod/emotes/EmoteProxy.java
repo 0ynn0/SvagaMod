@@ -253,7 +253,7 @@ public final class EmoteProxy {
         ExecutorService pool = Executors.newFixedThreadPool(CANDIDATE_BASES.length, new ThreadFactory() {
             @Override
             public Thread newThread(Runnable r) {
-                Thread thread = new Thread(r, "ReTwitch-EmoteProxyProbe");
+                Thread thread = new Thread(r, "SvagaMod-EmoteProxyProbe");
                 thread.setDaemon(true);
                 return thread;
             }

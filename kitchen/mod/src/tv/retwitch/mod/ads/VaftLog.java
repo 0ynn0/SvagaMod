@@ -24,7 +24,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 
 import tv.retwitch.mod.AppContext;
-import tv.retwitch.mod.BuildInfo;
+import tv.retwitch.mod.SvagaDiagnostics;
 import tv.retwitch.mod.CrashReporter;
 import tv.retwitch.mod.Toggles;
 import tv.retwitch.mod.emotes.EmoteLog;
@@ -161,12 +161,11 @@ public final class VaftLog {
     }
 
     private static void start(Context context) {
-        String name = "ReTwitch-vaft-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".txt";
+        String name = SvagaDiagnostics.logName("vaft");
         try {
             writer = new OutputStreamWriter(openDownload(context, name), StandardCharsets.UTF_8);
             fileName = name;
-            log("log started: ReTwitch " + BuildInfo.VERSION_NAME + ", Android " + Build.VERSION.RELEASE
-                    + " (SDK " + Build.VERSION.SDK_INT + "), " + Build.MANUFACTURER + " " + Build.MODEL);
+            log(SvagaDiagnostics.logHeader());
             EmoteLog.start(IO);
         } catch (Throwable t) {
             Log.w(TAG, "could not create the log file", t);

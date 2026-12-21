@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga10",
+                    "Диагностические логи, тестовые отчёты и резервные копии теперь подписаны SvagaMod. Прежние файлы настроек по-прежнему можно импортировать.",
+                    "Diagnostic logs, test crash reports and settings backups now use the SvagaMod name. Earlier settings backups can still be imported."},
             {"0.5.66-beta-svaga9",
                     "Из настроек убраны блок новостей и поддержки, его ссылки и карточка сбора на Boosty.",
                     "Removed the news and support links and the Boosty fundraiser card from settings."},

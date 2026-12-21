@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Simple on/off feature switches shown as checkbox groups in the ReTwitch
+ * Simple on/off feature switches shown as checkbox groups in the SvagaMod
  * menu (the settings screen). Switches default to off, except bug fixes
  * ({@code defaultOn}). Read from injected hooks via {@link #on}, which never throws.
  */
@@ -202,8 +202,8 @@ public final class Toggles {
             "Запоминать размер мини-плеера", "Remember mini player size", false)
             .about("Выбранный размер сохраняется после перезапуска и в резервной копии",
                     "Keep the selected size after restarting and in settings backups")
-            .compare("Размер хранит только Twitch", "ReTwitch сохраняет размер, выбранный щипком или в настройках",
-                    "Only Twitch remembers the size", "ReTwitch saves the size chosen with a pinch or in settings")
+            .compare("Размер хранит только Twitch", "SvagaMod сохраняет размер, выбранный щипком или в настройках",
+                    "Only Twitch remembers the size", "SvagaMod saves the size chosen with a pinch or in settings")
             .note("Только мини-плеер внутри приложения, не системная картинка в картинке.",
                     "Only the mini player inside the app, not the system picture-in-picture window.")
             .asNew("0.5.53-beta");
@@ -651,12 +651,12 @@ public final class Toggles {
             .compare("Меню рядом с названием", "Название без меню", "Menu beside the title", "Title without the menu")
             .asNew("0.5.42-beta");
     public static final Toggle BLACK_BACKGROUND = new Toggle("black_background", "Чёрный фон в тёмной теме", "Pitch black background in dark mode", true)
-            .about("Чисто чёрный фон Twitch и ReTwitch, включая тему Material You",
-                    "Use a pitch black background in Twitch and ReTwitch, including with Material You")
+            .about("Чисто чёрный фон Twitch и SvagaMod, включая тему Material You",
+                    "Use a pitch black background in Twitch and SvagaMod, including with Material You")
             .compare("Тёмно-серый фон", "Чёрный фон", "Dark grey background", "Black background")
             .note("Для Android 11 и новее", "Android 11 or later").asNew("0.5.52-beta");
     public static final Toggle SYSTEM_PALETTE = new Toggle("settings_system_palette", "Тема Material You", "Material You theme", true)
-            .about("Цвета обоев или выбранная палитра для Twitch и ReTwitch", "Choose wallpaper colours or a palette for Twitch and ReTwitch")
+            .about("Цвета обоев или выбранная палитра для Twitch и SvagaMod", "Choose wallpaper colours or a palette for Twitch and SvagaMod")
             .compare("Фиолетовые переключатели", "Переключатели в цвет палитры", "Purple switches", "Switches match your palette")
             .note("Для Android 12 и новее. Выбранные цвета применятся после перезапуска", "Android 12 or later. Your selected colours apply after restart")
             .asNew("0.5.43-beta");

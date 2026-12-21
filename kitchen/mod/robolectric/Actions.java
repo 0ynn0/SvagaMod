@@ -359,6 +359,72 @@ public class Actions {
    assertEquals("radial-gradient(circle, #9146ff 0%, #ffbb00 63%, #00c8ff 100%)",MockApi.body.getString("name_gradient"));
    assertFalse(MockApi.body.has("name_color"));
  }
+ @Implements(value=tv.retwitch.mod.ads.VaftLog.class,isInAndroidSdk=false)
+ public static class LogDownloads {
+   static final java.util.Map<String,java.io.ByteArrayOutputStream> files=new java.util.HashMap<>();
+   @Implementation public static java.io.OutputStream openDownload(android.content.Context c,String name) {
+     java.io.ByteArrayOutputStream stream=new java.io.ByteArrayOutputStream();
+     files.put(name,stream);
+     return stream;
+   }
+ }
+ @Config(shadows=LogDownloads.class)
+ @Test public void svagaLogFilesAndHeaders() throws Exception {
+   String vaft=tv.retwitch.mod.ads.VaftLog.setEnabled(a,true);
+   assertNotNull(vaft);
+   assertEquals(vaft,tv.retwitch.mod.ads.VaftLog.setEnabled(a,false));
+   String ui=UiStallLog.setEnabled(a,true);
+   assertNotNull(ui);
+   assertEquals(ui,UiStallLog.setEnabled(a,false));
+   String bans=BanDiag.setEnabled(a,true);
+   assertNotNull(bans);
+   assertEquals(bans,BanDiag.setEnabled(a,false));
+   String[] names={vaft,ui,bans}, kinds={"vaft","ui","bans"};
+   for (int i=0;i<names.length;i++) {
+     assertTrue(names[i],names[i].matches("SvagaMod-"+kinds[i]+"-\\d{4}-\\d{2}-\\d{2}-\\d{6}\\.txt"));
+     java.io.ByteArrayOutputStream file=LogDownloads.files.get(names[i]);
+     waitFor(()->file.size()>0);
+     assertTrue(file.toString("UTF-8").contains("log started: SvagaMod "+BuildInfo.VERSION_NAME));
+   }
+ }
+ @Test public void svagaBackupAndLegacyImport() throws Exception {
+   SettingsBackup.exportTo(a);
+   android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivity();
+   assertNotNull(intent);
+   assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT,intent.getAction());
+   assertTrue(intent.getStringExtra(android.content.Intent.EXTRA_TITLE)
+       .matches("SvagaMod-settings-\\d{4}(-\\d{2}){5}\\.json"));
+   String legacy="{format:'retwitch-settings',version:1,prefs:{retwitch_sample:{size:['i',42]}}}";
+   assertTrue(SettingsBackup.restore(a,legacy)>0);
+   android.content.SharedPreferences prefs=a.getSharedPreferences("retwitch_sample",0);
+   assertEquals(42,prefs.getInt("size",0));
+   JSONObject backup=SettingsBackup.snapshot(a);
+   assertEquals("SvagaMod",backup.getString("app"));
+   assertEquals("retwitch-settings",backup.getString("format"));
+   assertEquals(BuildInfo.VERSION_NAME,backup.getString("mod"));
+   prefs.edit().remove("size").commit();
+   assertTrue(SettingsBackup.restore(a,backup.toString())>0);
+   assertEquals(42,prefs.getInt("size",0));
+   assertEquals(-1,SettingsBackup.restore(a,"{format:'other',prefs:{}}"));
+   assertEquals(42,prefs.getInt("size",0));
+   assertTrue(Strings.backupNotOurs().contains("SvagaMod"));
+ }
+ @Config(qualifiers="ru")
+ @Test public void localTestReportUsesSvagaMod() throws Exception {
+   SettingsHook.showMainMenu(a);
+   tap(latest(),"Диагностика");
+   tap(latest(),Strings.menuTestCrash());
+   AlertDialog dialog=alert();
+   assertTrue(Strings.testCrashMessage().contains("SvagaMod"));
+   try {
+     dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+     fail("Expected the local test exception");
+   } catch (RuntimeException e) {
+     assertTrue(e.getMessage().startsWith("SvagaMod TestCrash"));
+     assertTrue(e.getMessage().contains(BuildInfo.VERSION_NAME));
+   }
+ }
  @Config(qualifiers="ru")
  @Test public void mainMenuWithoutSupportLinks() throws Exception {
    SettingsHook.showMainMenu(a);

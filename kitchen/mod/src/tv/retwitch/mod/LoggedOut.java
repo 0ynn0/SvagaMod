@@ -112,7 +112,7 @@ final class LoggedOut {
             content.setTag(SETTINGS_TAG_KEY, Boolean.TRUE);
             float density = activity.getResources().getDisplayMetrics().density;
             TextView button = new TextView(activity);
-            button.setText("ReTwitch");
+            button.setText("SvagaMod");
             button.setContentDescription(Strings.pick("Настройки мода", "Mod settings"));
             button.setTextColor(0xFFFFFFFF);
             button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);

@@ -49,7 +49,7 @@ public final class EmoteCache {
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(new ThreadFactory() {
         @Override
         public Thread newThread(Runnable r) {
-            Thread thread = new Thread(r, "ReTwitch-Emotes");
+            Thread thread = new Thread(r, "SvagaMod-Emotes");
             thread.setDaemon(true);
             return thread;
         }

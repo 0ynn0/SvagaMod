@@ -2,7 +2,6 @@ package tv.retwitch.mod;
 
 import android.content.Context;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -27,7 +26,7 @@ import tv.retwitch.mod.ads.VaftLog;
 /**
  * Diagnostics for "the player drops to ~15 fps after 10-15 minutes" (Android 10, not in stock
  * Twitch, minimising the app clears it). While the switch is on, every 5 s one line goes to
- * Downloads/{@code ReTwitch-ui-*.txt}: UI frames and janky frames (Choreographer), how many times
+ * Downloads/{@code SvagaMod-ui-*.txt}: UI frames and janky frames (Choreographer), how many times
  * and how long each of our hot hooks ran ({@link #start}/{@link #end}), and the main thread's most
  * common stacks while it was blocked for more than {@value #STALL_MS} ms. A layout loop shows up
  * as layout-pass counts near the frame count while nothing changes on screen.
@@ -83,12 +82,11 @@ public final class UiStallLog {
         if (writer != null) {
             return fileName;
         }
-        String name = "ReTwitch-ui-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date()) + ".txt";
+        String name = SvagaDiagnostics.logName("ui");
         try {
             writer = new OutputStreamWriter(VaftLog.openDownload(context, name), StandardCharsets.UTF_8);
             fileName = name;
-            write("log started: ReTwitch " + BuildInfo.VERSION_NAME + ", Android " + Build.VERSION.RELEASE
-                    + " (SDK " + Build.VERSION.SDK_INT + "), " + Build.MANUFACTURER + " " + Build.MODEL);
+            write(SvagaDiagnostics.logHeader());
             startWatchdog();
             new Handler(Looper.getMainLooper()).post(UiStallLog::startFrameCounter);
         } catch (Throwable t) {

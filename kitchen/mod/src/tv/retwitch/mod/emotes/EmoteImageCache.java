@@ -79,7 +79,7 @@ final class EmoteImageCache {
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(6, new ThreadFactory() {
         @Override
         public Thread newThread(Runnable r) {
-            Thread thread = new Thread(r, "ReTwitch-EmoteImg");
+            Thread thread = new Thread(r, "SvagaMod-EmoteImg");
             thread.setDaemon(true);
             return thread;
         }

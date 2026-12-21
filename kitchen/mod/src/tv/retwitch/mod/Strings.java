@@ -96,6 +96,11 @@ public final class Strings {
             loadTranslations(language);
         }
         String translated = translations.get(en);
+        // Existing translation packs key these settings by their original English text.
+        if (translated == null && en.contains("SvagaMod")) {
+            translated = translations.get(en.replace("SvagaMod", "ReTwitch"));
+            if (translated != null) translated = translated.replace("ReTwitch", "SvagaMod");
+        }
         return translated != null ? translated : shown;
     }
 
@@ -130,7 +135,7 @@ public final class Strings {
                 }
             }
         } catch (Exception e) {
-            android.util.Log.w("ReTwitch", "translations not loaded: " + e);
+            android.util.Log.w("SvagaMod", "translations not loaded: " + e);
         }
         return map;
     }
@@ -367,7 +372,7 @@ public final class Strings {
     }
 
     public static String backupNotOurs() {
-        return pick("Это не файл настроек ReTwitch", "This is not a ReTwitch settings file");
+        return pick("Это не файл настроек SvagaMod", "This is not a SvagaMod settings file");
     }
 
     public static String backupReadFailed() {
@@ -408,15 +413,12 @@ public final class Strings {
     }
 
     public static String testCrashTitle() {
-        return pick("Тест краш-репортинга", "Test crash reporting");
+        return pick("Тест падения SvagaMod", "SvagaMod crash test");
     }
 
     public static String testCrashMessage() {
-        return pick(
-                "Приложение сейчас аварийно завершится, чтобы проверить отправку "
-                        + "краш-отчёта. Отчёт уйдёт при следующем запуске. Продолжить?",
-                "The app will crash now to verify crash reporting. The report is sent "
-                        + "on the next launch. Continue?");
+        return pick("SvagaMod аварийно завершится. Автоматическая отправка отчётов в этой сборке отключена. Продолжить?",
+                "SvagaMod will crash. Automatic crash reporting is disabled in this build. Continue?");
     }
 
     public static String testCrashConfirm() {
@@ -534,8 +536,8 @@ public final class Strings {
     }
 
     public static String dividerFailedToast() {
-        return pick("ReTwitch: не удалось добавить полоску размера чата",
-                "ReTwitch: failed to add the chat resize handle");
+        return pick("SvagaMod: не удалось добавить полоску размера чата",
+                "SvagaMod: failed to add the chat resize handle");
     }
 
     // ------------------------------------------------------------------
@@ -585,8 +587,8 @@ public final class Strings {
     }
 
     public static String timerFailedToast() {
-        return pick("ReTwitch: не удалось добавить кнопку таймера",
-                "ReTwitch: failed to add the timer button");
+        return pick("SvagaMod: не удалось добавить кнопку таймера",
+                "SvagaMod: failed to add the timer button");
     }
 
     public static String timerNotifyTitle() {
@@ -614,13 +616,13 @@ public final class Strings {
     }
 
     public static String reloadUnavailableToast() {
-        return pick("ReTwitch: перезагрузка плеера пока недоступна, открой трансляцию/VOD",
-                "ReTwitch: player reload isn't ready yet, open a stream/VOD first");
+        return pick("SvagaMod: перезагрузка плеера пока недоступна, открой трансляцию/VOD",
+                "SvagaMod: player reload isn't ready yet, open a stream/VOD first");
     }
 
     public static String reloadFailedToast() {
-        return pick("ReTwitch: не удалось добавить кнопку перезагрузки",
-                "ReTwitch: failed to add the reload button");
+        return pick("SvagaMod: не удалось добавить кнопку перезагрузки",
+                "SvagaMod: failed to add the reload button");
     }
 
     // ------------------------------------------------------------------
@@ -1052,7 +1054,7 @@ public final class Strings {
     }
 
     public static String loggedOutButton() {
-        return pick("ReTwitch: продолжить без аккаунта", "ReTwitch: continue without an account");
+        return pick("SvagaMod: продолжить без аккаунта", "SvagaMod: continue without an account");
     }
 
     public static String[] danmakuSpeeds() {
@@ -1194,8 +1196,8 @@ public final class Strings {
     }
 
     public static String chatClearedNotice() {
-        return pick("Модератор очистил чат - ReTwitch оставил сообщения",
-                "A moderator cleared chat - ReTwitch kept the messages");
+        return pick("Модератор очистил чат - SvagaMod оставил сообщения",
+                "A moderator cleared chat - SvagaMod kept the messages");
     }
 
     public static String raidArrivedNotice(String raider, int viewers) {

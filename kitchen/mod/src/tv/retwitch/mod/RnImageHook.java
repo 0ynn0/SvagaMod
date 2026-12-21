@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  */
 public final class RnImageHook {
 
-    private static final String TAG = "ReTwitch/RnImage";
+    private static final String TAG = "SvagaMod/RnImage";
     private static final String PREVIEW = "static-cdn.jtvnw.net/previews-ttv/";
     /** Operation refetched by the Following pull (with the mount of the tab). */
     private static final String FOLLOWING_QUERY = "MwebFollowingTabSections";

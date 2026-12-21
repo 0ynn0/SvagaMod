@@ -223,7 +223,7 @@ public final class TranslationFiles {
 
     private static void exportTo(Context context, String language) {
         exportLanguage = language;
-        String name = "retwitch-" + language + "-" + BuildInfo.VERSION_NAME + ".csv";
+        String name = SvagaDiagnostics.NAME + "-" + language + "-" + BuildInfo.VERSION_NAME + ".csv";
         pick(context, new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("text/csv").putExtra(Intent.EXTRA_TITLE, name), REQ_EXPORT);
     }
@@ -243,13 +243,13 @@ public final class TranslationFiles {
             if (!dir.isDirectory() && !dir.mkdirs()) {
                 throw new java.io.IOException("no " + dir);
             }
-            File file = new File(dir, "retwitch-" + language + "-" + BuildInfo.VERSION_NAME + ".csv");
+            File file = new File(dir, SvagaDiagnostics.NAME + "-" + language + "-" + BuildInfo.VERSION_NAME + ".csv");
             try (OutputStream out = new FileOutputStream(file)) {
                 out.write(csv(context, language).getBytes(StandardCharsets.UTF_8));
             }
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/csv")
                     .putExtra(Intent.EXTRA_STREAM, ModUpdate.sharedUri(context, file))
-                    .putExtra(Intent.EXTRA_SUBJECT, "ReTwitch " + BuildInfo.VERSION_NAME + ": " + name(language))
+                    .putExtra(Intent.EXTRA_SUBJECT, SvagaDiagnostics.VERSION + ": " + name(language))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             context.startActivity(Intent.createChooser(send, Strings.pick("Отправить перевод", "Send the translation")));
         } catch (Throwable t) {

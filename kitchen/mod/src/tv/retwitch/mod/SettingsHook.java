@@ -113,7 +113,7 @@ public final class SettingsHook {
         item.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                Toast.makeText(context, "ReTwitch: dumping component graph to logcat (tag RTdiag)...", Toast.LENGTH_LONG).show();
+                Toast.makeText(context, "SvagaMod: dumping component graph to logcat (tag RTdiag)...", Toast.LENGTH_LONG).show();
                 DiagProbe.dumpAsync(context);
                 return true;
             }
@@ -1058,8 +1058,8 @@ public final class SettingsHook {
         s.section(t("Прокси", "Proxy"));
         ProxyBackend selected = ProxySettings.getSelected();
         s.markNew("0.5.60-beta")
-                .compare(t("Мод запрашивает список доступных разрешений напрямую у Twitch.", "ReTwitch requests the available resolutions directly from Twitch."),
-                        t("Мод запрашивает список доступных разрешений через прокси.", "ReTwitch requests the available resolutions through a proxy."))
+                .compare(t("Мод запрашивает список доступных разрешений напрямую у Twitch.", "SvagaMod requests the available resolutions directly from Twitch."),
+                        t("Мод запрашивает список доступных разрешений через прокси.", "SvagaMod requests the available resolutions through a proxy."))
                 .note(t("В режиме «Авто» мод сравнивает качество на разных серверах. Настройка действует со следующего открытия видео. Разрешение можно выбрать в плеере.",
                         "Auto compares video quality across servers. This setting takes effect the next time you open a video. You can still choose the resolution in the player."))
                 .toggle(t("Прокси плейлиста", "Playlist proxy"),
@@ -1130,7 +1130,7 @@ public final class SettingsHook {
             index = codes[i].equals(chosen) ? i : index;
         }
         TwitchLanguage.setting(s);
-        s.strip(t("Язык мода", "Mod language"), t("Язык настроек ReTwitch", "ReTwitch settings language"),
+        s.strip(t("Язык мода", "Mod language"), t("Язык настроек SvagaMod", "SvagaMod settings language"),
                 labels, index, false, i -> {
                     TranslationFiles.choose(c, codes[i]);
                     // Redrawn in the new language; strings elsewhere were already built.
@@ -1212,7 +1212,7 @@ public final class SettingsHook {
                 });
         s.section(t("Проверки", "Checks"));
         s.action(Strings.pushMenuItem(), t("Статус регистрации в Firebase", "Firebase registration status"), () -> showPushStatusDialog(c));
-        s.action(Strings.menuTestCrash(), t("Проверить отправку отчётов о падениях", "Check that crash reports get sent"), () -> showTestCrashDialog(c));
+        s.action(Strings.menuTestCrash(), t("Имитировать сбой SvagaMod без отправки отчёта", "Simulate a SvagaMod crash without sending a report"), () -> showTestCrashDialog(c));
         s.section(t("Для смелых", "For the brave"));
         s.markNew("0.4.17-alpha").nav(Strings.experimentsTitle(), Strings.experimentsSummary(), ExperimentsPage::build);
     }
@@ -1245,14 +1245,7 @@ public final class SettingsHook {
         builder.show();
     }
 
-    /**
-     * Deliberately crashes the app to verify the crash reporter (see
-     * {@link CrashReporter}). Behind a confirmation dialog so it isn't hit by
-     * accident. The throw happens straight from the dialog's click callback --
-     * i.e. on the main thread, uncaught -- so it exercises exactly the
-     * process-wide {@code Thread.setDefaultUncaughtExceptionHandler} that
-     * AppMetrica installs, and the report is delivered on the next launch.
-     */
+    /** Local crash test. SvagaMod does not enable AppMetrica uploads. */
     private static void showTestCrashDialog(final Context context) {
         new AlertDialog.Builder(context)
                 .setTitle(Strings.testCrashTitle())
@@ -1261,7 +1254,7 @@ public final class SettingsHook {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         throw new RuntimeException(
-                                "ReTwitch TestCrash: deliberate crash from the settings menu"
+                                "SvagaMod TestCrash: deliberate crash from the settings menu"
                                         + " (mod " + BuildInfo.VERSION_NAME + ")");
                     }
                 })

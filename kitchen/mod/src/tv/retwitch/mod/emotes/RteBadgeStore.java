@@ -78,12 +78,12 @@ public final class RteBadgeStore {
 
     // A slow paint lookup, staff request or registration must not delay the main roster's retries.
     private static final ScheduledExecutorService AUX = Executors.newScheduledThreadPool(2, r -> {
-        Thread thread = new Thread(r, "ReTwitch-Cosmetics");
+        Thread thread = new Thread(r, "SvagaMod-Cosmetics");
         thread.setDaemon(true);
         return thread;
     });
     private static final Roster BADGES = new Roster(BADGE_USERS_PATH, Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread thread = new Thread(r, "ReTwitch-Badges");
+        Thread thread = new Thread(r, "SvagaMod-Badges");
         thread.setDaemon(true);
         return thread;
     }));

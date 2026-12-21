@@ -62,7 +62,7 @@ public final class ThirdPartyBadges {
     private static final Map<Integer, Long> lastAttempt = new ConcurrentHashMap<>();
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "ReTwitch-Badges3p");
+        Thread thread = new Thread(r, "SvagaMod-Badges3p");
         thread.setDaemon(true);
         return thread;
     });
