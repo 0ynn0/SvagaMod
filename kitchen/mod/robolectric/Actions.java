@@ -371,7 +371,7 @@ public class Actions {
      assertNull(label,find(root,label));
  }
  @Config(qualifiers="ru")
- @Test public void ideasAndBugsOpensForkIssues() throws Exception {
+ @Test public void ideasAndBugsOpensIssueTemplateChooser() throws Exception {
    SettingsHook.showMainMenu(a);
    View root=latest();
    assertNotNull(find(root,"Сервис"));
@@ -379,7 +379,7 @@ public class Actions {
    android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivity();
    assertNotNull(intent);
    assertEquals(android.content.Intent.ACTION_VIEW,intent.getAction());
-   assertEquals("https://github.com/0ynn0/SvagaMod/issues",intent.getDataString());
+   assertEquals("https://github.com/0ynn0/SvagaMod/issues/new/choose",intent.getDataString());
  }
  @Test public void profileNavigation() throws Exception {
    SvagaHub.open(a);

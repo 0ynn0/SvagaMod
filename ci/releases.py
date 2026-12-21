@@ -12,7 +12,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 10
+REVISION = 9
 SUFFIX = f"-svaga{REVISION}"
 
 
@@ -103,9 +103,9 @@ def publish():
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
     changes = ""
-    if name + SUFFIX == "0.5.66-beta-svaga10":
-        changes = ("- Исправлена ссылка в разделе «Сервис». Пункт «Идеи и баги» теперь открывает "
-                   "[список обращений SvagaMod](https://github.com/0ynn0/SvagaMod/issues).\n\n")
+    if name + SUFFIX == "0.5.66-beta-svaga9":
+        changes = ("- Из меню и поиска настроек убран блок новостей и поддержки со всеми четырьмя ссылками. "
+                   "Карточка сбора на Boosty больше не загружается.\n\n")
     notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n{changes}"
              f"На базе ReTwitch {name}. Обновления SvagaMod загружаются только из 0ynn0/SvagaMod на GitHub. "
              "Для установки скачайте SvagaMod.apk. Исходники именно этой сборки находятся в SvagaMod-source.zip.\n\n"

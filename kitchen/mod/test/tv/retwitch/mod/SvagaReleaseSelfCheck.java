@@ -23,7 +23,6 @@ public final class SvagaReleaseSelfCheck {
         assert SvagaReleases.newer("0.5.66-beta-svaga7", "0.5.66-beta-svaga6");
         assert SvagaReleases.newer("0.5.66-beta-svaga8", "0.5.66-beta-svaga7");
         assert SvagaReleases.newer("0.5.66-beta-svaga9", "0.5.66-beta-svaga8");
-        assert SvagaReleases.newer("0.5.66-beta-svaga10", "0.5.66-beta-svaga9");
         assert SvagaReleases.newer(v, "0.5.66-beta-svaga3");
         assert !SvagaReleases.newer("0.5.66-beta-svaga", v);
         assert !SvagaReleases.newer(v, v);
