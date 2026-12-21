@@ -48,8 +48,6 @@ import tv.retwitch.mod.emotes.EmoteSettings;
 public final class SettingsHook {
 
     static final String LINK_SITE = "https://ext.rte.net.ru/";
-    private static final String LINK_TELEGRAM = "https://t.me/reyohoho_twitch_ext";
-    private static final String LINK_BOOSTY = "https://boosty.to/sentryward";
     static final String LINK_GITHUB = SvagaReleases.HOME;
     /** New issue: GitHub offers the bug and idea templates first. */
     private static final String LINK_ISSUES = LINK_GITHUB + "/issues/new/choose";
@@ -179,21 +177,8 @@ public final class SettingsHook {
         s.tile(SvagaLogo.ICON).action("Свага+", t("Центр зрителя", "Viewer center"), () -> SvagaHub.open(c));
         s.markNew("0.5.22-beta").tile("ic_lightning_bolt", 0xFF9147FF).action(t("Быстрая настройка", "Quick setup"),
                 t("Выбрать, что скрыть и какие функции включить", "Choose what to hide and which features to enable"), () -> QuickSetup.show(c));
-        s.links(t("Новости / поддержать разработку", "News / support the development"), new SettingsScreen.Link[]{
-                new SettingsScreen.Link("Telegram", SettingsLogos.mark(SettingsLogos.TELEGRAM, 4, 4.5f, 16), 0xFF229ED9, false,
-                        () -> openLink(c, LINK_TELEGRAM)),
-                new SettingsScreen.Link("Boosty", SettingsLogos.mark(SettingsLogos.BOOSTY, 0, 0, 24), 0xFFF15F2C, false,
-                        () -> openLink(c, LINK_BOOSTY)),
-                new SettingsScreen.Link(t("Сайт", "Website"),
-                        new android.graphics.drawable.BitmapDrawable(c.getResources(), SettingsLogos.rte()), 0, false,
-                        () -> openLink(c, LINK_SITE)),
-                // GitHub's own dark: the grey 6B6B76 is what the screen gives a link that isn't there yet
-                new SettingsScreen.Link("GitHub", tinted(c, "ic_github"), 0xFF24292F, false,
-                        () -> openLink(c, LINK_GITHUB)),
-        });
         s.tile("ic_grid", 0xFFE8590C).nav(t("Скрыть элементы", "Hide elements"),
                 t("Кнопки, вкладки, части чата и баннеры Twitch", "Twitch buttons, tabs, chat elements and banners"), SettingsHook::hidePage);
-        s.goal();
         s.section(t("Просмотр", "Watching"));
         s.tile("home_filled", 0xFF2FA84F).nav(t("Главная", "Home"),
                 t("Вкладки, Отслеживаемое, В эфире", "Tabs, Following, Live"), SettingsHook::homePage);
@@ -227,16 +212,6 @@ public final class SettingsHook {
                 t("На GitHub, в Issues", "On GitHub, in Issues"), () -> openLink(c, LINK_ISSUES));
         s.tile("ic_download", 0xFF6B6B76).nav(Strings.backupTitle(), Strings.backupSummary(), SettingsHook::backupPage);
         s.tile("bug", 0xFF6B6B76).nav(Strings.diagnosticsTitle(), Strings.diagnosticsSummary(), SettingsHook::diagnosticsPage);
-    }
-
-    private static android.graphics.drawable.Drawable tinted(Context context, String name) {
-        int id = UiHider.res(context, name, "drawable");
-        if (id == 0) {
-            return null;
-        }
-        android.graphics.drawable.Drawable icon = context.getDrawable(id).mutate();
-        icon.setTint(Color.WHITE);
-        return icon;
     }
 
     /** The mod's purple, for its buttons outside the settings screen. */

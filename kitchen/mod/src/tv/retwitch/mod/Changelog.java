@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga9",
+                    "Из настроек убраны блок новостей и поддержки, его ссылки и карточка сбора на Boosty.",
+                    "Removed the news and support links and the Boosty fundraiser card from settings."},
             {"0.5.66-beta-svaga8",
                     "В настройках мода у раздела «Свага+» появилась фирменная иконка с уткой.",
                     "The Svaga+ section in mod settings now has its own duck icon."},

@@ -359,6 +359,17 @@ public class Actions {
    assertEquals("radial-gradient(circle, #9146ff 0%, #ffbb00 63%, #00c8ff 100%)",MockApi.body.getString("name_gradient"));
    assertFalse(MockApi.body.has("name_color"));
  }
+ @Config(qualifiers="ru")
+ @Test public void mainMenuWithoutSupportLinks() throws Exception {
+   SettingsHook.showMainMenu(a);
+   View root=latest();
+   waitFor(()->find(root,"Свага+")!=null);
+   assertNotNull(find(root,"Быстрая настройка"));
+   assertNotNull(find(root,"Скрыть элементы"));
+   assertNotNull(find(root,"Просмотр"));
+   for(String label:new String[]{"Новости / поддержать разработку","Telegram","Boosty","Сайт","GitHub"})
+     assertNull(label,find(root,label));
+ }
  @Test public void profileNavigation() throws Exception {
    SvagaHub.open(a);
    Dialog screen=org.robolectric.shadows.ShadowDialog.getLatestDialog();

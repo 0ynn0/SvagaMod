@@ -12,7 +12,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 8
+REVISION = 9
 SUFFIX = f"-svaga{REVISION}"
 
 
@@ -103,11 +103,9 @@ def publish():
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
     changes = ""
-    if name + SUFFIX == "0.5.66-beta-svaga8":
-        changes = ("- У раздела «Свага+» появилась иконка с уткой.\n\nИзменения из svaga7\n\n"
-                   "- Исправлен вылет при касании точки градиента. При отмене жеста возвращается прежнее положение точки.\n"
-                   "- Названия пресетов используют шрифт пресета или выбранный шрифт ника, если у пресета своего нет.\n"
-                   "- В списке шрифтов сразу виден текущий цвет, градиент или пресет ника.\n\n")
+    if name + SUFFIX == "0.5.66-beta-svaga9":
+        changes = ("- Из меню и поиска настроек убран блок новостей и поддержки со всеми четырьмя ссылками. "
+                   "Карточка сбора на Boosty больше не загружается.\n\n")
     notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n{changes}"
              f"На базе ReTwitch {name}. Обновления SvagaMod загружаются только из 0ynn0/SvagaMod на GitHub. "
              "Для установки скачайте SvagaMod.apk. Исходники именно этой сборки находятся в SvagaMod-source.zip.\n\n"
