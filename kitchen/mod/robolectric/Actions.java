@@ -370,6 +370,17 @@ public class Actions {
    for(String label:new String[]{"Новости / поддержать разработку","Telegram","Boosty","Сайт","GitHub"})
      assertNull(label,find(root,label));
  }
+ @Config(qualifiers="ru")
+ @Test public void ideasAndBugsOpensForkIssues() throws Exception {
+   SettingsHook.showMainMenu(a);
+   View root=latest();
+   assertNotNull(find(root,"Сервис"));
+   tap(root,"Идеи и баги");
+   android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivity();
+   assertNotNull(intent);
+   assertEquals(android.content.Intent.ACTION_VIEW,intent.getAction());
+   assertEquals("https://github.com/0ynn0/SvagaMod/issues",intent.getDataString());
+ }
  @Test public void profileNavigation() throws Exception {
    SvagaHub.open(a);
    Dialog screen=org.robolectric.shadows.ShadowDialog.getLatestDialog();

@@ -49,8 +49,7 @@ public final class SettingsHook {
 
     static final String LINK_SITE = "https://ext.rte.net.ru/";
     static final String LINK_GITHUB = SvagaReleases.HOME;
-    /** New issue: GitHub offers the bug and idea templates first. */
-    private static final String LINK_ISSUES = LINK_GITHUB + "/issues/new/choose";
+    private static final String LINK_ISSUES = LINK_GITHUB + "/issues";
 
     private SettingsHook() {
     }

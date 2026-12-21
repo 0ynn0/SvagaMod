@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.5.66-beta-svaga10",
+                    "Пункт «Сервис → Идеи и баги» теперь открывает список обращений SvagaMod на GitHub.",
+                    "Service → Ideas and bugs now opens the SvagaMod issue list on GitHub."},
             {"0.5.66-beta-svaga9",
                     "Из настроек убраны блок новостей и поддержки, его ссылки и карточка сбора на Boosty.",
                     "Removed the news and support links and the Boosty fundraiser card from settings."},
