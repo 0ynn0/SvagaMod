@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.latest.outputs.version }}
+      mod_version: ${{ steps.latest.outputs.mod_version }}
       digest: ${{ steps.latest.outputs.digest }}
       minimum: ${{ steps.latest.outputs.minimum }}
       newer: ${{ steps.latest.outputs.newer }}
@@ -43,6 +44,7 @@ jobs:
     timeout-minutes: 35
     env:
       VERSION: ${{ needs.discover.outputs.version }}
+      MOD_VERSION: ${{ needs.discover.outputs.mod_version }}
       DIGEST: ${{ needs.discover.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +78,7 @@ jobs:
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.discover.outputs.version }}
+      MOD_VERSION: ${{ needs.discover.outputs.mod_version }}
       DIGEST: ${{ needs.discover.outputs.digest }}
       MINIMUM: ${{ needs.discover.outputs.minimum }}
     steps:
@@ -109,7 +112,7 @@ jobs:
         with:
           name: release
           path: |
-            dist/SvagaMod.apk
+            dist/SvagaMod-*.apk
             dist/SvagaMod-source.zip
             dist/SHA256SUMS.txt
             dist/versionCode.txt
@@ -138,6 +141,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.discover.outputs.version }}
+          MOD_VERSION: ${{ needs.discover.outputs.mod_version }}
           DIGEST: ${{ needs.discover.outputs.digest }}
         run: |
           sha256sum --check SHA256SUMS.txt

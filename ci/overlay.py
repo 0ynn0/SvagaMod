@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 
-from releases import SUFFIX, BASE, UPSTREAM as SLUG, version as parse_version
+from releases import mod_version, BASE, UPSTREAM as SLUG, version as parse_version
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = f"https://github.com/{SLUG}.git"
@@ -24,7 +24,7 @@ def merge(path, base, ours, theirs, version):
         literal = f'VERSION_NAME = "{version}";'.encode()
         if theirs.count(literal) != 1:
             raise ValueError("Wrong release version")
-        return theirs.replace(literal, f'VERSION_NAME = "{version}{SUFFIX}";'.encode())
+        return theirs.replace(literal, f'VERSION_NAME = "{mod_version()}";'.encode())
     if path == MOD + "Changelog.java":
         marker = b"private static final String[][] ENTRIES = {\n"
         if theirs.count(marker) != 1 or ours.count(marker) != 1:
@@ -32,7 +32,7 @@ def merge(path, base, ours, theirs, version):
         history = ours.split(marker)[1].split(f'            {{"{BASE}",'.encode())[0]
         if version == BASE:
             return ours
-        entry = (f'            {{"{version}{SUFFIX}",\n'
+        entry = (f'            {{"{mod_version()}",\n'
                  f'                    "Свага+ на базе ReTwitch {version}",\n'
                  f'                    "Svaga+ on ReTwitch {version}"}},\n')
         original = f'            {{"{BASE}",'.encode()

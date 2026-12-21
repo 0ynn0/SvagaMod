@@ -137,4 +137,8 @@ def assemble(apk, dex, tools, output):
 
 if __name__ == "__main__":
     env = load_env()
-    assemble(Path(sys.argv[1]), build_mod_dex(env).read_bytes(), env.d8.parent, WORK_DIR / "SvagaMod.apk")
+    info = Path(__file__).parent / "mod/src/tv/retwitch/mod/BuildInfo.java"
+    version = re.search(r'VERSION_NAME = "([0-9]+\.[0-9]+\.[0-9]+)";', info.read_text())
+    if not version:
+        raise ValueError("Missing SvagaMod version")
+    assemble(Path(sys.argv[1]), build_mod_dex(env).read_bytes(), env.d8.parent, WORK_DIR / f"SvagaMod-{version[1]}.apk")

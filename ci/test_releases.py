@@ -24,17 +24,39 @@ class TestRelease(unittest.TestCase):
             return r.check()
 
     def test_hotfix_and_repeat(self):
-        installed = fork(r.BASE + "-svaga9")
-        installed["body"] = "Android versionCode: 3200010\r\n"
-        self.assertEqual(self.run_check(r.BASE, [installed])["minimum"],3200010)
-        self.assertEqual(self.run_check(r.BASE, [installed])["newer"],"true")
-        old = fork(r.BASE + "-svaga")
-        new = fork(r.BASE + r.SUFFIX)
+        old = fork(r.BASE + "-svaga9")
+        old["body"] = "Android versionCode: 3200010\r\n"
+        self.assertEqual(self.run_check(r.BASE, [old])["minimum"], 3200010)
         self.assertEqual(self.run_check(r.BASE, [old])["newer"], "true")
-        self.assertEqual(self.run_check(r.BASE, [old, new])["newer"], "false")
-        self.assertEqual(self.run_check(r.BASE, [fork("0.5.66-svaga1")])["newer"], "false")
-        self.assertEqual(self.run_check("0.5.67-beta", [new])["minimum"], 3200009)
-        self.assertEqual(self.run_check("0.5.67-beta", [new])["newer"], "true")
+        last = dict(tag_name="svaga-0.10.0", draft=False)
+        self.assertEqual(self.run_check(r.BASE, [old, last])["newer"], "false")
+        with patch.object(r, "REVISION", 11):
+            planned = self.run_check(r.BASE, [last])
+            self.assertEqual(planned["mod_version"], "0.11.0")
+            self.assertEqual(planned["newer"], "true")
+
+    def test_versions_follow_latest_public_release(self):
+        last = dict(tag_name="svaga-0.10.0", draft=False)
+        new = dict(tag_name="svaga-0.11.0", draft=False, body="ReTwitch: 0.5.67-beta\r\n")
+        self.assertEqual(self.run_check("0.5.67-beta", [last])["mod_version"], "0.11.0")
+        self.assertEqual(self.run_check("0.5.67-beta", [last,new])["newer"], "false")
+        self.assertEqual(self.run_check("0.5.68-beta", [new,last])["mod_version"], "0.12.0")
+        self.assertEqual(self.run_check("0.5.67-beta", [dict(new,draft=True),last])["newer"], "true")
+        high = dict(new, tag_name="svaga-0.99.0")
+        self.assertEqual(self.run_check("0.5.68", [high, new])["mod_version"], "0.100.0")
+        with self.assertRaises(ValueError):
+            r.previous([dict(new, body="")])
+
+    @patch.object(r.time, "sleep")
+    def test_first_public_release_independent_of_latest(self, sleep):
+        old, new = (dict(tag_name=f"svaga-0.{i}.0", draft=False) for i in (9,10))
+        draft = dict(new, draft=True)
+        with patch.object(r, "api", side_effect=[[old, new], new, [draft, new, old], new]):
+            r.verify_order(new["tag_name"])
+            sleep.assert_called_once_with(3)
+        with patch.object(r, "api", side_effect=[[old, new], new] * 4):
+            with self.assertRaisesRegex(RuntimeError, "first release"):
+                r.verify_order(new["tag_name"])
 
     def test_invalid_asset(self):
         for key, bad in [("digest", ""), ("browser_download_url", "https://example.org/a.apk"), ("size", -1)]:
@@ -48,11 +70,12 @@ class TestRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.version("../../test")
 
+    @patch.dict(os.environ, MOD_VERSION="0.11.0")
     def test_merge_and_conflict(self):
         with self.assertRaises(ValueError):
             merge("file", b"before\n", b"ours\n", b"changed\n", "0.5.67-beta")
         result = merge(MOD+"BuildInfo.java", b"", b"", b'VERSION_NAME = "0.5.67-beta";', "0.5.67-beta")
-        self.assertIn(("0.5.67-beta"+r.SUFFIX).encode(), result)
+        self.assertIn(b'VERSION_NAME = "0.11.0"', result)
         marker = b"private static final String[][] ENTRIES = {\n"
         theirs = marker+b'            {"0.5.67-beta", "changed"},\n            {"0.5.66-beta",'
         ours = marker+b'            {"0.5.66-beta-svaga4", "fork"},\n            {"0.5.66-beta",'
@@ -64,8 +87,8 @@ class TestRelease(unittest.TestCase):
     def test_publish_only_verified_assets(self):
         target = "0.5.67-beta"
         env = dict(GITHUB_REPOSITORY=r.FORK, GITHUB_REF="refs/heads/svagamod",
-                   GITHUB_SHA="a"*40, VERSION=target, DIGEST="b"*64)
-        current = dict(version=target, digest=env["DIGEST"], newer="true", minimum=3200007)
+                   GITHUB_SHA="a"*40, MOD_VERSION="0.11.0", VERSION=target, DIGEST="b"*64)
+        current = dict(version=target, mod_version="0.11.0", digest=env["DIGEST"], newer="true", minimum=3200007)
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, **env), patch.object(r,"gh") as gh, \
                 patch.object(r,"check",return_value=current), patch.object(r,"api") as api:
             original = Path.cwd()
@@ -73,19 +96,24 @@ class TestRelease(unittest.TestCase):
                 os.chdir(tmp)
                 Path("versionCode.txt").write_text("3200007")
                 assets = []
-                for file in ("SvagaMod.apk","SvagaMod-source.zip","SHA256SUMS.txt"):
+                for file in ("SvagaMod-0.11.0.apk","SvagaMod-source.zip","SHA256SUMS.txt"):
                     Path(file).write_text(file)
                     assets.append(dict(name=file, digest="sha256:"+r.sha(file)))
-                draft = dict(id=134, draft=True, tag_name="svagamod-"+target+r.SUFFIX, assets=assets)
+                draft = dict(id=134, draft=True, tag_name="svaga-0.11.0", assets=assets)
                 api.return_value = [dict(draft, assets=assets[1:])]
                 with self.assertRaises(ValueError):
                     r.publish()
                 self.assertEqual(gh.call_count,1)
                 self.assertIn("--draft", gh.call_args.args)
                 notes = gh.call_args.args[gh.call_args.args.index("--notes") + 1]
-                self.assertEqual(notes.splitlines()[0], f"SvagaMod {target}{r.SUFFIX} · Свага+")
+                self.assertEqual(notes.splitlines()[0], "SvagaMod 0.11.0 · Свага+")
+                self.assertIn("ReTwitch: " + target, notes)
+                self.assertIn("SvagaMod-0.11.0.apk", gh.call_args.args)
+                self.assertNotIn("SvagaMod.apk", gh.call_args.args)
+                self.assertEqual(gh.call_args.args[2], "svaga-0.11.0")
                 self.assertNotIn("olesha", notes.lower())
-                api.return_value = [draft]
+                released = dict(draft, draft=False)
+                api.side_effect = [[draft], [released], released]
                 r.publish()
                 self.assertIn("draft=false", gh.call_args.args)
                 self.assertIn("make_latest=true", gh.call_args.args)

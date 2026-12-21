@@ -8,7 +8,7 @@ import sys
 import tempfile
 import zipfile
 
-from releases import apk_url, sha, SUFFIX
+from releases import apk_url, sha, mod_version
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kitchen"))
 import svaga_release as pack
@@ -17,7 +17,7 @@ UPSTREAM = "9995fdf9fbec4d0003fd1cb031a60fa0675fe162fcb6cf4e68a2e33d92837721"
 SVAGA = "b03b1cf626ab9ed0111c20f169f050d06db6580414008e9d5510eedca2034f77"
 TOOLS = Path(os.environ["RETWITCH_D8"]).parent
 ORIGINAL = Path("upstream.apk")
-OUTPUT = Path("SvagaMod.apk")
+OUTPUT = Path(f"SvagaMod-{mod_version()}.apk")
 pack.WORK_DIR = Path.cwd()
 
 
@@ -50,14 +50,14 @@ def prepare():
                 "SvagaRating", "SvagaReleases", "SvagaGradientPage", "SvagaGradient", "SvagaColor", "SvagaSlots", "emotes/SvagaChat", "emotes/SvagaStyle"):
         if f"Ltv/retwitch/mod/{cls};".encode() not in classes:
             raise ValueError("Missing feature: " + cls)
-    if (name + SUFFIX).encode() not in dex:
+    if mod_version().encode() not in dex:
         raise ValueError("Wrong mod version")
     with zipfile.ZipFile("SvagaMod-source.zip") as src:
         if src.testzip() or any("/keystore/" in p or p.endswith((".p12", ".pass", ".jks", ".apk"))
                                for p in src.namelist()):
             raise ValueError("Invalid source archive")
         info = src.read("SvagaMod/kitchen/mod/src/tv/retwitch/mod/BuildInfo.java")
-        if f'VERSION_NAME = "{name}{SUFFIX}";'.encode() not in info:
+        if f'VERSION_NAME = "{mod_version()}";'.encode() not in info:
             raise ValueError("Source version mismatch")
     pack.align(ORIGINAL, dex, TOOLS)
 

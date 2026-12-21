@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 
 UPSTREAM = "reyohoho/ReTwitch-src"
@@ -13,7 +14,13 @@ FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
 REVISION = 10
-SUFFIX = f"-svaga{REVISION}"
+
+
+def mod_version():
+    value = os.environ["MOD_VERSION"]
+    if not re.fullmatch(r"0\.[1-9][0-9]{0,8}\.0", value):
+        raise ValueError("Invalid SvagaMod version")
+    return value
 
 
 def version(value):
@@ -57,12 +64,25 @@ def previous(releases):
     for release in releases:
         if release["draft"]:
             continue
-        match = re.fullmatch(r"svagamod-(.+)-svaga([0-9]*)", release["tag_name"])
-        if not match:
-            continue
-        name = match[1]
-        number = int(match[2] or 3)
-        if (version(name), number) > (version(latest), revision):
+        tag = release["tag_name"]
+        match = re.fullmatch(r"svaga-0\.([1-9][0-9]{0,8})\.0", tag)
+        body = release.get("body") or ""
+        if match:
+            number = int(match[1])
+            if number <= 10:
+                name = BASE
+            else:
+                found = re.search(r"^ReTwitch: ([0-9A-Za-z.-]+)\r?$", body, re.M)
+                if not found:
+                    raise ValueError(f"No upstream version in {tag}")
+                name = found[1]
+        else:
+            legacy = re.fullmatch(r"svagamod-(.+)-svaga([0-9]*)", tag)
+            if not legacy:
+                continue
+            name, number = legacy[1], int(legacy[2] or 3)
+        version(name)
+        if number > revision:
             latest, revision = name, number
         found = re.search(r"^Android versionCode: ([0-9]+)\r?$", release.get("body") or "", re.M)
         if found:
@@ -75,9 +95,10 @@ def check():
     prior, revision, code = previous(api(FORK + "/releases?per_page=100"))
     if version(name) < version(BASE):
         raise ValueError("Unexpected upstream rollback")
-    newer = (version(name), REVISION) > (version(prior), revision)
-    print(f"ReTwitch {name}, SvagaMod {prior}-svaga{revision}, newer={newer}")
-    result = dict(version=name, digest=digest, minimum=code, newer=str(newer).lower())
+    newer = version(name) > version(prior) or (version(name) == version(prior) and REVISION > revision)
+    number = max(REVISION, revision + 1) if newer else revision
+    print(f"ReTwitch {name}, SvagaMod 0.{revision}.0 -> 0.{number}.0, newer={newer}")
+    result = dict(version=name, mod_version=f"0.{number}.0", digest=digest, minimum=code, newer=str(newer).lower())
     if os.getenv("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             for k, v in result.items():
@@ -90,6 +111,21 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def verify_order(tag):
+    # The Latest badge and the first public entry are independent on GitHub.
+    # Retry while a newly published draft is propagating.
+    for delay in (0, 3, 10, 20):
+        if delay:
+            time.sleep(delay)
+        releases = api(FORK + "/releases?per_page=100")
+        top = next((r["tag_name"] for r in releases if not r["draft"]), None)
+        latest = api(FORK + "/releases/latest")["tag_name"]
+        if top == latest == tag:
+            print("First public release and Latest:", tag)
+            return
+    raise RuntimeError(f"Published {tag} but first release is {top} and Latest is {latest}. Check GitHub release ordering.")
+
+
 def publish():
     if os.environ["GITHUB_REPOSITORY"] != FORK or os.environ["GITHUB_REF"] != "refs/heads/svagamod":
         raise ValueError("Wrong publication target")
@@ -97,29 +133,29 @@ def publish():
     current = check()
     if name != current["version"] or os.environ["DIGEST"] != current["digest"] or current["newer"] != "true":
         raise ValueError("Release changed while building. Run the new check.")
-    tag = "svagamod-" + name + SUFFIX
-    assets = ["SvagaMod.apk", "SvagaMod-source.zip", "SHA256SUMS.txt"]
+    mod = mod_version()
+    if current["mod_version"] != mod:
+        raise ValueError("SvagaMod version changed during build")
+    tag = "svaga-" + mod
+    apk = f"SvagaMod-{mod}.apk"
+    assets = [apk, "SvagaMod-source.zip", "SHA256SUMS.txt"]
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ""
-    if name + SUFFIX == "0.5.66-beta-svaga10":
-        changes = ("- Файлы диагностических логов и резервных копий теперь начинаются с SvagaMod. "
-                   "В заголовках логов и тестовом отчёте указаны название и версия мода.\n"
-                   "- Сохранена совместимость с прежними резервными копиями. "
-                   "Заново настраивать приложение не нужно.\n\n")
-    notes = (f"SvagaMod {name}{SUFFIX} · Свага+\n\n{changes}"
-             f"На базе ReTwitch {name}. Обновления SvagaMod загружаются только из 0ynn0/SvagaMod на GitHub. "
-             "Для установки скачайте SvagaMod.apk. Исходники именно этой сборки находятся в SvagaMod-source.zip.\n\n"
-             f"Android versionCode: {code}\n\nSHA-256 APK — `{sha(assets[0])}`")
+    migration = ("Версии до 0.10.0 включительно нужно один раз обновить вручную. "
+                 "Дальнейшие обновления доступны из приложения.\n\n" if mod == "0.11.0" else "")
+    notes = (f"SvagaMod {mod} · Свага+\n\n{migration}"
+             f"Для установки скачайте {apk}. Исходники этой сборки находятся в SvagaMod-source.zip.\n\n"
+             f"ReTwitch: {name}\n\nAndroid versionCode: {code}\n\nSHA-256 APK — `{sha(apk)}`")
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
-       "--title", "SvagaMod " + name + SUFFIX, "--notes", notes)
+       "--title", tag, "--notes", notes)
     drafts = api(FORK + "/releases?per_page=100")
     draft, = [d for d in drafts if d["tag_name"] == tag and d["draft"]]
     if {a["name"]: a["digest"] for a in draft["assets"]} != {a: "sha256:" + sha(a) for a in assets}:
         raise ValueError("Uploaded assets differ. Inspect the unpublished draft.")
     print(gh("api", "--method", "PATCH", f"repos/{FORK}/releases/{draft['id']}",
              "-F", "draft=false", "-F", "prerelease=false", "-f", "make_latest=true", "--jq", ".html_url"))
+    verify_order(tag)
 
 
 if __name__ == "__main__":

@@ -17,28 +17,26 @@ public final class SvagaReleaseSelfCheck {
 
     public static void main(String[] args) throws Exception {
         assert SvagaReleases.LATEST.equals("https://api.github.com/repos/0ynn0/SvagaMod/releases/latest");
-        String v = "0.5.66-beta-svaga4";
-        assert SvagaReleases.newer("0.5.66-beta-svaga5", v);
-        assert SvagaReleases.newer("0.5.66-beta-svaga6", "0.5.66-beta-svaga5");
-        assert SvagaReleases.newer("0.5.66-beta-svaga7", "0.5.66-beta-svaga6");
-        assert SvagaReleases.newer("0.5.66-beta-svaga8", "0.5.66-beta-svaga7");
-        assert SvagaReleases.newer("0.5.66-beta-svaga9", "0.5.66-beta-svaga8");
-        assert SvagaReleases.newer("0.5.66-beta-svaga10", "0.5.66-beta-svaga9");
-        assert SvagaReleases.newer(v, "0.5.66-beta-svaga3");
-        assert !SvagaReleases.newer("0.5.66-beta-svaga", v);
+        String v = "0.11.0";
+        assert SvagaReleases.newer("0.10.0", "0.9.0");
+        assert SvagaReleases.newer(v, "0.10.0");
+        assert SvagaReleases.newer("0.100.0", "0.99.0");
+        assert SvagaReleases.newer("0.11.1", v);
+        assert SvagaReleases.newer("1.0.0", "0.99.0");
         assert !SvagaReleases.newer(v, v);
-        assert SvagaReleases.newer("0.5.66-beta-svaga10", v);
-        assert SvagaReleases.newer("0.5.66-svaga1", v);
-        assert SvagaReleases.newer("0.5.67-beta-svaga1", v);
-        assert !SvagaReleases.newer("0.5.67-beta", v);
+        assert !SvagaReleases.newer("0.9.0", "0.10.0");
+        assert !SvagaReleases.newer("0.012.0", v);
+        assert !SvagaReleases.newer("0.12.0-beta", v);
+        assert !SvagaReleases.newer("0.12.0/..", v);
+        assert SvagaReleases.download("0.10.0").endsWith("/svaga-0.10.0/SvagaMod.apk");
         assert SvagaReleases.assetRedirect(new URL("https://release-assets.githubusercontent.com/foo"));
         assert !SvagaReleases.assetRedirect(new URL("https://release-assets.githubusercontent.com.example.org/foo"));
         assert !SvagaReleases.assetRedirect(new URL("http://release-assets.githubusercontent.com/foo"));
-        String url = "https://github.com/0ynn0/SvagaMod/releases/download/svagamod-" + v + "/SvagaMod.apk";
+        String url = "https://github.com/0ynn0/SvagaMod/releases/download/svaga-" + v + "/SvagaMod-0.11.0.apk";
         String hash = "abc12345".repeat(8);
-        JSONObject apk = new JSONObject().put("name","SvagaMod.apk").put("state","uploaded")
+        JSONObject apk = new JSONObject().put("name","SvagaMod-0.11.0.apk").put("state","uploaded")
                 .put("digest","sha256:" + hash).put("size",123).put("browser_download_url",url);
-        JSONObject release = new JSONObject().put("tag_name","svagamod-" + v).put("body","<b>notes")
+        JSONObject release = new JSONObject().put("tag_name","svaga-" + v).put("body","<b>notes")
                 .put("draft",false).put("prerelease",false).put("assets",new JSONArray().put(apk));
         ModUpdate.Release parsed = SvagaReleases.parse(release.toString());
         assert parsed.version.equals(v) && parsed.sha256.equals(hash) && parsed.size == 123;
@@ -46,7 +44,7 @@ public final class SvagaReleaseSelfCheck {
         reject(release.put("draft",true));
         reject(release.put("draft",false).put("prerelease",true));
         reject(release.put("prerelease",false).put("tag_name","v0.5.67-beta"));
-        release.put("tag_name","svagamod-" + v);
+        release.put("tag_name","svaga-" + v);
         apk.put("browser_download_url","https://example.org/SvagaMod.apk");
         reject(release);
         apk.put("browser_download_url",url).put("digest","missing");

@@ -298,7 +298,7 @@ final class ModUpdate {
         r.sha256 = p.getString("hash", "");
         r.size = p.getLong("size", 0);
         r.apk = p.getString("apk", "");
-        if (!SvagaReleases.APK.equals(r.apk) || !r.sha256.matches("[0-9a-f]{64}") || r.size <= 0) return null;
+        if (!SvagaReleases.apkName(version).equals(r.apk) || !r.sha256.matches("[0-9a-f]{64}") || r.size <= 0) return null;
         r.notes = p.getString("notes", "");
         return r;
     }
