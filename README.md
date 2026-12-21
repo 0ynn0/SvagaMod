@@ -1,117 +1,65 @@
 # SvagaMod
 
-Неофициальная сборка с интеграцией Сваги+ [Использование и сборка из релизного APK](SVAGAMOD.md). Ниже приведена исходная документация ReTwitch.
+**SvagaMod** — неофициальная модификация Twitch для Android на базе [ReTwitch](https://github.com/reyohoho/ReTwitch-src) с интеграцией Сваги+. Проект не связан с Twitch и разработчиками исходных приложений.
 
----
+**[Скачать APK](https://github.com/0ynn0/SvagaMod/releases/latest)** · [Все версии](https://github.com/0ynn0/SvagaMod/releases) · [Сообщить об ошибке или предложить идею](https://github.com/0ynn0/SvagaMod/issues/new/choose) · [English](#english)
 
-# ReTwitch
+## Установка и обновления
 
-An unofficial modification of the Twitch Android app, built with
-[Morphe](https://github.com/MorpheApp). Not affiliated with or endorsed by Twitch.
+1. Откройте [последний релиз SvagaMod](https://github.com/0ynn0/SvagaMod/releases/latest). В разделе **Assets** скачайте `SvagaMod-<версия>.apk`.
+2. Откройте APK на телефоне и подтвердите установку. SvagaMod можно установить рядом с Twitch и ReTwitch. У каждого приложения свои настройки и учётные записи.
+3. Откройте **SvagaMod → Свага+** и войдите через Twitch, чтобы настроить ник или голосовать за других зрителей.
 
-This repository holds the source of the mod and the "kitchen" that builds it from
-the original Twitch bundle. The Twitch app itself is not here: bring your own.
+**Для версий до 0.10.0 включительно** потребуется одно ручное обновление. Установите свежий APK поверх текущей версии. Удалять приложение не нужно. Начиная с 0.11.0 обновления доступны в приложении и загружаются только из этого репозитория на GitHub.
 
-[Русский - ниже](#русский)
+## Свага+
 
-![What the mod does](docs/features.png)
+В чате Olesha оформление ников и значки видны без входа в Свагу+. Их можно включить или отключить в разделе **SvagaMod → Чат → Значки и ники**.
 
-## What you need
+- **Центр зрителя.** Посмотрите свой рейтинг и подписки, выберите коллекционный значок или снимите его.
+- **Оформление ника.** Выберите шрифт, цвет или пресет. Настройте свечение и обводку. В конструкторе линейных и радиальных градиентов можно добавлять и перемещать цветовые точки. Предпросмотр ника обновляется сразу.
+- **Сохранённые оформления.** Доступны 10 общих с сайтом слотов для цвета или градиента с эффектами, а также 10 локальных слотов для полного оформления со шрифтом и пресетом.
+- **Социальный рейтинг.** Нажмите на ник в чате, чтобы посмотреть рейтинг зрителя. После входа можно проголосовать кнопками «+» и «−».
 
-- Linux or macOS, Python 3.10+, JDK 17+ (`java`, `javac`, `jar`, `keytool`)
-- Android SDK with build-tools (`d8`, `apksigner`) and a platform (`android.jar`);
-  set `ANDROID_HOME`
-- The Twitch **31.9.0** bundle (versionCode 3109006) as a split `.apks` file
+Чтобы применить оформление в чате, нажмите **Сохранить на канале Olesha**. Сохранение в слот оставляет текущий вид ника в чате без изменений.
 
-Check that the bundle is the original one before building:
+## Другие возможности SvagaMod
 
-```bash
-unzip -p Twitch+31.9.0.apks base.apk > /tmp/base.apk
-apksigner verify --print-certs /tmp/base.apk
-```
+- Блокировка рекламы в трансляциях и интерфейсе.
+- Эмоуты 7TV, BTTV и FFZ, подсветка упоминаний и ответов, расширенная история чата.
+- Скачивание клипов и записей трансляций, запись прямых эфиров вместе с чатом.
+- Выбор качества видео, управление яркостью и громкостью жестами, настройка главного экрана и вкладок.
 
-The signer's SHA-256 digest must be
-`1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
+[Подробная инструкция по настройке и диагностике](SVAGAMOD.md)
 
-## Build
+## Ошибки и предложения
 
-```bash
-cd kitchen
-./rebuild.sh /path/to/Twitch+31.9.0.apks
-```
+[Выберите шаблон «Баг» или «Идея»](https://github.com/0ynn0/SvagaMod/issues/new/choose). В форме для багов есть инструкции по сбору логов и экспорту настроек. Автоматическая отправка отчётов о сбоях отключена. Перед публикацией проверьте вложения и скройте личные данные, коды и ссылки для входа.
 
-The first run downloads the pinned tools and libraries into `kitchen/bin/` and
-`kitchen/libs/` (`python3 -m kitchen.deps`, every file is checked by SHA-256).
-The result is `kitchen/work/ReTwitch_<version>.apk`.
+## Сборка из исходников
 
-The first build also creates your signing key, `kitchen/keystore/retwitch-morphe.keystore`.
-Keep it: later builds must be signed with the same key to install as updates. Your
-build is signed with a different key than the official one, so uninstall the
-official ReTwitch before installing it.
+Для сборки SvagaMod нужны JDK 21, Python 3.10+, Android SDK Platform 35, Build Tools 35.0.0 и релизный APK ReTwitch. Версия исходного APK, команды сборки и настройка ключа подписи описаны в [руководстве по сборке](SVAGAMOD.md#сборка-из-релизного-apk).
 
-Crash reports are off in this source: `CrashReporter.API_KEY` is empty. Put your own
-AppMetrica key there to get them.
+Готовый файл появится в `kitchen/work/SvagaMod-<версия>.apk`. Для установки следующих локальных сборок поверх текущей используйте тот же ключ подписи.
 
-## Bugs and ideas
+| Путь | Содержимое |
+| --- | --- |
+| `kitchen/mod/src` | Код мода и интеграции Сваги+ на Java |
+| `kitchen/mod/test` и `kitchen/mod/robolectric` | Тесты логики и интерфейса |
+| `kitchen/svaga_release.py` | Сборка SvagaMod из релизного APK |
+| `kitchen/retwitch-patches` | Патчи байткода и ресурсов на Kotlin |
+| `kitchen/kitchen` | Инструменты сборки и загрузки зависимостей |
+| `kitchen/i18n` | Переводы интерфейса |
+| [`ci`](https://github.com/0ynn0/SvagaMod/blob/svagamod/ci/README.md) | Автоматическая сборка, проверка и публикация через GitHub Actions |
 
-[Open an issue](https://github.com/reyohoho/ReTwitch-src/issues/new/choose): the bug form says which of the mod's
-logs to turn on, where the file lands and how to attach a screen recording and your settings.
+## Лицензия
 
-## Support the project
+SvagaMod распространяется по [GPL-3.0-or-later](LICENSE). В [NOTICE](NOTICE) перечислены авторы, использованные проекты и дополнительные условия по § 7 GPLv3. Изменённые версии необходимо явно обозначать как модификации. Их нельзя распространять под названиями «ReTwitch» или «ReYohoho».
 
-- [Boosty](https://boosty.to/sentryward/)
-- [ext.rte.net.ru](https://ext.rte.net.ru/): a subscription on the ReYohoho site
-- USDT (TRC20): `TW7mGaKbgUNXsmF9CkggK2vrvKxW7uxFmG`
-- USDT (BEP20): `0xa994fc48Df0D519083cb4aaCD3aF440571B5658b`
+## English
 
-## Layout
+SvagaMod is an unofficial Android Twitch mod based on ReTwitch with Svaga+ integration. It adds custom chat badges, nickname styles, a viewer center and social ratings in Olesha’s chat.
 
-| Path | What |
-|------|------|
-| `kitchen/mod/src` | The mod's Java code, compiled into an extra dex |
-| `kitchen/mod/test` | JVM self-checks for the pure logic |
-| `kitchen/retwitch-patches` | Bytecode and resource patches (Kotlin, morphe-patcher) |
-| `kitchen/kitchen` | Build helpers: bundle merge, extension dex, pinned downloads |
-| `kitchen/i18n` | Translations; the key is the English text |
-
-## License
-
-GPL-3.0-or-later, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the code this
-project builds on and the additional terms under GPLv3 section 7: modified
-versions must be marked as such and must not be distributed under the names
-"ReTwitch" or "ReYohoho".
-
----
-
-## Русский
-
-Неофициальный мод приложения Twitch для Android, собирается на
-[Morphe](https://github.com/MorpheApp). Twitch к нему отношения не имеет.
-
-Здесь исходники мода и «кухня», которая собирает его из оригинального бандла Twitch.
-Самого Twitch тут нет: бандл нужен свой.
-
-**Что нужно:** Linux или macOS, Python 3.10+, JDK 17+, Android SDK с build-tools и
-platform (`ANDROID_HOME`), бандл Twitch **31.9.0** (versionCode 3109006) в виде `.apks`.
-Перед сборкой проверьте подпись (команда выше): SHA-256 подписанта -
-`1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
-
-**Сборка:** `cd kitchen && ./rebuild.sh /путь/к/Twitch+31.9.0.apks`. Первый запуск скачает
-инструменты и библиотеки (версии и SHA-256 зафиксированы в `kitchen/kitchen/deps.py`).
-Результат - `kitchen/work/ReTwitch_<версия>.apk`.
-
-Первая сборка создаёт ключ подписи `kitchen/keystore/retwitch-morphe.keystore`. Сохраните его:
-обновления ставятся поверх только с тем же ключом. Ваша сборка подписана не тем ключом,
-что официальная, поэтому официальный ReTwitch перед установкой нужно удалить.
-
-Отчёты о сбоях в этих исходниках выключены (`CrashReporter.API_KEY` пустой).
-
-**Баги и идеи** - в [Issues](https://github.com/reyohoho/ReTwitch-src/issues/new/choose): форма бага подскажет,
-какой лог мода включить, где лежит файл и как приложить запись экрана и настройки.
-
-**Поддержать проект:** [Boosty](https://boosty.to/sentryward/), подписка на сайте [ext.rte.net.ru](https://ext.rte.net.ru/),
-USDT (TRC20) `TW7mGaKbgUNXsmF9CkggK2vrvKxW7uxFmG`, USDT (BEP20) `0xa994fc48Df0D519083cb4aaCD3aF440571B5658b`.
-
-**Лицензия:** GPL-3.0-or-later ([LICENSE](LICENSE)). В [NOTICE](NOTICE) - на чём построен
-проект и дополнительные условия по §7 GPLv3: изменённые версии должны быть помечены как
-изменённые и не могут распространяться под именами «ReTwitch» и «ReYohoho».
+- [Download the latest release](https://github.com/0ynn0/SvagaMod/releases/latest) and install `SvagaMod-<version>.apk`. If you use 0.10.0 or earlier, install the new APK over your existing app once. Version 0.11.0 and later support in-app updates from this repository.
+- [Report a bug or suggest a feature](https://github.com/0ynn0/SvagaMod/issues/new/choose).
+- [Build instructions](SVAGAMOD.md#сборка-из-релизного-apk) are available in Russian. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for licensing and attribution.
