@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 11
+REVISION = 12
 
 
 def mod_version():
@@ -143,11 +143,10 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    migration = ("Мод теперь распознаёт новые теги GitHub и загружает APK с номером версии в имени файла.\n\n"
-                 "Если у вас 0.10.0 или более ранняя версия, один раз установите этот APK вручную "
-                 "поверх текущей версии. Удалять приложение не нужно. "
-                 "Следующие обновления будут доступны в приложении.\n\n" if mod == "0.11.0" else "")
-    notes = (f"SvagaMod {mod} · Свага+\n\n{migration}"
+    changes = ("В карточке зрителя над кнопками «−» и «+» показаны Свага и Соцрейтинг. "
+               "После голосования значения обновляются сразу. Кнопки и текст адаптируются к светлой и тёмной темам.\n\n"
+               if mod == "0.12.0" else "")
+    notes = (f"SvagaMod {mod} · Свага+\n\n{changes}"
              f"Для установки скачайте {apk}. Исходники этой сборки находятся в SvagaMod-source.zip.\n\n"
              f"ReTwitch: {name}\n\nAndroid versionCode: {code}\n\nSHA-256 APK — `{sha(apk)}`")
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],

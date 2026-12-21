@@ -48,6 +48,7 @@ class TestRelease(unittest.TestCase):
         releases.append(dict(tag_name=tags[5], draft=False))
         self.assertEqual(self.run_check(r.BASE, releases)["newer"], "false")
 
+    @patch.object(r, "REVISION", 11)
     def test_versions_follow_latest_public_release(self):
         last = dict(tag_name="svaga-0.10.0", draft=False)
         new = dict(tag_name="svaga-0.11.0", draft=False, body="ReTwitch: 0.5.67-beta\r\n")
@@ -59,6 +60,15 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.run_check("0.5.68", [high, new])["mod_version"], "0.100.0")
         with self.assertRaises(ValueError):
             r.previous([dict(new, body="")])
+
+    @patch.object(r, "REVISION", 12)
+    def test_viewer_card_release(self):
+        prev = dict(tag_name="svaga-0.11.0", draft=False, body=f"ReTwitch: {r.BASE}")
+        plan = self.run_check(r.BASE, [prev])
+        self.assertEqual((plan["newer"], plan["mod_version"]), ("true", "0.12.0"))
+        released = dict(prev, tag_name="svaga-0.12.0")
+        self.assertEqual(self.run_check(r.BASE, [prev, released])["newer"], "false")
+        self.assertEqual(self.run_check("0.5.67-beta", [released])["mod_version"], "0.13.0")
 
     @patch.object(r.time, "sleep")
     def test_first_public_release_independent_of_latest(self, sleep):

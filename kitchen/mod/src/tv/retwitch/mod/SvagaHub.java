@@ -154,7 +154,7 @@ final class SvagaHub extends SvagaUi {
         TextView text = s.text(label, 13, s.fgDim);
         text.setPadding(dp(4), 0, dp(6), 0);
         cell.addView(text);
-        TextView number = s.text(String.format(Locale.US, social && value>0 ? "%+,d" : "%,d",value).replace(',', ' '),16,s.fg);
+        TextView number = s.text(scoreText(value, social),16,s.fg);
         number.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         cell.addView(number);
         stats.addView(cell, new LinearLayout.LayoutParams(0,-2, social ? 1.25f : 1f));

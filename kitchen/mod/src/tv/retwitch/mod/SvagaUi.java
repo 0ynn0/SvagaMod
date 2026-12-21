@@ -18,6 +18,10 @@ class SvagaUi {
         c = s.context;
     }
 
+    static String scoreText(int value, boolean social) {
+        return String.format(java.util.Locale.US, social && value > 0 ? "%+,d" : "%,d", value).replace(',', ' ');
+    }
+
     int dp(int n) { return s.dp(n); }
 
     LinearLayout box(boolean vertical) {

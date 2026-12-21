@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.12.0",
+                    "Свага и Соцрейтинг видны над кнопками «−» и «+» в карточке зрителя. Цвета кнопок и текста зависят от темы. После голосования значения обновляются сразу.",
+                    "The viewer card shows Swag and Social rating above the vote buttons. Text and buttons follow the card theme. Scores refresh after voting."},
             {"0.11.0",
                     "SvagaMod распознаёт новые теги GitHub и загружает APK с номером версии в имени файла. Следующие обновления можно установить из приложения.",
                     "SvagaMod now recognizes the new GitHub tags and downloads versioned APK files. Future updates can be installed from the app."},

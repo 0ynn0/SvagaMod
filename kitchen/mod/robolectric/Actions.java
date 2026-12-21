@@ -19,7 +19,7 @@ import static org.junit.Assert.*;
 public class Actions {
  @Implements(value=SvagaApi.class,isInAndroidSdk=false)
  public static class MockApi {
-   static volatile String verb,path;
+   static volatile String verb,path,ratingPath,ratingJson,voteJson;
    static volatile boolean withFont;
    static volatile int exchanges,profiles;
    static volatile String exchangeJson,profileJson;
@@ -33,14 +33,17 @@ public class Actions {
     }
     if(p.equals("/api/viewer/me")){
      assertEquals("fake",token);
+     // Capture the reply before signalling the test that this request has started.
+     int status=profileStatus;
      profiles++;
-     if(profileStatus!=0)throw new SvagaApi.Error(profileStatus,new JSONObject("{message:'private'}"));
+     if(status!=0)throw new SvagaApi.Error(status,new JSONObject("{message:'private'}"));
      return new JSONObject(profileJson);
     }
     if(withFont && p.endsWith("/font-presets"))return new JSONObject("{font_presets:[{id:3,name:'Test Mono',font_family:'Test Mono'},{id:13,name:'Test Serif',font_family:'Test Serif'}]}");
     if(p.contains("presets"))return new JSONObject("{presets:[{id:7,name:'test',css_value:'color:#ff0000'},"
       +"{id:8,name:'Own font',font_preset_id:13,css_value:'color:#123abc'},"
       +"{id:10,name:'CSS font',css_value:'color:#abcdef; font-family:Test Serif, Arial'}],font_presets:[]}");
+    if (p.endsWith("/rating")) { ratingPath=p; return new JSONObject(ratingJson); }
     return new JSONObject("{swag_score:9,social_score:1}");
    }
    @Implementation public static JSONObject request(String v,String p,String token,JSONObject data,String[] tag)throws Exception{
@@ -54,7 +57,7 @@ public class Actions {
      return new JSONObject(exchangeJson);
     }
     if(!"fake".equals(token))throw new AssertionError("Wrong credentials");
-    if(p.contains("channels")&&p.endsWith("/rating"))return new JSONObject("{swag_score:9,social_score:1,viewer:{twitch_id:'12'}}");
+    if(p.contains("channels")&&p.endsWith("/rating")) { ratingPath=p; return new JSONObject(ratingJson); }
     if(p.endsWith("/color-slots")){
       assertEquals("GET",v);
       JSONObject slot=new JSONObject("{slot_index:6,kind:'gradient',name_effects:{stroke_color:'#000000',stroke_width:1,glow_color:'#04ff00',glow_blur:6}}").put("value",GRADIENT);
@@ -65,7 +68,7 @@ public class Actions {
     if(p.endsWith("/subscriptions"))return new JSONObject("{subscriptions:[]}");
     if(p.endsWith("/collectible-badges"))return new JSONObject("{badges:[{id:'one',name:'First'}]}");
     verb=v;path=p;body=data;
-    return new JSONObject("{swag_score:10,social_score:2,next_vote_at:2000000000}");
+    return new JSONObject(voteJson);
    }
  }
  Activity a;
@@ -74,6 +77,9 @@ public class Actions {
    AppContext.attach(a.getApplication());
    Files.write(a.getNoBackupFilesDir().toPath().resolve("svaga-session.json"),"{token:'fake',login:'myname',owner:''}".getBytes());
    MockApi.body=null;
+   MockApi.ratingPath=null;
+   MockApi.ratingJson="{swag_score:9,social_score:1,viewer:{twitch_id:'12'}}";
+   MockApi.voteJson="{swag_score:10,social_score:2,next_vote_at:2000000000}";
    MockApi.withFont=false;
    MockApi.exchanges=MockApi.profiles=0;
    MockApi.exchangeStatus=MockApi.profileStatus=0;
@@ -197,7 +203,7 @@ public class Actions {
    returnFromTwitch();
    waitFor(()->MockApi.profiles==1);
    MockApi.profileStatus=0;
-   for(int i=0;i<20&&SvagaSession.read()==null;i++){
+   for(int i=0;i<80&&SvagaSession.read()==null;i++){
      Shadows.shadowOf(Looper.getMainLooper()).idleFor(200,TimeUnit.MILLISECONDS);
      Thread.sleep(25);
    }
@@ -230,18 +236,80 @@ public class Actions {
    assertNull(SvagaSession.read());
  }
  @Test public void vote()throws Exception{
-   SvagaRating rating=new SvagaRating(a,"12","Target");
+   SvagaRating rating=new SvagaRating(a,"12","Target",0xffefeff1);
    a.setContentView(rating);
    rating.load();
-   waitFor(()->find(rating,"+").getVisibility()==View.VISIBLE);
+   waitFor(()->find(rating,"+").isShown());
+   assertEquals("/api/v3/social/channels/olesha/viewers/target/rating",MockApi.ratingPath);
+   assertTrue(find(rating,"9").isShown());
+   assertTrue(find(rating,"+1").isShown());
    tap(rating,"+");
    waitFor(()->MockApi.body!=null);
    assertEquals("POST",MockApi.verb);
    assertEquals("/api/v3/social/channels/olesha/votes",MockApi.path);
    assertEquals(1,MockApi.body.getInt("value"));
    assertEquals("target",MockApi.body.getString("target_login"));
-   waitFor(()->((TextView)rating.getChildAt(0)).getText().toString().contains("Соцрейтинг  2"));
+   waitFor(()->find(rating,"+2")!=null);
+   assertTrue(find(rating,"10").isShown());
    assertFalse(find(rating,"+").isEnabled());
+   assertFalse(find(rating,"−").isEnabled());
+ }
+ @Test public void viewerScoresAboveVotesInBothThemes()throws Exception{
+   for(boolean dark:new boolean[]{true,false}){
+     SvagaRating rating=new SvagaRating(a,"12","Target",dark?0xffefeff1:0xff0e0e10);
+     MockApi.ratingJson="{swag_score:0,social_score:-12}";
+     a.setContentView(rating);
+     rating.load();
+     waitFor(()->find(rating,"−").isShown());
+     int width=Math.round(320*a.getResources().getDisplayMetrics().density);
+     rating.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+     rating.layout(0,0,width,rating.getMeasuredHeight());
+     TextView plus=find(rating,"+"), minus=find(rating,"−");
+     assertEquals(plus.getWidth(),minus.getWidth());
+     assertTrue(plus.getHeight()>=Math.round(48*a.getResources().getDisplayMetrics().density));
+     assertTrue(plus.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+     assertTrue(minus.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+     android.graphics.Rect button=new android.graphics.Rect();
+     minus.getDrawingRect(button);
+     rating.offsetDescendantRectToMyCoords(minus,button);
+     for(String text:new String[]{"Свага","Соцрейтинг","0","-12","−","+"}){
+       TextView v=find(rating,text);
+       assertTrue(text,v.isShown());
+       assertEquals(text,dark,android.graphics.Color.luminance(v.getCurrentTextColor())>0.3f);
+       if(v==plus||v==minus)continue;
+       android.graphics.Rect box=new android.graphics.Rect();
+       v.getDrawingRect(box);
+       rating.offsetDescendantRectToMyCoords(v,box);
+       assertTrue(text,box.height()>0 && box.bottom<=button.top);
+     }
+   }
+ }
+ @Test public void voteDownReloadsPartialResponse()throws Exception{
+   SvagaRating rating=new SvagaRating(a,"12","Target",0xffefeff1);
+   a.setContentView(rating);
+   rating.load();
+   waitFor(()->find(rating,"−").isShown());
+   MockApi.voteJson="{social_score:-1}";
+   MockApi.ratingJson="{score:12345,social_score:-1}";
+   tap(rating,"−");
+   waitFor(()->find(rating,"-1")!=null);
+   assertEquals(-1,MockApi.body.getInt("value"));
+   assertTrue(find(rating,"12 345").isShown());
+ }
+ @Test public void guestAndOwnCardShowScoresWithoutVoting()throws Exception{
+   for(String login:new String[]{"MYNAME","Target"}){
+     boolean guest="Target".equals(login);
+     if(guest) SvagaSession.read().signOut();
+     SvagaRating rating=new SvagaRating(a,"12",login,0xffefeff1);
+     a.setContentView(rating);
+     rating.load();
+     waitFor(()->find(rating,"+1")!=null);
+     assertTrue(find(rating,"9").isShown());
+     assertFalse(find(rating,"−").isShown());
+     assertFalse(find(rating,"+").isShown());
+     assertEquals(guest,find(rating,"Войти в Свагу+").isShown());
+   }
  }
  @Test public void style()throws Exception{
    SvagaHub.open(a);

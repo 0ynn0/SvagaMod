@@ -1,9 +1,14 @@
 package tv.retwitch.mod;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -17,56 +22,136 @@ import static tv.retwitch.mod.SvagaApi.*;
 final class SvagaRating extends LinearLayout {
     private final String targetId;
     private String login;
-    private final TextView label;
+    private final TextView status, swag, social;
+    private final LinearLayout stats, votes;
+    private final int fg, muted, accent;
     private final Button plus, minus, connect;
     private SvagaSession session;
     private long next;
-    private String scores;
 
-    static void attach(View root, String id, String login) {
+    static void attach(View root, TextView title, String id, String login) {
         View message = root.findViewById(UiHider.id(root.getContext(), "viewer_card_chat_message"));
         if (message == null || !(message.getParent() instanceof LinearLayout) || id.isEmpty() && login.isEmpty()) return;
         LinearLayout parent = (LinearLayout) message.getParent();
-        SvagaRating row = new SvagaRating(parent.getContext(), id, login);
+        SvagaRating row = new SvagaRating(parent.getContext(), id, login, title.getCurrentTextColor());
         parent.addView(row, parent.indexOfChild(message) + 1, new LinearLayout.LayoutParams(-1, -2));
         row.post(row::load);
     }
 
-    SvagaRating(Context context, String id, String target) {
+    SvagaRating(Context context, String id, String target, int titleColor) {
         super(context);
         targetId = id;
         login = target.toLowerCase(Locale.ROOT);
-        setGravity(Gravity.CENTER_VERTICAL);
-        int p = Math.round(12 * getResources().getDisplayMetrics().density);
-        setPadding(p, 0, p, 0);
-        label = new TextView(context);
-        label.setTextSize(14);
-        addView(label, new LayoutParams(0, -2, 1));
-        minus = button("−", () -> vote(-1));
-        plus = button("+", () -> vote(1));
+        // Twitch can use a dark viewer sheet even when the Android activity theme is light.
+        boolean dark = Color.luminance(titleColor) > 0.4f;
+        fg = dark ? 0xFFEFEFF1 : 0xFF0E0E10;
+        muted = dark ? 0xFFADADB8 : 0xFF53535F;
+        accent = SystemPalette.enabled()
+                ? SystemPalette.tone(context, dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_700)
+                : dark ? 0xFFBF94FF : 0xFF772CE8;
+
+        setOrientation(VERTICAL);
+        setPadding(dp(16), dp(8), dp(16), dp(8));
+        stats = new LinearLayout(context);
+        stats.setGravity(Gravity.CENTER_VERTICAL);
+        stats.setBaselineAligned(false);
+        addView(stats, -1, -2);
+        swag = metric("ic_lightning_bolt", "Свага");
+        View divider = new View(context);
+        divider.setBackgroundColor(dark ? 0x26FFFFFF : 0x26000000);
+        stats.addView(divider, dp(1), dp(32));
+        social = metric("ic_trophy", "Соцрейтинг");
+
+        votes = new LinearLayout(context);
+        votes.setBaselineAligned(false);
+        votes.setPadding(0, dp(8), 0, 0);
+        addView(votes, -1, -2);
+        minus = button("−", 25, () -> vote(-1));
+        plus = button("+", 25, () -> vote(1));
         minus.setContentDescription("Понизить соцрейтинг");
         plus.setContentDescription("Повысить соцрейтинг");
-        connect = button("Войти", () -> SvagaSession.connect(context, this::load));
+        votes.addView(minus, new LayoutParams(0, -2, 1));
+        votes.addView(new View(context), dp(12), 1);
+        votes.addView(plus, new LayoutParams(0, -2, 1));
+
+        connect = button("Войти в Свагу+", 15, () -> SvagaSession.connect(context, this::load));
+        LayoutParams loginParams = new LayoutParams(-1, -2);
+        loginParams.topMargin = dp(8);
+        addView(connect, loginParams);
+        status = text("", 14, muted);
+        status.setPadding(0, dp(6), 0, dp(4));
+        addView(status, -1, -2);
         busy();
     }
 
-    private Button button(String text, Runnable click) {
-        Button b = new Button(getContext());
-        b.setText(text);
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView text(String value, int sp, int color) {
+        TextView view = new TextView(getContext());
+        view.setText(value);
+        view.setTextSize(sp);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER);
+        view.setIncludeFontPadding(false);
+        return view;
+    }
+
+    private TextView metric(String icon, String name) {
+        LinearLayout cell = new LinearLayout(getContext());
+        cell.setOrientation(VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        LinearLayout header = new LinearLayout(getContext());
+        header.setGravity(Gravity.CENTER);
+        int res = UiHider.res(getContext(), icon, "drawable");
+        if (res != 0) {
+            ImageView glyph = new ImageView(getContext());
+            glyph.setImageResource(res);
+            glyph.setColorFilter(accent);
+            glyph.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LayoutParams params = new LayoutParams(dp(16), dp(16));
+            params.rightMargin = dp(5);
+            header.addView(glyph, params);
+        }
+        header.addView(text(name, 14, muted));
+        cell.addView(header, -2, -2);
+        TextView value = text("", 19, fg);
+        value.setTypeface(Typeface.DEFAULT_BOLD);
+        value.setPadding(0, dp(3), 0, 0);
+        cell.addView(value, -1, -2);
+        stats.addView(cell, new LayoutParams(0, -2, 1));
+        return value;
+    }
+
+    private Button button(String text, int sp, Runnable click) {
+        Button b = new Button(getContext(), null, 0);
         b.setAllCaps(false);
-        b.setMinWidth(0);
-        b.setMinimumWidth(Math.round(48 * getResources().getDisplayMetrics().density));
+        b.setText(text);
+        b.setTextSize(sp);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setGravity(Gravity.CENTER);
+        b.setIncludeFontPadding(false);
+        b.setPadding(dp(8), dp(4), dp(8), dp(4));
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
+                new int[]{muted, accent}));
+        int tint = accent & 0x00FFFFFF;
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | tint),
+                SettingsScreen.rounded(0x20000000 | tint, dp(14)), null));
         b.setOnClickListener(v -> click.run());
-        addView(b, new LayoutParams(-2, -2));
         return b;
     }
 
     private void busy() {
         removeCallbacks(countdown);
-        label.setText("Свага+ · Загрузка…");
-        label.setOnClickListener(null);
-        plus.setVisibility(GONE);
-        minus.setVisibility(GONE);
+        status.setVisibility(VISIBLE);
+        status.setText("Свага+ · Загрузка…");
+        status.setOnClickListener(null);
+        status.setClickable(false);
+        stats.setVisibility(GONE);
+        votes.setVisibility(GONE);
         connect.setVisibility(GONE);
     }
 
@@ -92,8 +177,8 @@ final class SvagaRating extends LinearLayout {
             }
             return SvagaApi.get(path(), null);
         }, this::showScores, e -> {
-            label.setText("Свага+ · Не удалось загрузить рейтинг. Повторить");
-            label.setOnClickListener(v -> load());
+            status.setText("Свага+ · Не удалось загрузить рейтинг. Повторить");
+            status.setOnClickListener(v -> load());
         });
     }
 
@@ -103,20 +188,21 @@ final class SvagaRating extends LinearLayout {
                 && !targetId.equals(str(user, "twitch_id"))) {
             if (resolvedById) {
                 busy();
-                label.setText("Свага+ · Профиль не совпадает");
+                status.setText("Свага+ · Профиль не совпадает");
             } else {
                 login = "";
                 load();
             }
             return;
         }
-        if (!data.optBoolean("enabled", true) || !data.has("swag_score") && !data.has("score")) {
+        if (!data.optBoolean("enabled", true) || data.isNull("swag_score") && data.isNull("score")) {
             busy();
-            label.setText("Свага+ · Рейтинг недоступен");
+            status.setText("Свага+ · Рейтинг недоступен");
             return;
         }
-        scores = "Свага  " + data.optInt("swag_score", data.optInt("score"))
-                + "   ·   Соцрейтинг  " + data.optInt("social_score");
+        swag.setText(SvagaUi.scoreText(data.optInt("swag_score", data.optInt("score")), false));
+        social.setText(SvagaUi.scoreText(data.optInt("social_score"), true));
+        stats.setVisibility(VISIBLE);
         next = Math.max(next, nextVote(data));
         controls();
     }
@@ -130,13 +216,14 @@ final class SvagaRating extends LinearLayout {
         boolean own = session != null && session.login.equalsIgnoreCase(login);
         boolean vote = !own && session != null;
         long seconds = (next - System.currentTimeMillis() + 999) / 1000;
-        label.setText(scores + (vote && seconds > 0 ? "\nСледующий голос через " + seconds + " с" : ""));
+        boolean waiting = vote && seconds > 0;
+        status.setVisibility(waiting ? VISIBLE : GONE);
+        if (waiting) status.setText("Следующий голос через " + seconds + " с");
         connect.setVisibility(session == null ? VISIBLE : GONE);
-        minus.setVisibility(vote ? VISIBLE : GONE);
-        plus.setVisibility(vote ? VISIBLE : GONE);
-        minus.setEnabled(seconds <= 0);
-        plus.setEnabled(seconds <= 0);
-        if (vote && seconds > 0) postDelayed(countdown, 1000);
+        votes.setVisibility(vote ? VISIBLE : GONE);
+        minus.setEnabled(vote && !waiting);
+        plus.setEnabled(vote && !waiting);
+        if (waiting) postDelayed(countdown, 1000);
     }
 
     @Override protected void onDetachedFromWindow() {
@@ -145,6 +232,7 @@ final class SvagaRating extends LinearLayout {
     }
 
     private void vote(int value) {
+        if (session == null || !plus.isEnabled() || !minus.isEnabled()) return;
         plus.setEnabled(false);
         minus.setEnabled(false);
         SvagaHub.task(this, () -> {
@@ -152,7 +240,7 @@ final class SvagaRating extends LinearLayout {
             return session.call("POST", SOCIAL + "/votes", body);
         }, data -> {
             next = nextVote(data);
-            if (data.has("social_score") && (data.has("swag_score") || data.has("score"))) showScores(data);
+            if (!data.isNull("social_score") && (!data.isNull("swag_score") || !data.isNull("score"))) showScores(data);
             else load();
         }, e -> {
             if (e instanceof SvagaApi.Error) {

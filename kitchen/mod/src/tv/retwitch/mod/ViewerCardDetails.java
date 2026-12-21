@@ -117,7 +117,7 @@ public final class ViewerCardDetails {
             if (DebugServer.enabled()) Log.i(TAG, "open targetId=" + !card.byId.isEmpty() + " login="
                     + !card.login.isEmpty() + " room=" + !card.room.isEmpty());
             root.postDelayed(card::loadIfEmpty, 2500);
-            if (SvagaApi.ROOM.equals(card.room)) SvagaRating.attach(root, card.byId, card.login);
+            if (SvagaApi.ROOM.equals(card.room)) SvagaRating.attach(root, title, card.byId, card.login);
         } catch (Throwable t) {
             Log.w(TAG, "could not bind viewer sheet", t);
             CrashReporter.report(TAG, "could not bind viewer sheet", t);
