@@ -65,7 +65,8 @@ def previous(releases):
         if release["draft"]:
             continue
         tag = release["tag_name"]
-        match = re.fullmatch(r"svaga-0\.([1-9][0-9]{0,8})\.0", tag)
+        # GitHub orders same-day tags as text. Only archives 5–9 use a leading zero.
+        match = re.fullmatch(r"svaga-0\.(0[5-9]|[1-9][0-9]{0,8})\.0", tag)
         body = release.get("body") or ""
         if match:
             number = int(match[1])

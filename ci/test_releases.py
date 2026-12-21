@@ -35,6 +35,14 @@ class TestRelease(unittest.TestCase):
             self.assertEqual(planned["mod_version"], "0.11.0")
             self.assertEqual(planned["newer"], "true")
 
+    def test_archive_tags(self):
+        tags = [f"svaga-0.{i:02d}.0" for i in range(5, 12)]
+        self.assertEqual(tags, sorted(tags))
+        releases = [dict(tag_name=t, draft=False) for t in tags[:5]]
+        self.assertEqual(r.previous(releases)[:2], (r.BASE, 9))
+        releases.append(dict(tag_name=tags[5], draft=False))
+        self.assertEqual(self.run_check(r.BASE, releases)["newer"], "false")
+
     def test_versions_follow_latest_public_release(self):
         last = dict(tag_name="svaga-0.10.0", draft=False)
         new = dict(tag_name="svaga-0.11.0", draft=False, body="ReTwitch: 0.5.67-beta\r\n")
@@ -49,7 +57,8 @@ class TestRelease(unittest.TestCase):
 
     @patch.object(r.time, "sleep")
     def test_first_public_release_independent_of_latest(self, sleep):
-        old, new = (dict(tag_name=f"svaga-0.{i}.0", draft=False) for i in (9,10))
+        old = dict(tag_name="svaga-0.09.0", draft=False)
+        new = dict(tag_name="svaga-0.10.0", draft=False)
         draft = dict(new, draft=True)
         with patch.object(r, "api", side_effect=[[old, new], new, [draft, new, old], new]):
             r.verify_order(new["tag_name"])
