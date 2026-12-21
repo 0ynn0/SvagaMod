@@ -54,11 +54,7 @@
 
 ## Лицензия
 
-SvagaMod распространяется по [GPL-3.0-or-later](LICENSE). В [NOTICE](NOTICE) перечислены авторы, использованные проекты и дополнительные условия по § 7 GPLv3. Изменённые версии необходимо явно обозначать как модификации. Их нельзя распространять под названиями «ReTwitch» или «ReYohoho».
-
-## English
-
-SvagaMod is an unofficial Android Twitch mod based on ReTwitch with Svaga+ integration. It adds custom chat badges, nickname styles, a viewer center and social ratings in Olesha’s chat.
+SvagaMod распространяется по [GPL-3.0-or-later](LICENSE). В [NOTICE](NOTICE) перечислены авторы, использованные проекты и дополнительные условия по § 7 GPLv3. Изменённые версии необходимо явно обозначать как модификации. 
 
 - [Download the latest release](https://github.com/0ynn0/SvagaMod/releases/latest) and install `SvagaMod-<version>.apk`. If you use 0.10.0 or earlier, install the new APK over your existing app once. Version 0.11.0 and later support in-app updates from this repository.
 - [Report a bug or suggest a feature](https://github.com/0ynn0/SvagaMod/issues/new/choose).
