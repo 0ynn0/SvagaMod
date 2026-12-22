@@ -175,6 +175,8 @@ public final class SettingsHook {
         s.hero("SvagaMod", ModUpdate.homeSubtitle(c, BuildInfo.VERSION_NAME + " · " + t("о моде и что нового", "about and what's new")), AboutPage::build);
         RecordSettings.cards(s);
         s.tile(SvagaLogo.ICON).action("Свага+", t("Центр зрителя", "Viewer center"), () -> SvagaHub.open(c));
+        s.tile("ic_trophy", 0xFFE2A400).nav(t("Личная статистика", "Personal statistics"),
+                t("Время просмотра и топ каналов", "Watch time and top channels"), PersonalStats::show);
         s.markNew("0.5.22-beta").tile("ic_lightning_bolt", 0xFF9147FF).action(t("Быстрая настройка", "Quick setup"),
                 t("Выбрать, что скрыть и какие функции включить", "Choose what to hide and which features to enable"), () -> QuickSetup.show(c));
         s.tile("ic_grid", 0xFFE8590C).nav(t("Скрыть элементы", "Hide elements"),
@@ -719,6 +721,7 @@ public final class SettingsHook {
                 .toggle(t("Собирать баллы канала", "Claim channel points"), t("Нажимает на сундук за вас", "Taps the chest for you"),
                         ChatSettings.isAutoClaimEnabled(), true, on -> ChatSettings.setAutoClaimEnabled(c, on));
         s.toggle(Toggles.REWARD_STATUS);
+        SvagaRewards.settings(s);
         s.toggle(Toggles.PREDICTION_ALL_IN);
         s.toggle(Toggles.COPY_SEND);
         s.toggle(Toggles.USER_HISTORY);

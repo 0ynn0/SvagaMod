@@ -268,15 +268,46 @@ final class SvagaHub extends SvagaUi {
         return null;
     }
 
-    private void style() {
+    static void copy(Context c, String id, String login) {
+        SvagaSession account = SvagaSession.read();
+        if (account == null) {
+            SvagaSession.connect(c, () -> {
+                if (SvagaSession.read() != null) copy(c, id, login);
+            });
+            return;
+        }
+        // Keep the imported draft while the editor rebuilds its controls.
+        SvagaHub[] pages = new SvagaHub[1];
+        SettingsScreen.show(c, "Свага+ · Скопировать стиль", screen -> {
+            if (pages[0] == null) pages[0] = new SvagaHub(screen, account);
+            pages[0].style(id, login);
+        }, false, null);
+    }
+
+    private static JSONObject sourceStyle(String id, String login) throws Exception {
+        if (!id.isEmpty()) {
+            JSONObject user = VodDownload.gql("query($s:ID!){user(id:$s){id login}}", id).getJSONObject("user");
+            if (!id.equals(user.getString("id"))) throw new java.io.IOException();
+            login = user.getString("login");
+        }
+        String key = login.toLowerCase(Locale.ROOT);
+        if (!key.matches("[a-z0-9_]{1,25}")) return null;
+        return get("/api/v3/channels/olesha/snapshot", null).getJSONObject("viewers").optJSONObject(key);
+    }
+
+    private void style() { style(null, null); }
+
+    private void style(String id, String login) {
         s.keepDraft();
         if (editor != null) { editor.show(s::back); return; }
         fetch(() -> {
             JSONObject item = channel();
             if (item == null) return null;
-            return new SvagaEditor(this, session, item,
+            SvagaEditor draft = new SvagaEditor(this, session, item,
                     get("/api/viewer/presets", null).getJSONArray("presets"),
                     get("/api/viewer/font-presets", null).getJSONArray("font_presets"));
+            if (id != null) draft.copyFrom(sourceStyle(id, login));
+            return draft;
         }, editor -> {
             if (editor == null) s.hint("Оформление ника для Olesha недоступно этому аккаунту.");
             else { this.editor = editor; editor.show(s::back); }

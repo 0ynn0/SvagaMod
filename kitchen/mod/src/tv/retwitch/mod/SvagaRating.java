@@ -35,6 +35,10 @@ final class SvagaRating extends LinearLayout {
         LinearLayout parent = (LinearLayout) message.getParent();
         SvagaRating row = new SvagaRating(parent.getContext(), id, login, title.getCurrentTextColor());
         parent.addView(row, parent.indexOfChild(message) + 1, new LinearLayout.LayoutParams(-1, -2));
+        LayoutParams margins = new LayoutParams(-1, -2);
+        margins.setMargins(row.dp(16), 0, row.dp(16), row.dp(8));
+        parent.addView(row.button("Скопировать стиль", 15,
+                () -> SvagaHub.copy(row.getContext(), row.targetId, row.login)), 0, margins);
         row.post(row::load);
     }
 

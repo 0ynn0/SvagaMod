@@ -102,6 +102,7 @@ public final class PlayerHook {
                 THEATRE_PLAYERS.clear();
             }
         }
+        if (theatreOpen != open) PersonalStats.theatre(open);
         theatreOpen = open;
     }
 

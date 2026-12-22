@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 12
+REVISION = 13
 
 
 def mod_version():
@@ -143,9 +143,12 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("В карточке зрителя над кнопками «−» и «+» показаны Свага и Соцрейтинг. "
-               "После голосования значения обновляются сразу. Кнопки и текст адаптируются к светлой и тёмной темам.\n\n"
-               if mod == "0.12.0" else "")
+    changes = ("- «Скопировать стиль» в карточке зрителя и «Случайный стиль» в редакторе.\n"
+               "- Закреплённые награды и остаток личного лимита в меню ★.\n"
+               "- Отложенная отправка с отменой. После подтверждения мод сам тратит баллы. "
+               "Очередь работает в текущем сеансе, Android может задерживать отправку в фоне.\n"
+               "- Личная статистика просмотра включается в настройках.\n\n"
+               if mod == "0.13.0" else "")
     notes = (f"SvagaMod {mod} · Свага+\n\n{changes}"
              f"Для установки скачайте {apk}. Исходники этой сборки находятся в SvagaMod-source.zip.\n\n"
              f"ReTwitch: {name}\n\nAndroid versionCode: {code}\n\nSHA-256 APK — `{sha(apk)}`")

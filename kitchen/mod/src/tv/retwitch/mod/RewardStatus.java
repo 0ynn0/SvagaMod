@@ -71,6 +71,11 @@ public final class RewardStatus {
             if (card == null) {
                 return;
             }
+            if (SvagaRewards.bind(card, row)) {
+                Tick previous = (Tick) card.getTag(OVERLAY_KEY);
+                if (previous != null) { previous.rewardId = null; previous.cooldown = 0; previous.show(); }
+                return;
+            }
             Tick tick = (Tick) card.getTag(OVERLAY_KEY);
             Object reward = Toggles.on(Toggles.REWARD_STATUS) ? unavailable(row) : null;
             if (tick == null) {
@@ -151,7 +156,7 @@ public final class RewardStatus {
     }
 
     /** The field of exactly this type, the holder's own or an inherited one. */
-    private static Object value(Object owner, Class<?> type) throws Exception {
+    static Object value(Object owner, Class<?> type) throws Exception {
         for (Class<?> k = owner.getClass(); k != null; k = k.getSuperclass()) {
             for (Field field : k.getDeclaredFields()) {
                 if (field.getType() == type) {
@@ -163,7 +168,7 @@ public final class RewardStatus {
         return null;
     }
 
-    private static TextView overlay(RelativeLayout card) {
+    static TextView overlay(RelativeLayout card) {
         Context context = card.getContext();
         float density = context.getResources().getDisplayMetrics().density;
         int icon = UiHider.id(context, "reward_icon");

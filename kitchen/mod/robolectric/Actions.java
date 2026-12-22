@@ -26,6 +26,7 @@ public class Actions {
    static volatile int exchangeStatus,profileStatus;
    static volatile JSONObject body;
    @Implementation public static JSONObject get(String p,String token)throws Exception{
+    if(p.endsWith("/olesha/snapshot"))return new JSONObject("{viewers:{viewer:{name_gradient:'linear-gradient(90deg, #123456 0%, #abcdef 100%)',font_preset_id:3,name_effects:{glow_color:'#00ff00',glow_blur:4}}}}");
     if(p.startsWith("/api/auth/twitch/authorize-url?")) {
      String state=Uri.parse(p).getQueryParameter("state");
      return new JSONObject().put("url","https://id.twitch.tv/oauth2/authorize?client_id=n1hsangf078rhglie7k4vq93ccgedd"
@@ -310,6 +311,45 @@ public class Actions {
      assertFalse(find(rating,"+").isShown());
      assertEquals(guest,find(rating,"Войти в Свагу+").isShown());
    }
+ }
+ @Test public void copyBeforeSaving()throws Exception{
+   MockApi.withFont=true;
+   SvagaHub.copy(a,"","Viewer");
+   View root=latest();
+   waitFor(()->find(root,"Настроить градиент")!=null);
+   assertNull(MockApi.body);
+   tap(root,"Сохранить на канале Olesha");
+   waitFor(()->MockApi.body!=null);
+   assertEquals(3,MockApi.body.getInt("font_preset_id"));
+   assertEquals(4,MockApi.body.getJSONObject("name_effects").getInt("glow_blur"));
+   assertTrue(MockApi.body.getString("name_gradient").contains("#abcdef"));
+ }
+ @Test public void randomizeOnlyDraft()throws Exception{
+   SvagaHub.open(a);
+   View root=latest();
+   tap(root,"Оформление ника");
+   tap(root,"Случайный стиль");
+   tap(root,"Случайный стиль");
+   assertNull(MockApi.body);
+   assertNotNull(find(root,"Настроить градиент"));
+   tap(root,"Сохранить на канале Olesha");
+   waitFor(()->MockApi.body!=null);
+   SvagaGradient g=SvagaGradient.parse(MockApi.body.getString("name_gradient"));
+   assertNotNull(g);
+   assertTrue(g.points.size()>=2 && g.points.size()<=5);
+ }
+ @Test public void statsRollOverAndReset() throws Exception {
+   android.content.SharedPreferences prefs=a.getSharedPreferences("svaga_watch_time",0);
+   PersonalStats.add(prefs,"first",60000,1);
+   PersonalStats.add(prefs,"second",120000,2);
+   assertEquals(180000,prefs.getLong("total",0));
+   assertEquals(120000,prefs.getLong("today",0));
+   SettingsScreen.show(a,"Личная статистика",PersonalStats::show,false,null);
+   assertNotNull(find(latest(),"first"));
+   tap(latest(),"Очистить статистику");
+   org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+   Shadows.shadowOf(Looper.getMainLooper()).idle();
+   assertEquals(0,prefs.getLong("total",0));
  }
  @Test public void style()throws Exception{
    SvagaHub.open(a);

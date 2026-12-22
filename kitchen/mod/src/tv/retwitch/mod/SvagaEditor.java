@@ -26,6 +26,7 @@ final class SvagaEditor extends SvagaUi {
     private int mode, font, color, glow, stroke, blur, width;
     private String gradient;
     private TextView preview;
+    private String notice;
 
 
     // Data only: constructed on the worker, views are created by show().
@@ -134,7 +135,13 @@ final class SvagaEditor extends SvagaUi {
     void show(Runnable done) {
         s.keepDraft();
         if (!enabled) { s.hint("Настройка ника отключена на канале"); return; }
+        if (notice != null && mode == -1) { s.hint(notice); return; }
         preview = chat(account.login);
+        if (notice != null) s.hint(notice);
+        s.tile("ic_refresh", s.accent).action("Случайный стиль", "Новый градиент, шрифт и эффекты", () -> {
+            randomize(new java.util.Random());
+            s.render(true);
+        });
         s.section("Стиль ника");
         if (missing) s.hint("Текущий пресет больше не доступен. При сохранении он будет заменён.");
         choose("Цвет или пресет", modes, mode, n -> { mode = n; missing = false; });
@@ -230,7 +237,72 @@ final class SvagaEditor extends SvagaUi {
         SvagaChat.preview(name,login(),style,slotFont(style));
     }
 
+    void copyFrom(JSONObject source) {
+        try {
+            JSONObject draft = copiedStyle(source);
+            if (draft == null) {
+                mode = -1;
+                notice = "У зрителя нет оформления Сваги+ для копирования.";
+                return;
+            }
+            applyDraft(draft);
+            notice = "Стиль загружен для примерки. В чате он появится только после сохранения.";
+        } catch (Exception e) {
+            mode = -1;
+            notice = "Этот пресет, цвет или шрифт сейчас недоступен. Ваш стиль не изменён.";
+        }
+    }
+
+    // Only copy editable fields. Do not copy badges, account identifiers or arbitrary CSS.
+    static JSONObject copiedStyle(JSONObject source) throws Exception {
+        if (source == null) return null;
+        JSONObject draft = new JSONObject();
+        String preset = str(source,"name_preset_id");
+        if (preset.isEmpty()) preset = str(source,"preset_id");
+        String css = str(source,"name_gradient"), plain = str(source,"name_color");
+        if (!preset.isEmpty()) draft.put("preset_id", Integer.parseInt(preset));
+        else if (!css.isEmpty()) {
+            if (!SvagaGradientPage.allowed(css)) throw new IllegalArgumentException();
+            draft.put("name_gradient",css);
+        } else if (!plain.isEmpty()) draft.put("name_color", SvagaGradient.hex(SvagaGradient.color(plain)));
+        else draft.put("clear_color",true);
+        String font = str(source,"font_preset_id");
+        draft.put("font_preset_id", font.isEmpty() ? JSONObject.NULL : Integer.parseInt(font));
+        JSONObject effects = source.optJSONObject("name_effects");
+        if (effects != null && preset.isEmpty()) draft.put("name_effects",effects);
+        if (draft.has("clear_color") && font.isEmpty() && (effects == null || effects.length()==0)) return null;
+        return draft;
+    }
+
+    void randomize(java.util.Random random) {
+        SvagaGradient g = new SvagaGradient();
+        g.kind = random.nextInt(4) == 0 ? "radial" : "linear";
+        g.angle = random.nextInt(360);
+        int hue = random.nextInt(360), step = 28 + random.nextInt(66);
+        int size = 2 + random.nextInt(4);
+        for (int i=0; i<size; i++) {
+            int argb = android.graphics.Color.HSVToColor(new float[] {
+                    (hue + i*step) % 360, .48f + random.nextFloat()*.44f, .87f + random.nextFloat()*.13f});
+            g.points.add(new SvagaGradient.Stop(argb, i*SvagaGradient.END/(size-1)));
+        }
+        mode = 2;
+        missing = false;
+        notice = null;
+        gradient = g.css();
+        font = random.nextInt(faces.size());
+        glow = g.points.get(random.nextInt(size)).color;
+        blur = random.nextInt(10);
+        stroke = 0xff16131e;
+        width = 1 + random.nextInt(4);
+    }
+
     void loadSlot(JSONObject style) {
+        applyDraft(style);
+        notice = null;
+        s.render(false);
+    }
+
+    private void applyDraft(JSONObject style) {
         JSONObject face = slotFont(style);
         int nextFont = face==null ? 0 : fonts.indexOf(face)+1;
         String preset = str(style,"preset_id"), css = str(style,"name_gradient");
@@ -243,7 +315,6 @@ final class SvagaEditor extends SvagaUi {
         missing = false;
         font = nextFont;
         readEffects(style);
-        s.render(false);
     }
 
     private void update() {

@@ -79,7 +79,9 @@ def prepare(dest, version, digest):
             raise ValueError("New file exists upstream: " + path)
         out.write_bytes(ours)
 
-    for path, hook in (("SettingsHook", "SvagaHub.open"), ("ChannelTracker", "SvagaChat.update"),
+    for path, hook in (("SettingsHook", "SvagaHub.open"), ("SettingsHook", "PersonalStats::show"),
+                       ("PlayerHook", "PersonalStats.theatre"), ("RewardStatus", "SvagaRewards.bind"),
+                       ("SvagaRating", "SvagaHub.copy"), ("SvagaEditor", "randomize("), ("ChannelTracker", "SvagaChat.update"),
                        ("ViewerCardDetails", "SvagaRating.attach"), ("emotes/RteBadgeSpan", "SvagaChat.badges"),
                        ("emotes/EmoteChatHook", "SvagaChat.refresh"), ("emotes/ChatCosmetics", "SvagaChat.mark"),
                        ("SvagaSession", "viewerToken(response)"), ("ModUpdate", "SvagaReleases.LATEST")):

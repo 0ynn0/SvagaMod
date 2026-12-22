@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.13.0",
+                    "Копирование стиля из карточки зрителя и случайный стиль в редакторе.\nМеню ★ для наград за баллы, остаток лимита и отложенные отправки с отменой.\nЛичная статистика просмотра на устройстве.",
+                    "Copy viewer styles or generate a random style.\nPin rewards, view remaining uses and queue or cancel redemptions.\nOptional on-device watch statistics."},
             {"0.12.0",
                     "Свага и Соцрейтинг видны над кнопками «−» и «+» в карточке зрителя. Цвета кнопок и текста зависят от темы. После голосования значения обновляются сразу.",
                     "The viewer card shows Swag and Social rating above the vote buttons. Text and buttons follow the card theme. Scores refresh after voting."},
