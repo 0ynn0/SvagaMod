@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.15.0",
+                    "Анмут VOD проверяет заглушённые участки сразу при открытии записи. Зелёным отмечены доступные оригиналы. Для красных меток без восстановления звука включите «Заглушённые участки VOD». В настройках плеера появились примеры «До» и «После».",
+                    "Unmute VODs checks muted sections when a recording opens. Available originals turn green. Enable Muted VOD sections for red marks without audio restoration. Player settings now include Before and After previews."},
             {"0.14.0",
                     "Анмут VOD в настройках плеера возвращает доступный звук при просмотре и скачивании записей. На шкале красным отмечены заглушённые участки, зелёным — восстановленные.",
                     "Enable Unmute VODs in Player settings to restore available audio during playback and downloads. Red marks muted sections and green marks restored audio."},

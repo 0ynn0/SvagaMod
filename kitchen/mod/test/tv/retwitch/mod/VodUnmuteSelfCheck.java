@@ -35,7 +35,10 @@ public final class VodUnmuteSelfCheck {
         assert VodUnmute.original(MUTED.replace("https:", "http:")) == null;
         assert !VodUnmute.serve(null, "https://localhost/1-unmuted.mp4", null, false, "1", "0");
         String source = DIR + "index-dvr.m3u8?x=1";
-        String[] lines = VodUnmute.media(source, MEDIA, ENDPOINT, "55").split("\n");
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            throw new IOException("offline");
+        }).build();
+        String[] lines = VodUnmute.media(source, MEDIA, ENDPOINT, "55", offline).split("\n");
         assert lines[1].contains(DIR + "init-0.mp4") && lines[3].equals(DIR + "751.mp4");
         assert HttpUrl.get(lines[5]).queryParameter("u").equals(ORIGINAL);
         assert HttpUrl.get(lines[5]).queryParameter("t").equals("8250");
@@ -43,15 +46,20 @@ public final class VodUnmuteSelfCheck {
         VodTimeline timeline = VodTimeline.get("55");
         assert timeline.duration == 20750 && timeline.marked.size() == 2;
         assert !timeline.marked.get(8250L).restored;
-        VodTimeline.received("56", "8250", true);
+        VodTimeline.received("56", "8250", ORIGINAL, true);
         assert !timeline.marked.get(8250L).restored;
-        VodTimeline.received("55", "8250", true);
-        VodUnmute.media(source, MEDIA, ENDPOINT, "55");
+        VodTimeline.received("55", "8250", ORIGINAL, true);
+        VodUnmute.media(source, MEDIA, ENDPOINT, "55", offline);
         assert VodTimeline.get("55").marked.get(8250L).restored;
-        VodTimeline.received("55", "8250", false);
+        String redOnly = VodUnmute.media(source, MEDIA, ENDPOINT, "55", null);
+        assert !redOnly.contains(ENDPOINT) && redOnly.contains(MUTED) && redOnly.contains(DIR + "753-muted.mp4");
+        VodTimeline.received("55", "8250", ORIGINAL, true);
+        assert !VodTimeline.get("55").marked.get(8250L).restored;
+        VodUnmute.media(source, MEDIA, ENDPOINT, "55", offline);
+        VodTimeline.received("55", "8250", ORIGINAL, false);
         assert !VodTimeline.get("55").marked.get(8250L).restored;
         for (String tag : Arrays.asList("#EXT-X-KEY:METHOD=AES-128,URI=\"secret\"", "#EXT-X-BYTERANGE:1024@0")) {
-            assert !VodUnmute.media(source, tag + "\n" + MEDIA, ENDPOINT, "77").contains(ENDPOINT);
+            assert !VodUnmute.media(source, tag + "\n" + MEDIA, ENDPOINT, "77", null).contains(ENDPOINT);
         }
 
         List<String[]> batch = LiveRecord.segments(source, MEDIA);

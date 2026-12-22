@@ -41,7 +41,8 @@ final class SettingsPreview extends View {
             P_AD_LABEL = 1L << 19, P_UP_NEXT = 1L << 20, P_DANMAKU = 1L << 21, P_DANMAKU_NICKS = 1L << 22,
             P_GESTURES = 1L << 23, P_CUTOUT = 1L << 24, P_DIVIDER = 1L << 25, P_WIDE_PANEL = 1L << 26,
             P_CHATTERS = 1L << 27, P_LAYOUT = 1L << 28, P_RECORD = 1L << 29, P_REC_LABEL = 1L << 30, P_ROTATE = 1L << 31,
-            P_MUTE = 1L << 32, P_BATTERY = 1L << 33, P_MINIMIZE = 1L << 34, P_SETTINGS = 1L << 35;
+            P_MUTE = 1L << 32, P_BATTERY = 1L << 33, P_MINIMIZE = 1L << 34, P_SETTINGS = 1L << 35,
+            P_VOD_UNMUTE = 1L << 36, P_VOD_MARKS = 1L << 37;
 
     static final long C_ALT = 1L, C_ME = 1L << 1, C_FIRST = 1L << 2, C_PAINT = 1L << 3, C_RTE = 1L << 4,
             C_BADGE_FFZ = 1L << 5, C_BADGE_CHATTERINO = 1L << 6, C_BADGE_DANKCHAT = 1L << 7, C_BADGE_CHATSEN = 1L << 8,
@@ -484,7 +485,11 @@ final class SettingsPreview extends View {
         if (focus == P_LAYOUT) {
             layoutPicker();
         }
-        bottomBar();
+        if (focus == P_VOD_UNMUTE || focus == P_VOD_MARKS) {
+            vodAudioBar();
+        } else {
+            bottomBar();
+        }
         if (focus == P_MODE_POPUP && hides(P_MODE_POPUP, 60, 124, 200, 26, 6)) {
             box(60, 124, 200, 26, 6, 0xF0202024);
             label(t("Режим чата: колонка", "Chat mode: column"), 92, 141, 12, WHITE, false);
@@ -568,6 +573,22 @@ final class SettingsPreview extends View {
         if (adds(P_TIMER, slot, 10, 22, 22, 5)) {
             icon("ic_clock", slot, 10, 22, WHITE);
         }
+    }
+
+    /** The playhead is inside the first muted section. The second has no original. */
+    private void vodAudioBar() {
+        boolean enabled = on(P_VOD_UNMUTE);
+        box(0, 130, 320, 50, 0, 0xAD000000);
+        icon(enabled ? "ic_volume_max" : "ic_volume_mute", 12, 138, 32, WHITE);
+        label("12:30", 50, 159, 15, WHITE, true);
+        label("40:00", 264, 159, 15, WHITE, true);
+        box(100, 150, 156, 8, 4, 0x99FFFFFF);
+        box(100, 150, 49, 8, 4, 0xFF9147FF);
+        if (enabled || on(P_VOD_MARKS)) {
+            box(128, 150, 42, 8, 1, enabled ? VodSeekMarks.AVAILABLE : VodSeekMarks.MUTED);
+            box(207, 150, 26, 8, 1, VodSeekMarks.MUTED);
+        }
+        circle(149, 154, 7, WHITE);
     }
 
     private void bottomBar() {

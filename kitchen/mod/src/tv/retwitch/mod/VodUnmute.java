@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -61,7 +62,8 @@ public final class VodUnmute {
     }
 
     /** Normal segments remain direct. Only playback of a marked part makes a loopback request. */
-    public static String media(String source, String playlist, String endpoint, String id) {
+    public static String media(String source, String playlist, String endpoint, String id, OkHttpClient client) {
+        HashMap<Long, String> urls = new HashMap<>();
         VodTimeline timeline = new VodTimeline();
         long millis = 0;
         URI base = URI.create(source);
@@ -89,14 +91,54 @@ public final class VodUnmute {
             }
             String url = resolve(base, line);
             String candidate = eligible ? original(url) : null;
-            lines[i] = candidate == null ? url : HttpUrl.get(endpoint).newBuilder()
-                    .addQueryParameter("u", candidate).addQueryParameter("v", id)
-                    .addQueryParameter("t", Long.toString(timeline.duration)).build().toString();
-            timeline.append(millis, candidate != null);
+            if (candidate == null) {
+                lines[i] = url;
+            } else if (client == null) {
+                // Markers only. Leave playback direct, including the muted sibling for CDN playlists.
+                lines[i] = candidate.equals(url) ? muted(HttpUrl.get(url)).toString() : url;
+            } else {
+                lines[i] = HttpUrl.get(endpoint).newBuilder()
+                        .addQueryParameter("u", candidate).addQueryParameter("v", id)
+                        .addQueryParameter("t", Long.toString(timeline.duration)).build().toString();
+                if (millis > 0) urls.put(timeline.duration, candidate);
+            }
+            timeline.append(millis, candidate);
             millis = 0;
         }
-        VodTimeline.publish(id, timeline);
+        VodTimeline.publish(id, timeline, urls, client);
         return String.join("\n", lines);
+    }
+
+    private static boolean mp4(Response response) throws IOException {
+        byte[] prefix = response.peekBody(8).bytes();
+        if (prefix.length != 8) return false;
+        String box = new String(prefix, 4, 4, StandardCharsets.US_ASCII);
+        return box.equals("styp") || box.equals("moof") || box.equals("ftyp")
+                || box.equals("sidx") || box.equals("emsg");
+    }
+
+    /** Probe the original only. A 200 HTML error or the normal muted fallback is not a match. */
+    static boolean available(OkHttpClient http, String url) {
+        try {
+            Request request = new Request.Builder().url(url).header("Range", "bytes=0-7")
+                    .header("Accept-Encoding", "identity").build();
+            okhttp3.Call call = http.newCall(request);
+            try (Response response = call.execute()) {
+                if (response.code() == 206) {
+                    String range = response.header("Content-Range");
+                    return range != null && range.startsWith("bytes 0-7/") && mp4(response);
+                }
+                if (response.code() != 200) return false;
+                // Some CDNs ignore Range. Stop reading as soon as the header is known.
+                try {
+                    return mp4(response);
+                } finally {
+                    call.cancel();
+                }
+            }
+        } catch (IOException | RuntimeException unavailable) {
+            return false; // playback still tries the original even after a failed check
+        }
     }
 
     /** Check the status and the first bytes before committing any data to the player or a part file. */
@@ -108,22 +150,19 @@ public final class VodUnmute {
             response = http.newCall(request).execute();
             if (response.code() == 200 || (response.code() == 206 && request.header("Range") != null)) {
                 if ("HEAD".equals(request.method()) || response.code() == 206) return response;
-                byte[] prefix = response.peekBody(8).bytes();
-                if (prefix.length == 8) {
-                    String box = new String(prefix, 4, 4, StandardCharsets.US_ASCII);
-                    if (box.equals("styp") || box.equals("moof") || box.equals("ftyp")
-                            || box.equals("sidx") || box.equals("emsg")) return response;
-                }
+                if (mp4(response)) return response;
             }
         } catch (IOException unavailable) {
             // The original may not be stored on this edge. Retry the listed muted file.
         }
         if (response != null) response.close();
-        HttpUrl u = request.url();
+        return http.newCall(request.newBuilder().url(muted(request.url())).build()).execute();
+    }
+
+    private static HttpUrl muted(HttpUrl u) {
         String path = u.encodedPath();
-        HttpUrl muted = u.newBuilder().encodedPath(path.substring(0, path.length() - "unmuted.mp4".length())
+        return u.newBuilder().encodedPath(path.substring(0, path.length() - "unmuted.mp4".length())
                 + "muted.mp4").build();
-        return http.newCall(request.newBuilder().url(muted).build()).execute();
     }
 
     // Do not impose the live playlist client's six-second total timeout on HD video.
@@ -137,7 +176,7 @@ public final class VodUnmute {
             String id, String time) throws IOException {
         if (url == null || !url.equals(original(url))) return false;
         Boolean restored = stream(Playback.HTTP, out, url, range, head);
-        if (restored != null) VodTimeline.received(id, time, restored);
+        if (restored != null) VodTimeline.received(id, time, url, restored);
         return true;
     }
 

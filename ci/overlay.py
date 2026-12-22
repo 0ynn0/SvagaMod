@@ -76,6 +76,9 @@ def prepare(dest, version, digest):
             base = git("show", ANCESTOR + ":" + path)
             ours = merge(path, base, ours, out.read_bytes(), version)
         elif out.exists():
+            # A feature contributed upstream can now be present on both sides.
+            if out.is_file() and out.read_bytes() == ours:
+                continue
             raise ValueError("New file exists upstream: " + path)
         out.write_bytes(ours)
 
@@ -83,7 +86,9 @@ def prepare(dest, version, digest):
                        ("SettingsHook", "Toggles.VOD_UNMUTE"), ("UsherHook", "Toggles.VOD_UNMUTE"),
                        ("LiveRecord", "VodUnmute.preferOriginal"), ("VodDownload", "VodUnmute.open"),
                        ("ads/VaftServer", "VodUnmute.media"), ("ads/VaftServer", "VodUnmute.serve"),
-                       ("UiHider", "VodSeekMarks.bind"),
+                       ("UiHider", "VodSeekMarks.bind"), ("VodTimeline", "VodUnmute.available"),
+                       ("SettingsPreview", "vodAudioBar()"), ("Toggles", "SettingsPreview.P_VOD_UNMUTE"),
+                       ("SettingsHook", "Toggles.VOD_MUTED_MARKS"), ("UsherHook", "Toggles.VOD_MUTED_MARKS"),
                        ("PlayerHook", "PersonalStats.theatre"), ("RewardStatus", "SvagaRewards.bind"),
                        ("SvagaRating", "SvagaHub.copy"), ("SvagaEditor", "randomize("), ("ChannelTracker", "SvagaChat.update"),
                        ("ViewerCardDetails", "SvagaRating.attach"), ("emotes/RteBadgeSpan", "SvagaChat.badges"),

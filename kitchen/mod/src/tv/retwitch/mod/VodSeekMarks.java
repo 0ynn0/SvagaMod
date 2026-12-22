@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 /** Draw on the native seekbar without replacing Twitch's drawable, thumb or touch handling. */
 final class VodSeekMarks extends Drawable {
+    static final int MUTED = 0xFFFF4655, AVAILABLE = 0xFF31D889;
     private static final Pattern MEDIA = Pattern.compile("/sound-([0-9]{1,20})[?]");
     private static volatile WeakReference<VodSeekMarks> active = new WeakReference<>(null);
     private final SeekBar bar;
@@ -31,7 +32,7 @@ final class VodSeekMarks extends Drawable {
     static void bind(Context context, View decor) {
         String id = ChannelTracker.getCurrentVodId();
         SeekBar found = null;
-        if (Toggles.on(Toggles.VOD_UNMUTE)) {
+        if (Toggles.on(Toggles.VOD_UNMUTE) || Toggles.on(Toggles.VOD_MUTED_MARKS)) {
             for (View view : UiHider.findAll(context, decor, "seekbar")) {
                 if (view instanceof SeekBar) {
                     found = (SeekBar) view;
@@ -96,7 +97,7 @@ final class VodSeekMarks extends Drawable {
         }
         // Adjacent ten-second parts often share a pixel. Paint the confirmed ones last.
         for (int pass = 0; pass < 2; pass++) {
-            paint.setColor(pass == 0 ? 0xFFFF4655 : 0xFF31D889);
+            paint.setColor(pass == 0 ? MUTED : AVAILABLE);
             for (VodTimeline.Part part : timeline.marked.values()) {
                 if (part.restored != (pass == 1)) continue;
                 float x = rtl ? right - part.end * scale : left + part.start * scale;

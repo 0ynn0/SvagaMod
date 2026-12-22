@@ -3,7 +3,12 @@ package tv.retwitch.mod;
 import android.app.Application;
 import android.graphics.Canvas;
 import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.SeekBar;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +30,41 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,manifest=Config.NONE)
 public class VodCheck {
+    private static View find(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View result = find(group.getChildAt(i), text);
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    private static void tap(View root, String text) {
+        View target = find(root, text);
+        assertNotNull(text, target);
+        while (!target.isClickable() && target.getParent() instanceof View) target = (View) target.getParent();
+        assertTrue(text, target.performClick());
+    }
+
+    @Test public void beforeAndAfterSwitchTheSetting() {
+        android.app.Activity activity = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        AppContext.attach(activity.getApplication());
+        Toggles.set(activity, Toggles.VOD_UNMUTE, false);
+        SettingsScreen.show(activity, Strings.playerMenuItem(), s -> s.toggle(Toggles.VOD_UNMUTE), false, null);
+        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View root = dialog.getWindow().getDecorView();
+        tap(root, Toggles.VOD_UNMUTE.label());
+        assertEquals(SettingsPreview.P_VOD_UNMUTE, Toggles.VOD_UNMUTE.focus);
+        tap(root, Strings.previewAfter());
+        assertTrue(Toggles.on(Toggles.VOD_UNMUTE));
+        tap(root, Strings.previewBefore());
+        assertFalse(Toggles.on(Toggles.VOD_UNMUTE));
+        dialog.dismiss();
+    }
+
     public static final class FakePlayer {
         final String path;
         FakePlayer(String path) { this.path = path; }
@@ -40,13 +80,21 @@ public class VodCheck {
         assertEquals("usher.ttvnw.net", UsherHook.forceVodSourceQuality(vod).getHost());
         Uri live = Uri.parse("https://usher.ttvnw.net/api/channel/hls/example.m3u8");
         String liveHost = UsherHook.forceSourceQuality(live).getHost();
-        Toggles.set(app, Toggles.VOD_UNMUTE, true);
+        Toggles.set(app, Toggles.VOD_MUTED_MARKS, true);
         assertEquals(liveHost, UsherHook.forceSourceQuality(live).getHost());
         String cdn = "https://edge.cloudfront.net/video/720p60/";
         String variant = cdn + "index-dvr.m3u8";
         List<String> seen = new ArrayList<>();
+        CountDownLatch checked = new CountDownLatch(1);
         OkHttpClient fake = new OkHttpClient.Builder().addInterceptor(chain -> {
             String url = chain.request().url().toString();
+            if (url.endsWith("/1-unmuted.mp4")) {
+                assertEquals("bytes=0-7", chain.request().header("Range"));
+                checked.countDown();
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(206).message("Partial Content").header("Content-Range", "bytes 0-7/800")
+                        .body(ResponseBody.create(null, "1234moof")).build();
+            }
             seen.add(url);
             String body = url.equals(variant) ? "#EXTM3U\n#EXTINF:4,\n0.mp4\n#EXTINF:6,\n1-muted.mp4\n#EXT-X-ENDLIST"
                     : "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=4000000\n" + variant;
@@ -65,13 +113,22 @@ public class VodCheck {
             assertEquals("123", VodSeekMarks.playerId(new FakePlayer(master)));
             String playlist = master.split("\n")[2];
             assertTrue(playlist.contains("/sound-123?"));
+            String[] redOnly = VodDownload.fetch(VodDownload.HTTP, playlist).split("\n");
+            assertEquals(cdn + "1-muted.mp4", redOnly[4]);
+            assertFalse(VodTimeline.get("123").marked.get(4000L).restored);
+            assertEquals(1, checked.getCount());
+            Toggles.set(app, Toggles.VOD_UNMUTE, true);
             String[] media = VodDownload.fetch(VodDownload.HTTP, playlist).split("\n");
             assertEquals(cdn + "0.mp4", media[2]);
             Uri part = Uri.parse(media[4]);
             assertEquals("123", part.getQueryParameter("v"));
             assertEquals("4000", part.getQueryParameter("t"));
             assertEquals(cdn + "1-unmuted.mp4", part.getQueryParameter("u"));
-            assertEquals(2, seen.size());
+            assertEquals(3, seen.size());
+            assertTrue(checked.await(3, TimeUnit.SECONDS));
+            VodTimeline.Part marker = VodTimeline.get("123").marked.get(4000L);
+            for (int i = 0; i < 100 && !marker.restored; i++) Thread.sleep(10);
+            assertTrue("green before the first playback request", marker.restored);
             SeekBar bar = new SeekBar(app);
             bar.setThumb(null);
             bar.setPadding(10,0,10,0);
@@ -82,7 +139,7 @@ public class VodCheck {
             active.setAccessible(true);
             VodSeekMarks marks = (VodSeekMarks) ((java.lang.ref.WeakReference<?>)active.get(null)).get();
             for (boolean restored : new boolean[]{false,true,false}) {
-                VodTimeline.received("123", "4000", restored);
+                VodTimeline.received("123", "4000", part.getQueryParameter("u"), restored);
                 Canvas c = new Canvas();
                 marks.draw(c);
                 ShadowCanvas canvas = Shadows.shadowOf(c);
@@ -96,6 +153,7 @@ public class VodCheck {
             VodSeekMarks.attach(null,null);
             field.set(null, previous);
             Toggles.set(app, Toggles.VOD_UNMUTE, false);
+            Toggles.set(app, Toggles.VOD_MUTED_MARKS, false);
         }
     }
 }

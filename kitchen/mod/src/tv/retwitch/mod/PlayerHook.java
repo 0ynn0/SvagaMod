@@ -93,6 +93,7 @@ public final class PlayerHook {
         }
         if (theatreOpen && !open) {
             OfflineChannelSort.stop();
+            VodTimeline.stop();
             ChannelTracker.noteVod(null); // the next VOD's chapters button doesn't show the last one's answer (#55)
             synchronized (THEATRE_PLAYERS) {
                 ORPHANS.addAll(THEATRE_PLAYERS);

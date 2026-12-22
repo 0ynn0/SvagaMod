@@ -105,10 +105,10 @@ public final class UsherHook {
             boolean anonymousRetry = !isVod && Toggles.on(Toggles.BAN_BYPASS);
             boolean subVod = isVod && Toggles.on(Toggles.SUB_VODS);
             if (vaft || anonymousRetry) SsaiSwapEngine.rememberLiveUsher(source);
-            boolean unmute = isVod && Toggles.on(Toggles.VOD_UNMUTE);
-            if (!proxy && !vaft && !anonymousRetry && !subVod && !unmute) return source;
+            boolean audioMarks = isVod && (Toggles.on(Toggles.VOD_UNMUTE) || Toggles.on(Toggles.VOD_MUTED_MARKS));
+            if (!proxy && !vaft && !anonymousRetry && !subVod && !audioMarks) return source;
             // Keep the original Twitch path and the IVS query. Pick a server on the HTTP worker.
-            return VaftServer.wrapMaster(source, isVod, subVod, vaft, unmute);
+            return VaftServer.wrapMaster(source, isVod, subVod, vaft, audioMarks);
         } catch (Throwable t) {
             android.util.Log.w("RTUsher", "master setup failed", t);
             CrashReporter.report("RTUsher", "master setup failed", t);

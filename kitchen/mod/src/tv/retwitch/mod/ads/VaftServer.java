@@ -78,18 +78,18 @@ public final class VaftServer {
     private static final class Route {
         final QualityProxy.Session session = new QualityProxy.Session();
         final boolean vod, vaft;
-        final String subVodId, unmuteId;
+        final String subVodId, audioMarksId;
         final String path;
         volatile byte[] manifestId;
 
-        Route(Uri source, boolean vod, boolean subVod, boolean vaft, boolean unmute) {
+        Route(Uri source, boolean vod, boolean subVod, boolean vaft, boolean audioMarks) {
             this.vod = vod;
             this.vaft = vaft;
             this.path = source.getPath();
             String id = source.getLastPathSegment();
             String video = id == null ? null : id.replace(".m3u8", "");
             this.subVodId = subVod ? video : null;
-            this.unmuteId = unmute && video != null && video.matches("[0-9]{1,20}") ? video : null;
+            this.audioMarksId = audioMarks && video != null && video.matches("[0-9]{1,20}") ? video : null;
         }
     }
 
@@ -149,10 +149,10 @@ public final class VaftServer {
         return route != null ? route.session : null;
     }
 
-    public static Uri wrapMaster(Uri usher, boolean vod, boolean subVod, boolean vaft, boolean unmute) {
+    public static Uri wrapMaster(Uri usher, boolean vod, boolean subVod, boolean vaft, boolean audioMarks) {
         try {
             String id = Long.toString(masters.incrementAndGet());
-            routes.put(id, new Route(usher, vod, subVod, vaft, unmute));
+            routes.put(id, new Route(usher, vod, subVod, vaft, audioMarks));
             String base = baseUrl();
             if (tv.retwitch.mod.Toggles.on(tv.retwitch.mod.Toggles.VAFT_LOW_LATENCY)) {
                 // Unencoded, so the URL still contains "://usher.ttvnw.net": IVS
@@ -310,7 +310,7 @@ public final class VaftServer {
 
             String out;
             if ("master".equals(kind)) {
-                out = route != null && route.unmuteId != null ? rewriteMaster(body, "sound-" + route.unmuteId)
+                out = route != null && route.audioMarksId != null ? rewriteMaster(body, "sound-" + route.audioMarksId)
                         : route != null && !route.vaft ? body : rewriteMaster(body, "media");
                 if (route != null) route.manifestId = manifestId(out);
                 if (VaftLog.isOn()) {
@@ -322,7 +322,8 @@ public final class VaftServer {
                         request.getQueryParameter("res"), request.getQueryParameter("c"),
                         System.currentTimeMillis() - started);
             } else if (kind.matches("sound-[0-9]{1,20}")) {
-                out = VodUnmute.media(target, body, baseUrl() + "audio.mp4", kind.substring(6));
+                out = VodUnmute.media(target, body, baseUrl() + "audio.mp4", kind.substring(6),
+                        tv.retwitch.mod.Toggles.on(tv.retwitch.mod.Toggles.VOD_UNMUTE) ? SsaiSwapEngine.client() : null);
             } else if ("vod".equals(kind)) {
                 out = SubVods.fixMedia(target, body);
             } else {
@@ -427,7 +428,7 @@ public final class VaftServer {
             String built = SubVods.master(route.subVodId);
             if (built != null) {
                 VaftLog.log("vod " + route.subVodId + ": usher HTTP " + usher.code + ", master from the CDN");
-                return new Upstream(200, route.unmuteId != null ? built : rewriteMaster(built, "vod"));
+                return new Upstream(200, route.audioMarksId != null ? built : rewriteMaster(built, "vod"));
             }
         }
         return usher;
