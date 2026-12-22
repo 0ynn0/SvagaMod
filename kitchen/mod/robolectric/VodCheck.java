@@ -1,0 +1,101 @@
+package tv.retwitch.mod;
+
+import android.app.Application;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.widget.SeekBar;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowCanvas;
+import org.robolectric.Shadows;
+import tv.retwitch.mod.ads.SsaiSwapEngine;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35,manifest=Config.NONE)
+public class VodCheck {
+    public static final class FakePlayer {
+        final String path;
+        FakePlayer(String path) { this.path = path; }
+        public String getPath() { return path; }
+    }
+
+    @Test public void playbackRouteAndNativeBar() throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        AppContext.attach(app);
+        Uri vod = Uri.parse("https://usher.ttvnw.net/vod/123.m3u8?x=1");
+        Toggles.set(app, Toggles.SUB_VODS, false);
+        Toggles.set(app, Toggles.VOD_UNMUTE, false);
+        assertEquals("usher.ttvnw.net", UsherHook.forceVodSourceQuality(vod).getHost());
+        Uri live = Uri.parse("https://usher.ttvnw.net/api/channel/hls/example.m3u8");
+        String liveHost = UsherHook.forceSourceQuality(live).getHost();
+        Toggles.set(app, Toggles.VOD_UNMUTE, true);
+        assertEquals(liveHost, UsherHook.forceSourceQuality(live).getHost());
+        String cdn = "https://edge.cloudfront.net/video/720p60/";
+        String variant = cdn + "index-dvr.m3u8";
+        List<String> seen = new ArrayList<>();
+        OkHttpClient fake = new OkHttpClient.Builder().addInterceptor(chain -> {
+            String url = chain.request().url().toString();
+            seen.add(url);
+            String body = url.equals(variant) ? "#EXTM3U\n#EXTINF:4,\n0.mp4\n#EXTINF:6,\n1-muted.mp4\n#EXT-X-ENDLIST"
+                    : "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=4000000\n" + variant;
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").body(ResponseBody.create(null, body)).build();
+        }).build();
+        Field field = SsaiSwapEngine.class.getDeclaredField("httpClient");
+        field.setAccessible(true);
+        Object previous = field.get(null);
+        try {
+            field.set(null, fake);
+            Uri route = UsherHook.forceVodSourceQuality(vod);
+            assertEquals("127.0.0.1", route.getHost());
+            String master = VodDownload.fetch(VodDownload.HTTP, route.toString());
+            assertEquals("123", VodSeekMarks.playerId(new FakePlayer(route.toString())));
+            assertEquals("123", VodSeekMarks.playerId(new FakePlayer(master)));
+            String playlist = master.split("\n")[2];
+            assertTrue(playlist.contains("/sound-123?"));
+            String[] media = VodDownload.fetch(VodDownload.HTTP, playlist).split("\n");
+            assertEquals(cdn + "0.mp4", media[2]);
+            Uri part = Uri.parse(media[4]);
+            assertEquals("123", part.getQueryParameter("v"));
+            assertEquals("4000", part.getQueryParameter("t"));
+            assertEquals(cdn + "1-unmuted.mp4", part.getQueryParameter("u"));
+            assertEquals(2, seen.size());
+            SeekBar bar = new SeekBar(app);
+            bar.setThumb(null);
+            bar.setPadding(10,0,10,0);
+            bar.layout(0,0,220,40);
+            bar.setProgress(25);
+            VodSeekMarks.attach(bar,"123");
+            Field active = VodSeekMarks.class.getDeclaredField("active");
+            active.setAccessible(true);
+            VodSeekMarks marks = (VodSeekMarks) ((java.lang.ref.WeakReference<?>)active.get(null)).get();
+            for (boolean restored : new boolean[]{false,true,false}) {
+                VodTimeline.received("123", "4000", restored);
+                Canvas c = new Canvas();
+                marks.draw(c);
+                ShadowCanvas canvas = Shadows.shadowOf(c);
+                assertEquals(1, canvas.getRectPaintHistoryCount());
+                assertEquals(restored ? 0xFF31D889 : 0xFFFF4655, canvas.getDrawnRect(0).paint.getColor());
+                assertEquals(90f, canvas.getDrawnRect(0).rect.left, 0.1f);
+                assertEquals(210f, canvas.getDrawnRect(0).rect.right, 0.1f);
+            }
+            assertEquals(25, bar.getProgress());
+        } finally {
+            VodSeekMarks.attach(null,null);
+            field.set(null, previous);
+            Toggles.set(app, Toggles.VOD_UNMUTE, false);
+        }
+    }
+}

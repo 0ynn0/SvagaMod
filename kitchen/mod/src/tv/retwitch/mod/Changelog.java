@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.14.0",
+                    "Анмут VOD в настройках плеера возвращает доступный звук при просмотре и скачивании записей. На шкале красным отмечены заглушённые участки, зелёным — восстановленные.",
+                    "Enable Unmute VODs in Player settings to restore available audio during playback and downloads. Red marks muted sections and green marks restored audio."},
             {"0.13.0",
                     "Копирование стиля из карточки зрителя и случайный стиль в редакторе.\nМеню ★ для наград за баллы, остаток лимита и отложенные отправки с отменой.\nЛичная статистика просмотра на устройстве.",
                     "Copy viewer styles or generate a random style.\nPin rewards, view remaining uses and queue or cancel redemptions.\nOptional on-device watch statistics."},

@@ -293,6 +293,7 @@ public final class SettingsHook {
                     labels, Math.max(0, indexOf(PlayerSettings.STALL_SECONDS, PlayerSettings.getStallSeconds())), false,
                     i -> PlayerSettings.setStallSeconds(c, PlayerSettings.STALL_SECONDS[i]));
         });
+        s.toggle(Toggles.VOD_UNMUTE);
         s.toggle(Toggles.NORMAL_LATENCY);
         s.toggle(Toggles.KEEP_PLAYING_ON_FOCUS_LOSS);
         s.toggle(Toggles.SCREEN_OFF_STALLED);

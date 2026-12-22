@@ -401,6 +401,13 @@ public final class Toggles {
             .about("Сдвигает чат записи относительно видео, своё для каждой",
                     "Shifts a VOD's chat against the video, per VOD")
             .look(SettingsPreview.PLAYER, SettingsPreview.P_CHAT_SYNC);
+    public static final Toggle VOD_UNMUTE = new Toggle("vod_unmute", "Анмут VOD", "Unmute VODs", false)
+            .about("Возвращает звук при просмотре и скачивании записей, если оригинал доступен.",
+                    "Restore audio when watching or downloading a VOD if the original is available.")
+            .note("На шкале красным отмечены заглушённые участки, зелёным — восстановленные. После включения заново откройте запись.",
+                    "Red marks muted sections, green marks restored audio. Reopen the VOD after enabling.")
+            .asNew("0.14.0");
+
     /** Sub-only VODs without a sub, after TwitchNoSub (SubVodsPatch, ads/SubVods). */
     public static final Toggle SUB_VODS = new Toggle("sub_vods", "Записи для подписчиков", "Sub-only VODs", false)
             .about("Смотреть их без подписки",

@@ -696,6 +696,7 @@ final class LiveRecord {
     /** The archive from the first segment (or the newest one), until it ends, the stream goes offline or the timer. */
     private static void archive(Context app, Rec rec, String url, String text, OutputStream out, File parts,
             AtomicLong net) throws Exception {
+        final boolean unmute = rec.isVod() && Toggles.on(Toggles.VOD_UNMUTE);
         int next = rec.first >= 0 ? rec.first + rec.count : -1;
         long grew = System.currentTimeMillis();
         long checked = 0;
@@ -718,6 +719,7 @@ final class LiveRecord {
                 }
             }
             List<String[]> segments = segments(url, text);
+            boolean original = unmute && VodUnmute.supported(text);
             long[] positions = offsets(segments);
             boolean ended = text.contains("#EXT-X-ENDLIST");
             text = null;
@@ -736,7 +738,9 @@ final class LiveRecord {
                     : segments.size();
             if (next < limit) {
                 int end = Math.min(limit, next + BATCH);
-                append(rec, segments.subList(next, end), Arrays.copyOfRange(positions, next, end), out, parts, net);
+                List<String[]> batch = segments.subList(next, end);
+                if (original) VodUnmute.preferOriginal(batch);
+                append(rec, batch, Arrays.copyOfRange(positions, next, end), out, parts, net);
                 next = end;
                 rec.behind = seconds(segments.subList(next, limit));
                 grew = System.currentTimeMillis();

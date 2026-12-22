@@ -652,8 +652,10 @@ final class VodDownload {
     }
 
     private static void copy(OkHttpClient http, String url, OutputStream out, AtomicLong net) throws IOException {
-        Response response = http.newCall(new Request.Builder().url(url).build()).execute();
-        if (!response.isSuccessful() && url.contains("-unmuted")) {
+        Request request = new Request.Builder().url(url).build();
+        boolean marked = url.equals(VodUnmute.original(url));
+        Response response = marked ? VodUnmute.open(http, request) : http.newCall(request).execute();
+        if (!marked && !response.isSuccessful() && url.contains("-unmuted")) {
             response.close();
             response = http.newCall(new Request.Builder().url(url.replace("-unmuted", "-muted")).build()).execute();
         }

@@ -80,6 +80,10 @@ def prepare(dest, version, digest):
         out.write_bytes(ours)
 
     for path, hook in (("SettingsHook", "SvagaHub.open"), ("SettingsHook", "PersonalStats::show"),
+                       ("SettingsHook", "Toggles.VOD_UNMUTE"), ("UsherHook", "Toggles.VOD_UNMUTE"),
+                       ("LiveRecord", "VodUnmute.preferOriginal"), ("VodDownload", "VodUnmute.open"),
+                       ("ads/VaftServer", "VodUnmute.media"), ("ads/VaftServer", "VodUnmute.serve"),
+                       ("UiHider", "VodSeekMarks.bind"),
                        ("PlayerHook", "PersonalStats.theatre"), ("RewardStatus", "SvagaRewards.bind"),
                        ("SvagaRating", "SvagaHub.copy"), ("SvagaEditor", "randomize("), ("ChannelTracker", "SvagaChat.update"),
                        ("ViewerCardDetails", "SvagaRating.attach"), ("emotes/RteBadgeSpan", "SvagaChat.badges"),

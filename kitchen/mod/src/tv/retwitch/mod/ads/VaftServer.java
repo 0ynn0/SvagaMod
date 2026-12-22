@@ -26,6 +26,7 @@ import okhttp3.ResponseBody;
 import tv.retwitch.mod.CrashReporter;
 import tv.retwitch.mod.PrivateClipPlayback;
 import tv.retwitch.mod.QualityProxy;
+import tv.retwitch.mod.VodUnmute;
 
 /**
  * Local HLS playlist proxy that runs VAFT on the device, the way Thream does.
@@ -77,16 +78,18 @@ public final class VaftServer {
     private static final class Route {
         final QualityProxy.Session session = new QualityProxy.Session();
         final boolean vod, vaft;
-        final String subVodId;
+        final String subVodId, unmuteId;
         final String path;
         volatile byte[] manifestId;
 
-        Route(Uri source, boolean vod, boolean subVod, boolean vaft) {
+        Route(Uri source, boolean vod, boolean subVod, boolean vaft, boolean unmute) {
             this.vod = vod;
             this.vaft = vaft;
             this.path = source.getPath();
             String id = source.getLastPathSegment();
-            this.subVodId = subVod && id != null ? id.replace(".m3u8", "") : null;
+            String video = id == null ? null : id.replace(".m3u8", "");
+            this.subVodId = subVod ? video : null;
+            this.unmuteId = unmute && video != null && video.matches("[0-9]{1,20}") ? video : null;
         }
     }
 
@@ -146,10 +149,10 @@ public final class VaftServer {
         return route != null ? route.session : null;
     }
 
-    public static Uri wrapMaster(Uri usher, boolean vod, boolean subVod, boolean vaft) {
+    public static Uri wrapMaster(Uri usher, boolean vod, boolean subVod, boolean vaft, boolean unmute) {
         try {
             String id = Long.toString(masters.incrementAndGet());
-            routes.put(id, new Route(usher, vod, subVod, vaft));
+            routes.put(id, new Route(usher, vod, subVod, vaft, unmute));
             String base = baseUrl();
             if (tv.retwitch.mod.Toggles.on(tv.retwitch.mod.Toggles.VAFT_LOW_LATENCY)) {
                 // Unencoded, so the URL still contains "://usher.ttvnw.net": IVS
@@ -270,6 +273,15 @@ public final class VaftServer {
                 kind = "master";
                 target = inPath;
             }
+            if ("audio.mp4".equals(kind)) {
+                if (!head && !"GET".equals(parts[0])) {
+                    respond(client, 405, "text/plain", "method not allowed", false);
+                } else if (!VodUnmute.serve(client.getOutputStream(), target, range, head,
+                        request.getQueryParameter("v"), request.getQueryParameter("t"))) {
+                    respond(client, 404, "text/plain", "not found", head);
+                }
+                return;
+            }
             if (kind == null || !isAllowed(target)) {
                 respond(client, 404, "text/plain", "not found", head);
                 return;
@@ -298,7 +310,8 @@ public final class VaftServer {
 
             String out;
             if ("master".equals(kind)) {
-                out = route != null && !route.vaft ? body : rewriteMaster(body, "media");
+                out = route != null && route.unmuteId != null ? rewriteMaster(body, "sound-" + route.unmuteId)
+                        : route != null && !route.vaft ? body : rewriteMaster(body, "media");
                 if (route != null) route.manifestId = manifestId(out);
                 if (VaftLog.isOn()) {
                     VaftLog.log("master " + VaftLog.describe(target) + " (" + (System.currentTimeMillis() - started)
@@ -308,6 +321,8 @@ public final class VaftServer {
                 out = processMedia(request.getQueryParameter("s"), target, body,
                         request.getQueryParameter("res"), request.getQueryParameter("c"),
                         System.currentTimeMillis() - started);
+            } else if (kind.matches("sound-[0-9]{1,20}")) {
+                out = VodUnmute.media(target, body, baseUrl() + "audio.mp4", kind.substring(6));
             } else if ("vod".equals(kind)) {
                 out = SubVods.fixMedia(target, body);
             } else {
@@ -412,7 +427,7 @@ public final class VaftServer {
             String built = SubVods.master(route.subVodId);
             if (built != null) {
                 VaftLog.log("vod " + route.subVodId + ": usher HTTP " + usher.code + ", master from the CDN");
-                return new Upstream(200, rewriteMaster(built, "vod"));
+                return new Upstream(200, route.unmuteId != null ? built : rewriteMaster(built, "vod"));
             }
         }
         return usher;

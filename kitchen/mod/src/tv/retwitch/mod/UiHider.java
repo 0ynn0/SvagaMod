@@ -1192,6 +1192,7 @@ public final class UiHider {
             PlayerHook.onTheatre(theatres.isEmpty() ? null : theatres.get(0));
             PortraitVideoZoom.checkLayout(activity, decor);
             LiveScreenOn.apply(activity, decor);
+            VodSeekMarks.bind(activity, decor);
             for (View theatre : theatres) {
                 PlayerGestures.wrapDragArea(theatre);
                 MiniPlayerSize.apply(theatre);
