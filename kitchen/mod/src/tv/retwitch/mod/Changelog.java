@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.16.0",
+                    "В панели наград появились вкладки «Все», «Избранное» и «В очереди». Нажмите ☆, чтобы добавить награду в избранное. Стартовую вкладку можно выбрать в настройках мода в разделе «Чат → Удобства».\nТаймеры обновляются в реальном времени. Отложенная отправка начинается за секунду до конца кулдауна. Если Twitch сообщает, что ещё рано, попытки продолжаются и после нуля с интервалом от 0,2 с.",
+                    "Manage favorites and queued redemptions in the rewards panel. Choose the default tab in Chat settings under Conveniences.\nLive countdowns update in place. Queued attempts start one second before the cooldown ends and continue past zero at least 200 ms apart while Twitch reports a cooldown."},
             {"0.15.0",
                     "Анмут VOD проверяет заглушённые участки сразу при открытии записи. Зелёным отмечены доступные оригиналы. Для красных меток без восстановления звука включите «Заглушённые участки VOD». В настройках плеера появились примеры «До» и «После».",
                     "Unmute VODs checks muted sections when a recording opens. Available originals turn green. Enable Muted VOD sections for red marks without audio restoration. Player settings now include Before and After previews."},
