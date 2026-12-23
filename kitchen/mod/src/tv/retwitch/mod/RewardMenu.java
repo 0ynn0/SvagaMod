@@ -44,6 +44,7 @@ final class RewardMenu extends LinearLayout {
     private RewardCatalog source;
     private RewardOrders.Order confirming;
     private ScrollView scroll;
+    private RewardFavoriteDrag drag;
     private RewardInput input;
     private String selected;
     private int tab;
@@ -114,6 +115,7 @@ final class RewardMenu extends LinearLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
+        if (drag!=null) drag.cancel();
         open.remove(this);
         removeCallbacks(repaint);
         removeCallbacks(pulse);
@@ -242,6 +244,13 @@ final class RewardMenu extends LinearLayout {
     }
 
     private void render(boolean keep) {
+        if (drag!=null && drag.active()) {
+            RewardCatalog latest = SvagaRewards.current();
+            if (keep && latest!=null && source.account.equals(latest.account)
+                    && source.channel.equals(latest.channel) && source.stream.equals(latest.stream)) return;
+            drag.cancel();
+        }
+        drag = null;
         removeCallbacks(repaint);
         removeCallbacks(pulse);
         if (!isAttachedToWindow()) return;
@@ -331,9 +340,7 @@ final class RewardMenu extends LinearLayout {
     }
 
     private void favorites(boolean compact) {
-        ArrayList<RewardCatalog.Item> items = new ArrayList<>();
-        for (RewardCatalog.Item item : source.items.values())
-            if (SvagaRewards.pinned(context(),source,item.id)) items.add(item);
+        ArrayList<RewardCatalog.Item> items = SvagaRewards.favorites(context(),source);
         if (compact) {
             if (items.isEmpty()) return;
             // Keep Twitch's own automatic, Bits and channel rewards intact underneath the shortcuts.
@@ -368,11 +375,16 @@ final class RewardMenu extends LinearLayout {
             note(body,"Нажмите ☆ на награде во вкладке «Все», чтобы добавить её в избранное.");
             body.addView(action("Все награды",accent,surface,() -> navigate(ALL,null)));
         }
+        if (items.size()>1) drag = new RewardFavoriteDrag(scroll,source,items,this::requestRender);
         for (int i=0;i<items.size();i+=3) {
             LinearLayout row = box(false);
             row.setGravity(Gravity.TOP);
-            for (int j=i;j<i+3;j++) row.addView(j<items.size()?tile(items.get(j)):new View(context()),
-                    new LayoutParams(0,-2,1));
+            row.setClipChildren(false);
+            for (int j=i;j<i+3;j++) {
+                View cell = j<items.size() ? tile(items.get(j)) : new View(context());
+                if (drag!=null && j<items.size()) drag.add(cell);
+                row.addView(cell,new LayoutParams(0,-2,1));
+            }
             body.addView(row,-1,-2);
         }
     }
@@ -398,21 +410,28 @@ final class RewardMenu extends LinearLayout {
     private LinearLayout tile(RewardCatalog.Item item) {
         LinearLayout tile = box(true);
         tile.setPadding(dp(4),dp(14),dp(4),0);
-        FrameLayout square = art(item,96);
+        FrameLayout square = background(item);
+        int side = dimension("icon_square_side_default",24);
+        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(side,side,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        bounds.topMargin = dimension("rewards_icon_top_margin",30);
+        square.addView(image(item,16),bounds);
+        if (item.sold || !item.enabled || !item.stock && SvagaRewards.until(item)==0) {
+            TextView cross = RewardStatus.overlayLabel(context());
+            cross.setText("❌");
+            square.addView(cross,new FrameLayout.LayoutParams(bounds));
+        }
         TextView cost = text(cost(item),13,Color.WHITE,true);
         cost.setBackground(SettingsScreen.rounded(0xBB0E0E10,dp(5)));
         cost.setPadding(dp(6),dp(2),dp(6),dp(2));
         FrameLayout.LayoutParams price = new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        price.bottomMargin = dp(5);
+        price.bottomMargin = dimension("default_margin",8);
         square.addView(cost,price);
-        if (item.sold || !item.enabled || !item.stock && SvagaRewards.until(item)==0)
-            square.addView(text("❌",24,red,true),-1,-1);
         RewardIcon star = new RewardIcon(context(),false);
         star.setSelected(true);
         star.setOnClickListener(v -> toggle(item));
         star.setContentDescription("Убрать из избранного "+item.title);
         square.addView(star,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.TOP));
-        tile.addView(square,-1,dp(100));
+        tile.addView(square,-1,dimension("reward_item_height",110));
         TextView name = text(item.title,14,fg,true);
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -431,18 +450,32 @@ final class RewardMenu extends LinearLayout {
         return "◈ "+String.format(Locale.ROOT,"%,d",item.cost).replace(',',' ');
     }
 
-    private FrameLayout art(RewardCatalog.Item item,int size) {
+    private int dimension(String name,int fallback) {
+        int id = UiHider.res(context(),name,"dimen");
+        return id==0 ? dp(fallback) : getResources().getDimensionPixelSize(id);
+    }
+
+    private FrameLayout background(RewardCatalog.Item item) {
         FrameLayout frame = new FrameLayout(context());
         int color = 0xFF9147FF;
         try { color = Color.parseColor(item.color); } catch (IllegalArgumentException ignored) {}
         frame.setBackground(SettingsScreen.rounded(color,dp(8)));
-        frame.setLayoutParams(new LayoutParams(dp(size),dp(size)));
+        return frame;
+    }
+
+    private View image(RewardCatalog.Item item,int fallbackSize) {
+        if (!item.image.startsWith("https://static-cdn.jtvnw.net/"))
+            return text("◈",fallbackSize,Color.WHITE,true);
         ImageView v = new ImageView(context());
+        v.post(() -> load(v,item.image,0));
+        return v;
+    }
+
+    private FrameLayout art(RewardCatalog.Item item,int size) {
+        FrameLayout frame = background(item);
+        frame.setLayoutParams(new LayoutParams(dp(size),dp(size)));
         int side = dp(size*3/5);
-        frame.addView(v,new FrameLayout.LayoutParams(side,side,Gravity.CENTER));
-        if (item.image.startsWith("https://static-cdn.jtvnw.net/"))
-            v.post(() -> load(v,item.image,0));
-        else frame.addView(text("◈",size/3,Color.WHITE,true),-1,-1);
+        frame.addView(image(item,size/3),new FrameLayout.LayoutParams(side,side,Gravity.CENTER));
         return frame;
     }
 

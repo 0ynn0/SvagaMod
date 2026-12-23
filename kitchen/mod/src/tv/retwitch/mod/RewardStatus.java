@@ -170,13 +170,19 @@ public final class RewardStatus {
 
     static TextView overlay(RelativeLayout card) {
         Context context = card.getContext();
-        float density = context.getResources().getDisplayMetrics().density;
         int icon = UiHider.id(context, "reward_icon");
         RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(0, 0);
         params.addRule(RelativeLayout.ALIGN_LEFT, icon);
         params.addRule(RelativeLayout.ALIGN_TOP, icon);
         params.addRule(RelativeLayout.ALIGN_RIGHT, icon);
         params.addRule(RelativeLayout.ALIGN_BOTTOM, icon);
+        TextView label = overlayLabel(context);
+        card.addView(label, params);
+        return label;
+    }
+
+    static TextView overlayLabel(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
         GradientDrawable background = new GradientDrawable();
         background.setColor(0xA6000000);
         background.setCornerRadius(6 * density);
@@ -187,7 +193,6 @@ public final class RewardStatus {
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setMaxLines(1);
         label.setAutoSizeTextTypeUniformWithConfiguration(8, 15, 1, TypedValue.COMPLEX_UNIT_SP);
-        card.addView(label, params);
         return label;
     }
 

@@ -47,7 +47,7 @@ def prepare():
     dex = Path("classes.dex").read_bytes()
     classes = pack.dex_api(dex)[0]
     for cls in ("SvagaApi", "SvagaHub", "SvagaSession", "SvagaSession$Login", "SvagaEditor",
-                "RewardCatalog", "RewardMenu", "RewardOrders", "SvagaRewards", "PersonalStats",
+                "RewardCatalog", "RewardMenu", "RewardFavoriteDrag", "RewardOrders", "SvagaRewards", "PersonalStats",
                 "VodUnmute", "VodTimeline", "VodSeekMarks",
                 "SvagaRating", "SvagaReleases", "SvagaGradientPage", "SvagaGradient", "SvagaColor", "SvagaSlots", "emotes/SvagaChat", "emotes/SvagaStyle"):
         if f"Ltv/retwitch/mod/{cls};".encode() not in classes:

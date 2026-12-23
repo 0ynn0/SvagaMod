@@ -2,6 +2,7 @@ package tv.retwitch.mod;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.view.DragEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -11,6 +12,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
+import android.widget.ScrollView;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import android.widget.TextView;
@@ -552,6 +554,122 @@ public class RewardCheck {
         RewardStatus.onBind(holder,row);
         assertEquals(View.GONE,chip.getVisibility());
         assertFalse(title.isClickable());
+    }
+
+    private void favoriteSheet(int count) throws Exception {
+        mount(0);
+        JSONObject data=RewardCatalogSelfCheck.data();
+        org.json.JSONArray list=data.getJSONObject("data").getJSONObject("user").getJSONObject("channel")
+                .getJSONObject("communityPointsSettings").getJSONArray("customRewards");
+        for (int i=1;i<count;i++) list.put(new JSONObject(list.getJSONObject(0).toString())
+                .put("id","r"+i).put("title","Reward "+i).put("isPaused",i==1));
+        FakeTwitch.next=new RewardCatalog("7",data);
+        // Pre-existing pins from before ordering was introduced.
+        for (String id : FakeTwitch.next.items.keySet())
+            SvagaRewards.pins(a).edit().putBoolean(SvagaRewards.key(FakeTwitch.next,id),true).commit();
+        SvagaRewards.bindSheet(frame);
+        Actions.waitFor(()->SvagaRewards.current()!=null && Actions.find(frame,"Загружаем награды…")==null);
+        click("Избранное");
+    }
+
+    private LinearLayout favorite(String title) {
+        return (LinearLayout)Actions.find(frame.getChildAt(1),title).getParent();
+    }
+
+    private ScrollView viewport(View tile) {
+        ScrollView scroll=(ScrollView)tile.getParent().getParent().getParent();
+        scroll.measure(View.MeasureSpec.makeMeasureSpec(360,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(420,View.MeasureSpec.EXACTLY));
+        scroll.layout(0,0,360,420);
+        return scroll;
+    }
+
+    private boolean drag(ScrollView scroll,View tile,int action,float x,float y) {
+        DragEvent event=org.robolectric.shadows.DragEventBuilder.newBuilder().setAction(action)
+                .setLocalState(tile).setX(x).setY(y).build();
+        return scroll.dispatchDragEvent(event);
+    }
+
+    private void assertOrder(String... ids) {
+        java.util.List<String> order=new java.util.ArrayList<>();
+        for (RewardCatalog.Item item:SvagaRewards.favorites(a,FakeTwitch.next)) order.add(item.id);
+        assertEquals(java.util.Arrays.asList(ids),order);
+    }
+
+    @Test public void dragFavoriteAcrossRowsAndReopen() throws Exception {
+        favoriteSheet(5);
+        assertOrder("coin","r1","r2","r3","r4");
+        View first=favorite("Song");
+        ScrollView scroll=viewport(first);
+        View lastRow=(View)favorite("Reward 4").getParent();
+        int y=lastRow.getTop()+40;
+        assertTrue(first.performLongClick());
+        assertTrue(drag(scroll,first,DragEvent.ACTION_DRAG_STARTED,0,0));
+        assertTrue(drag(scroll,first,DragEvent.ACTION_DRAG_LOCATION,300,y));
+        SvagaRewards.changed(false);
+        advance(1);
+        assertSame(first,favorite("Song"));
+        assertTrue(drag(scroll,first,DragEvent.ACTION_DROP,300,y));
+        drag(scroll,first,DragEvent.ACTION_DRAG_ENDED,0,0);
+        advance(1);
+        assertOrder("r1","r2","r3","r4","coin");
+        assertEquals(0,FakeTwitch.sends.get());
+        assertEquals(1,((ViewGroup)favorite("Song").getParent()).indexOfChild(favorite("Song")));
+        a.setContentView(new View(a));
+        mount(0);
+        SvagaRewards.bindSheet(frame);
+        View shortcut=(View)Actions.find(frame.getChildAt(1),"Reward 1").getParent().getParent();
+        assertEquals(0,((ViewGroup)shortcut.getParent()).indexOfChild(shortcut));
+        click("Избранное");
+        assertEquals(0,((ViewGroup)favorite("Reward 1").getParent()).indexOfChild(favorite("Reward 1")));
+        assertTrue(favorite("Song").performClick());
+        assertNotNull(editor(frame));
+    }
+
+    @Test public void cancelScrollAndScopeFavoriteOrder() throws Exception {
+        favoriteSheet(12);
+        View first=favorite("Song");
+        ScrollView scroll=viewport(first);
+        assertTrue(drag(scroll,first,DragEvent.ACTION_DRAG_STARTED,0,0));
+        drag(scroll,first,DragEvent.ACTION_DRAG_LOCATION,180,419);
+        advance(64);
+        assertTrue(scroll.getScrollY()>0);
+        drag(scroll,first,DragEvent.ACTION_DRAG_ENDED,0,0);
+        advance(1);
+        assertEquals(1f,first.getAlpha(),0.001f);
+        assertEquals("coin",SvagaRewards.favorites(a,FakeTwitch.next).get(0).id);
+        SvagaRewards.moveFavorite(a,FakeTwitch.next,"r2","coin");
+        assertEquals("r2",SvagaRewards.favorites(a,FakeTwitch.next).get(0).id);
+        SvagaRewards.toggle(a,"r2");
+        SvagaRewards.toggle(a,"r2");
+        assertEquals("r2",SvagaRewards.favorites(a,FakeTwitch.next).get(11).id);
+        JSONObject other=RewardCatalogSelfCheck.data();
+        assertTrue(SvagaRewards.favorites(a,new RewardCatalog("8",other)).isEmpty());
+        other.getJSONObject("data").getJSONObject("currentUser").put("id","43");
+        assertTrue(SvagaRewards.favorites(a,new RewardCatalog("7",other)).isEmpty());
+    }
+
+    @Test public void favoriteUsesNativeIconBoundsAndDimmedCross() throws Exception {
+        favoriteSheet(2);
+        LinearLayout tile=favorite("Reward 1");
+        viewport(tile);
+        FrameLayout card=(FrameLayout)tile.getChildAt(0);
+        View art=card.getChildAt(0);
+        int side=Math.round(24*a.getResources().getDisplayMetrics().density);
+        assertEquals(side,art.getWidth());
+        assertEquals(side,art.getHeight());
+        assertEquals(Math.round(30*a.getResources().getDisplayMetrics().density),art.getTop());
+        TextView cross=Actions.find(card,"❌");
+        assertNotNull(cross);
+        assertEquals(art.getLeft(),cross.getLeft());
+        assertEquals(art.getTop(),cross.getTop());
+        assertEquals(art.getWidth(),cross.getWidth());
+        assertEquals(art.getHeight(),cross.getHeight());
+        assertEquals(0xA6000000,((android.graphics.drawable.GradientDrawable)cross.getBackground())
+                .getColor().getDefaultColor());
+        assertNull(Actions.find(favorite("Song"),"❌"));
+        assertTrue(icon(card).performClick());
+        assertFalse(SvagaRewards.pinned(a,FakeTwitch.next,"r1"));
     }
 
     @Test public void defaultTabFromModSettingsOnly() throws Exception {

@@ -15,10 +15,14 @@ import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
 import java.lang.ref.WeakReference;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -222,10 +226,58 @@ final class SvagaRewards {
         return pins(context).getBoolean(key(source,id),false);
     }
 
+    private static String orderKey(RewardCatalog source) {
+        return "order."+source.account+"."+source.channel;
+    }
+
+    // Boolean pins from older versions stay authoritative. Keep temporarily missing
+    // rewards in the saved sequence, and append pins without a saved position.
+    private static ArrayList<String> order(Context context,RewardCatalog source) {
+        SharedPreferences prefs = pins(context);
+        LinkedHashSet<String> ids = new LinkedHashSet<>();
+        try {
+            JSONArray saved = new JSONArray(prefs.getString(orderKey(source),"[]"));
+            for (int i=0;i<saved.length();i++) {
+                String id = saved.optString(i,"");
+                if (prefs.getBoolean(key(source,id),false)) ids.add(id);
+            }
+        } catch (JSONException ignored) { /* Fall back to the catalog order. */ }
+        for (String id : source.items.keySet()) {
+            if (prefs.getBoolean(key(source,id),false)) ids.add(id);
+        }
+        return new ArrayList<>(ids);
+    }
+
+    static ArrayList<RewardCatalog.Item> favorites(Context context,RewardCatalog source) {
+        ArrayList<RewardCatalog.Item> items = new ArrayList<>();
+        for (String id : order(context,source)) {
+            RewardCatalog.Item item = source.items.get(id);
+            if (item!=null) items.add(item);
+        }
+        return items;
+    }
+
+    static void moveFavorite(Context context,RewardCatalog source,String moved,String target) {
+        RewardCatalog latest = current();
+        if (latest==null || !source.account.equals(latest.account) || !source.channel.equals(latest.channel)
+                || !source.stream.equals(latest.stream) || !latest.items.containsKey(moved)
+                || !latest.items.containsKey(target)) return;
+        ArrayList<String> ids = order(context,latest);
+        int from = ids.indexOf(moved), to = ids.indexOf(target);
+        if (from<0 || to<0 || from==to) return;
+        ids.add(to,ids.remove(from));
+        pins(context).edit().putString(orderKey(latest),new JSONArray(ids).toString()).apply();
+        changed(false);
+    }
+
     static void toggle(Context context,String id) {
         RewardCatalog source = current();
         if (source == null || !source.items.containsKey(id)) return;
-        pins(context).edit().putBoolean(key(source,id),!pinned(context,source,id)).apply();
+        ArrayList<String> ids = order(context,source);
+        boolean add = !ids.remove(id);
+        if (add) ids.add(id);
+        pins(context).edit().putBoolean(key(source,id),add)
+                .putString(orderKey(source),new JSONArray(ids).toString()).apply();
         changed(false);
     }
 
