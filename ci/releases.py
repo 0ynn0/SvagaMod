@@ -13,12 +13,17 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = 16
+REVISION = (16, 3)  # minor, patch
+PATCH = r"(0|[1-9][0-9]{0,8})"
+
+
+def mod_number(revision):
+    return f"0.{revision[0]}.{revision[1]}"
 
 
 def mod_version():
     value = os.environ["MOD_VERSION"]
-    if not re.fullmatch(r"0\.[1-9][0-9]{0,8}\.0", value):
+    if not re.fullmatch(r"0\.[1-9][0-9]{0,8}\." + PATCH, value):
         raise ValueError("Invalid SvagaMod version")
     return value
 
@@ -60,17 +65,17 @@ def api(path):
 
 
 def previous(releases):
-    latest, revision, code = BASE, 3, MIN_CODE
+    latest, revision, code = BASE, (3, 0), MIN_CODE
     for release in releases:
         if release["draft"]:
             continue
         tag = release["tag_name"]
         # GitHub orders same-day tags as text. Only archives 5–9 use a leading zero.
-        match = re.fullmatch(r"svaga-0\.(0[5-9]|[1-9][0-9]{0,8})\.0", tag)
+        match = re.fullmatch(r"svaga-0\.(0[5-9]|[1-9][0-9]{0,8})\." + PATCH, tag)
         body = release.get("body") or ""
         if match:
-            number = int(match[1])
-            if number <= 10:
+            number = (int(match[1]), int(match[2]))
+            if number <= (10, 0):
                 name = BASE
             else:
                 found = re.search(r"^ReTwitch: ([0-9A-Za-z.-]+)\r?$", body, re.M)
@@ -81,7 +86,7 @@ def previous(releases):
             legacy = re.fullmatch(r"svagamod-(.+)-svaga([0-9]*)", tag)
             if not legacy:
                 continue
-            name, number = legacy[1], int(legacy[2] or 3)
+            name, number = legacy[1], (int(legacy[2] or 3), 0)
         version(name)
         if number > revision:
             latest, revision = name, number
@@ -99,17 +104,22 @@ def check():
         raise ValueError("Unexpected upstream rollback")
     newer = version(name) > version(prior) or (version(name) == version(prior) and REVISION > revision)
     # Preserve the downgrade check without exposing Android build metadata in release notes.
-    if newer and revision >= 16:
-        tag = f"svaga-0.{revision}.0"
+    if newer and revision >= (16, 0):
+        tag = "svaga-" + mod_number(revision)
         last = next(r for r in releases if r["tag_name"] == tag and not r["draft"])
         if "Android versionCode:" not in (last.get("body") or ""):
             sums = gh("release", "download", tag, "--repo", FORK, "--pattern", "SHA256SUMS.txt", "--output", "-")
             found = re.search(r"^# Android versionCode: ([0-9]+)\r?$", sums, re.M)
             if found:
                 code = max(code, int(found[1]))
-    number = max(REVISION, revision + 1) if newer else revision
-    print(f"ReTwitch {name}, SvagaMod 0.{revision}.0 -> 0.{number}.0, newer={newer}")
-    result = dict(version=name, mod_version=f"0.{number}.0", digest=digest, minimum=code, newer=str(newer).lower())
+    # Automatic upstream upgrades start a new minor. Local fixes can bump just the patch.
+    number = revision
+    if version(name) > version(prior):
+        number = max(REVISION, (revision[0] + 1, 0))
+    elif newer:
+        number = REVISION
+    print(f"ReTwitch {name}, SvagaMod {mod_number(revision)} -> {mod_number(number)}, newer={newer}")
+    result = dict(version=name, mod_version=mod_number(number), digest=digest, minimum=code, newer=str(newer).lower())
     if os.getenv("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             for k, v in result.items():
@@ -153,15 +163,10 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("- В панели наград появились вкладки **Все**, **Избранное** и **В очереди**. "
-               "Нажмите ☆, чтобы добавить награду в избранное. Откладывать и отменять отправки можно прямо в панели.\n"
-               "- В **Настройки SvagaMod → Чат → Удобства → Вкладка наград по умолчанию** "
-               "выберите «Все» или «Избранное».\n"
-               "- Таймеры обновляются в реальном времени. При вводе сообщения сохраняется черновик.\n"
-               "- Первая попытка отправки запланирована за секунду до конца кулдауна. "
-               "Если Twitch отвечает, что ещё рано, попытки продолжаются и после нуля с интервалом от 0,2 с. "
-               "При новом кулдауне заявка дождётся следующего срока. При неизвестном результате повтора нет.\n\n"
-               if mod == "0.16.0" else "")
+    changes = ("- Исправлено закрытие меню наград при нажатии на поле ввода текста.\n"
+               "- Звёздочка избранного теперь расположена по центру кружка во вкладках «Все» и «Избранное».\n"
+               "- Крестик в правом верхнем углу панели серии просмотров скрывает её до следующего открытия стрима.\n"
+               "\n" if mod == "0.16.3" else "")
     notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)

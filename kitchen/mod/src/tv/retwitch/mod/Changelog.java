@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.16.3",
+                    "Исправлено закрытие меню наград при нажатии на поле ввода текста.\nЗвёздочка избранного теперь расположена по центру кружка во вкладках «Все» и «Избранное».\nКрестик в правом верхнем углу панели серии просмотров скрывает её до следующего открытия стрима.",
+                    "Fixed the rewards panel closing when tapping the text field.\nCentered the star in both All and Favorites.\nTap the close button in the top right of the watch streak panel to hide it until you reopen the stream."},
             {"0.16.0",
                     "В панели наград появились вкладки «Все», «Избранное» и «В очереди». Нажмите ☆, чтобы добавить награду в избранное. Стартовую вкладку можно выбрать в настройках мода в разделе «Чат → Удобства».\nТаймеры обновляются в реальном времени. Отложенная отправка начинается за секунду до конца кулдауна. Если Twitch сообщает, что ещё рано, попытки продолжаются и после нуля с интервалом от 0,2 с.",
                     "Manage favorites and queued redemptions in the rewards panel. Choose the default tab in Chat settings under Conveniences.\nLive countdowns update in place. Queued attempts start one second before the cooldown ends and continue past zero at least 200 ms apart while Twitch reports a cooldown."},

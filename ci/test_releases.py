@@ -23,7 +23,7 @@ class TestRelease(unittest.TestCase):
         with patch.dict(os.environ, GITHUB_OUTPUT=""), patch.object(r, "api", side_effect=[upstream(target), prior]):
             return r.check()
 
-    @patch.object(r, "REVISION", 10)
+    @patch.object(r, "REVISION", (10, 0))
     def test_hotfix_and_repeat(self):
         old = fork(r.BASE + "-svaga9")
         old["body"] = "Android versionCode: 3200010\r\n"
@@ -31,7 +31,7 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.run_check(r.BASE, [old])["newer"], "true")
         last = dict(tag_name="svaga-0.10.0", draft=False)
         self.assertEqual(self.run_check(r.BASE, [old, last])["newer"], "false")
-        with patch.object(r, "REVISION", 11):
+        with patch.object(r, "REVISION", (11, 0)):
             planned = self.run_check(r.BASE, [last])
             self.assertEqual(planned["mod_version"], "0.11.0")
             self.assertEqual(planned["newer"], "true")
@@ -39,16 +39,16 @@ class TestRelease(unittest.TestCase):
             self.assertEqual(self.run_check(r.BASE, [last, released])["newer"], "false")
             self.assertEqual(self.run_check("0.5.67-beta", [released])["mod_version"], "0.12.0")
 
-    @patch.object(r, "REVISION", 10)
+    @patch.object(r, "REVISION", (10, 0))
     def test_archive_tags(self):
         tags = [f"svaga-0.{i:02d}.0" for i in range(5, 12)]
         self.assertEqual(tags, sorted(tags))
         releases = [dict(tag_name=t, draft=False) for t in tags[:5]]
-        self.assertEqual(r.previous(releases)[:2], (r.BASE, 9))
+        self.assertEqual(r.previous(releases)[:2], (r.BASE, (9, 0)))
         releases.append(dict(tag_name=tags[5], draft=False))
         self.assertEqual(self.run_check(r.BASE, releases)["newer"], "false")
 
-    @patch.object(r, "REVISION", 11)
+    @patch.object(r, "REVISION", (11, 0))
     @patch.object(r, "gh", return_value="# Android versionCode: 3200007\n")
     def test_versions_follow_latest_public_release(self, gh):
         last = dict(tag_name="svaga-0.10.0", draft=False)
@@ -62,7 +62,7 @@ class TestRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.previous([dict(new, body="")])
 
-    @patch.object(r, "REVISION", 12)
+    @patch.object(r, "REVISION", (12, 0))
     def test_viewer_card_release(self):
         prev = dict(tag_name="svaga-0.11.0", draft=False, body=f"ReTwitch: {r.BASE}")
         plan = self.run_check(r.BASE, [prev])
@@ -83,7 +83,7 @@ class TestRelease(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "first release"):
                 r.verify_order(new["tag_name"])
 
-    @patch.object(r, "REVISION", 17)
+    @patch.object(r, "REVISION", (17, 0))
     @patch.object(r, "gh")
     def test_notes_without_build_metadata(self, gh):
         last = dict(tag_name="svaga-0.17.0", draft=False, body=f"ReTwitch: {r.BASE}")
@@ -93,6 +93,24 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.run_check("0.5.67-beta", [last])["minimum"], 3300012)
         gh.return_value = "b"*64 + "  SvagaMod-0.16.0.apk\n"
         self.assertEqual(self.run_check(r.BASE, [dict(last,tag_name="svaga-0.16.0")])["minimum"], r.MIN_CODE)
+
+    @patch.object(r, "REVISION", (16, 3))
+    @patch.object(r, "gh", return_value="# Android versionCode: 3300012\n")
+    def test_patch_release_and_next_upstream(self, gh):
+        old = dict(tag_name="svaga-0.16.0", draft=False, body=f"ReTwitch: {r.BASE}")
+        new = dict(old, tag_name="svaga-0.16.3")
+        plan = self.run_check(r.BASE, [old])
+        self.assertEqual((plan["newer"], plan["mod_version"]), ("true", "0.16.3"))
+        self.assertEqual(self.run_check(r.BASE, [new, old])["newer"], "false")
+        plan = self.run_check("0.5.67-beta", [old, new])
+        self.assertEqual((plan["mod_version"], plan["minimum"]), ("0.17.0", 3300012))
+        self.assertIn("svaga-0.16.3", gh.call_args.args)
+        later = dict(new, tag_name="svaga-0.16.10")
+        self.assertEqual(self.run_check(r.BASE, [later, new])["mod_version"], "0.16.10")
+        with patch.dict(os.environ, MOD_VERSION="0.16.3"):
+            self.assertEqual(r.mod_version(), "0.16.3")
+        with patch.dict(os.environ, MOD_VERSION="0.16.03"), self.assertRaises(ValueError):
+            r.mod_version()
 
     def test_invalid_asset(self):
         for key, bad in [("digest", ""), ("browser_download_url", "https://example.org/a.apk"), ("size", -1)]:
@@ -145,7 +163,7 @@ class TestRelease(unittest.TestCase):
                 self.assertEqual(notes.splitlines()[0], "SvagaMod 0.11.0 · Свага+")
                 self.assertEqual(notes, f"SvagaMod 0.11.0 · Свага+\n\nReTwitch: {target}")
                 self.assertEqual(r.previous([dict(tag_name="svaga-0.11.0",draft=False,body=notes)])[:2],
-                                 (target, 11))
+                                 (target, (11, 0)))
                 self.assertIn("SvagaMod-0.11.0.apk", gh.call_args.args)
                 self.assertIn("SHA256SUMS.txt", gh.call_args.args)
                 self.assertNotRegex(notes, r"(?i)[a-f0-9]{64}")
