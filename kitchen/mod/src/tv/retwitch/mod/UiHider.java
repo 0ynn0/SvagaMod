@@ -98,7 +98,7 @@ public final class UiHider {
             "leaderboards_container", "leaderboards_icon", "paid_pinned_chat_container",
             "custom_create_bottom_nav_button", "chat_mode_snackbar", "view_chat_settings",
             "chat_banned_replacement_container", "community_points_button_layout", "draggable_container",
-            "copo_milestone_streak_tracker",
+            "copo_milestone_streak_tracker", "copo_rewards_list_container",
             // LiveScreenOn.HOLDERS
             "player_and_chat_vertical_container", "discovery_feed_pager_container",
             // PlayerHook.attachLatencyLabels, called from the pass.
@@ -1193,6 +1193,10 @@ public final class UiHider {
             View current = theatres.isEmpty() ? null : theatres.get(0);
             PlayerHook.onTheatre(current);
             RewardStreak.bind(decor, current, ChannelTracker.getCurrentChannelId());
+            SvagaRewards.onTheatre(current);
+            for (View container : findAll(activity, decor, "copo_rewards_list_container")) {
+                SvagaRewards.bindSheet(container);
+            }
             PortraitVideoZoom.checkLayout(activity, decor);
             LiveScreenOn.apply(activity, decor);
             VodSeekMarks.bind(activity, decor);

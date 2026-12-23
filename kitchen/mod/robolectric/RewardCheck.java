@@ -35,9 +35,16 @@ public class RewardCheck {
         static volatile RewardCatalog next;
         static volatile String answer;
         static volatile CountDownLatch block;
+        static volatile CountDownLatch holdCatalog;
+        static final AtomicInteger fetches = new AtomicInteger();
         static final AtomicInteger sends = new AtomicInteger();
 
-        @Implementation public static RewardCatalog fetch(String room,String token) { return next; }
+        @Implementation public static RewardCatalog fetch(String room,String token) {
+            fetches.incrementAndGet();
+            CountDownLatch latch = holdCatalog;
+            if (latch!=null) try { latch.await(5,TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+            return next;
+        }
         @Implementation public static String redeem(RewardCatalog.Item item,String channel,String text,String token) {
             sends.incrementAndGet();
             CountDownLatch latch = block;
@@ -51,7 +58,10 @@ public class RewardCheck {
     @Before public void setup() throws Exception {
         a=Robolectric.buildActivity(Activity.class).setup().get();
         AppContext.attach(a.getApplication());
+        SvagaRewards.onTheatre(a.getWindow().getDecorView());
         a.getSharedPreferences("twitch_user_prefs",0).edit().putString("authToken_v2","dummy").putInt("userIdInt",42).commit();
+        FakeTwitch.holdCatalog=null;
+        FakeTwitch.fetches.set(0);
         FakeTwitch.sends.set(0);
         FakeTwitch.answer="OK";
         FakeTwitch.block=null;
@@ -59,9 +69,10 @@ public class RewardCheck {
     }
 
     @After public void cleanup() {
+        if (FakeTwitch.holdCatalog!=null) FakeTwitch.holdCatalog.countDown();
         a.setContentView(new View(a));
         RewardOrders.cancelAll();
-        Toggles.prefs(a).edit().remove("svaga_reward_default_tab").commit();
+        Toggles.prefs(a).edit().remove("svaga_reward_default_tab").remove("svaga_reward_tools").commit();
         SvagaRewards.pins(a).edit().clear().commit();
     }
 
@@ -199,7 +210,7 @@ public class RewardCheck {
     private FrameLayout frame;
 
     @SuppressWarnings("unchecked")
-    private void sheet(long cooldown) throws Exception {
+    private void mount(long cooldown) throws Exception {
         java.lang.reflect.Field field=ChannelTracker.class.getDeclaredField("currentChannelId");
         field.setAccessible(true);
         field.set(null,"7");
@@ -227,8 +238,13 @@ public class RewardCheck {
         title.setId(302);
         tile.addView(title);
         a.setContentView(frame);
+    }
+
+    private void sheet(long cooldown) throws Exception {
+        mount(cooldown);
         RewardStatus.onBind(holder,row);
-        Actions.waitFor(()->Actions.find(frame,"Избранное")!=null);
+        Actions.waitFor(()->SvagaRewards.current()!=null && Actions.find(frame,"Избранное")!=null
+                && Actions.find(frame,"Загружаем награды…")==null);
         assertEquals(2,frame.getChildCount());
         assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog());
     }
@@ -269,6 +285,108 @@ public class RewardCheck {
         assertFalse(star.isSelected());
         assertTrue(star.performClick());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test public void tabsBeforeCardsOrNetworkAndReopenDuringLoad() throws Exception {
+        FakeTwitch.holdCatalog=new CountDownLatch(1);
+        Toggles.prefs(a).edit().putInt("svaga_reward_default_tab",1).commit();
+        mount(0);
+        SvagaRewards.bindSheet(frame);
+        SvagaRewards.bindSheet(frame);
+        assertEquals(2,frame.getChildCount());
+        assertTrue(Actions.find(frame,"Избранное").isSelected());
+        assertNotNull(Actions.find(frame,"Загружаем награды…"));
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                frame.getChildAt(0).getImportantForAccessibility());
+        click("В очереди");
+        assertNotNull(Actions.find(frame,"Нет отложенных отправок."));
+        Actions.waitFor(()->FakeTwitch.fetches.get()==1);
+        a.setContentView(new View(a));
+        mount(0);
+        SvagaRewards.bindSheet(frame);
+        RewardStatus.onBind(holder,row);
+        click("Все");
+        FakeTwitch.holdCatalog.countDown();
+        Actions.waitFor(()->SvagaRewards.current()!=null && Actions.find(frame,"Загружаем награды…")==null);
+        assertTrue(Actions.find(frame,"Все").isSelected());
+        assertEquals(1,FakeTwitch.fetches.get());
+        assertEquals(2,frame.getChildCount());
+        assertEquals(View.VISIBLE,icon(holder.card).getVisibility());
+    }
+
+    @Test public void cachedFavoritesOnFirstFrameAndBackgroundRefresh() throws Exception {
+        View theatre=new View(a);
+        SvagaRewards.onTheatre(theatre);
+        sheet(0);
+        toggleStar();
+        Toggles.prefs(a).edit().putInt("svaga_reward_default_tab",1).commit();
+        a.setContentView(new View(a));
+        mount(0);
+        SvagaRewards.bindSheet(frame);
+        assertNotNull(Actions.find(frame.getChildAt(1),"Song"));
+        assertNull(Actions.find(frame,"Загружаем награды…"));
+        advance(1000);
+        assertEquals(1,FakeTwitch.fetches.get());
+        a.setContentView(new View(a));
+        advance(16000);
+        assertEquals(1,FakeTwitch.fetches.get());
+        mount(65000);
+        SvagaRewards.bindSheet(frame);
+        assertNotNull(Actions.find(frame.getChildAt(1),"Song"));
+        Actions.waitFor(()->Actions.find(frame.getChildAt(1),"◷  01:05")!=null);
+        assertEquals(2,FakeTwitch.fetches.get());
+        a.setContentView(new View(a));
+        SvagaRewards.onTheatre(null);
+        assertNull(SvagaRewards.current());
+    }
+
+    @Test public void cacheDoesNotCrossChannelOrAccount() throws Exception {
+        sheet(0);
+        a.setContentView(new View(a));
+        assertNotNull(SvagaRewards.current());
+        java.lang.reflect.Field field=ChannelTracker.class.getDeclaredField("currentChannelId");
+        field.setAccessible(true);
+        field.set(null,"8");
+        assertNull(SvagaRewards.current());
+        SvagaRewards.onTheatre(null);
+        field.set(null,"7");
+        assertNull(SvagaRewards.current());
+        sheet(0);
+        a.setContentView(new View(a));
+        a.getSharedPreferences("twitch_user_prefs",0).edit().putInt("userIdInt",43).commit();
+        assertNull(SvagaRewards.current());
+        a.getSharedPreferences("twitch_user_prefs",0).edit().putInt("userIdInt",42).commit();
+        assertNull(SvagaRewards.current());
+    }
+
+    @Test public void disabledOrAnonymousLeavesNativeGridAlone() throws Exception {
+        Toggles.prefs(a).edit().putBoolean("svaga_reward_tools",false).commit();
+        mount(0);
+        SvagaRewards.bindSheet(frame);
+        RewardStatus.onBind(holder,row);
+        advance(1);
+        assertEquals(1,frame.getChildCount());
+        Toggles.prefs(a).edit().putBoolean("svaga_reward_tools",true).commit();
+        a.getSharedPreferences("twitch_user_prefs",0).edit().remove("authToken_v2").commit();
+        SvagaRewards.bindSheet(frame);
+        RewardStatus.onBind(holder,row);
+        advance(1);
+        assertEquals(1,frame.getChildCount());
+        assertEquals(0,FakeTwitch.fetches.get());
+    }
+
+    @Test public void unavailableCatalogKeepsTabsAndNativeFallback() throws Exception {
+        mount(0);
+        FakeTwitch.next=null;
+        SvagaRewards.bindSheet(frame);
+        String retry="Не удалось загрузить награды · Повторить";
+        Actions.waitFor(()->Actions.find(frame,retry)!=null);
+        assertTrue(Actions.find(frame,"Все").isSelected());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,frame.getChildAt(0).getImportantForAccessibility());
+        FakeTwitch.next=catalog(0);
+        click(retry);
+        Actions.waitFor(()->SvagaRewards.current()!=null && Actions.find(frame,"Загружаем награды…")==null);
+        assertNull(Actions.find(frame,retry));
     }
 
     @Test public void centeredStarAtOddAndEvenSizes() throws Exception {
@@ -324,6 +442,59 @@ public class RewardCheck {
         tracker.setVisibility(View.GONE);
         RewardStreak.bind(frame,theatre,"9");
         assertEquals(View.GONE,tracker.getVisibility());
+    }
+
+    @Test public void firstDrawInSeparateWindowAndLateStreakWithoutRootId() throws Exception {
+        mount(0);
+        a.setContentView(new View(a));
+        android.app.Dialog dialog=new android.app.Dialog(a);
+        FrameLayout root=new FrameLayout(dialog.getContext());
+        root.addView(frame);
+        FrameLayout tracker=new FrameLayout(dialog.getContext());
+        tracker.setId(303);
+        root.addView(tracker);
+        dialog.setContentView(root);
+        dialog.show();
+        try {
+            advance(16);
+            assertTrue(frame.isAttachedToWindow());
+            FakeTwitch.holdCatalog=new CountDownLatch(1);
+            RewardStatus.onBind(holder,row);
+            assertTrue(frame.getViewTreeObserver().dispatchOnPreDraw());
+            assertNotNull(Actions.find(frame,"Все"));
+            assertNull(icon(tracker));
+            View content=new View(a);
+            content.setElevation(30f);
+            tracker.addView(content);
+            frame.getViewTreeObserver().dispatchOnGlobalLayout();
+            RewardIcon close=icon(tracker);
+            assertNotNull(close);
+            assertTrue(close.getZ()>content.getZ());
+            assertEquals(android.view.Gravity.TOP|android.view.Gravity.RIGHT,
+                    ((FrameLayout.LayoutParams)close.getLayoutParams()).gravity);
+            tracker.removeView(content);
+            frame.getViewTreeObserver().dispatchOnGlobalLayout();
+            assertEquals(View.GONE,close.getVisibility());
+            tracker.addView(new View(a));
+            frame.getViewTreeObserver().dispatchOnGlobalLayout();
+            assertSame(close,tracker.getChildAt(tracker.getChildCount()-1));
+            assertEquals(View.VISIBLE,close.getVisibility());
+            assertTrue(close.performClick());
+            assertEquals(View.GONE,tracker.getVisibility());
+            root.removeView(tracker);
+            FrameLayout replacement=new FrameLayout(a);
+            replacement.setId(303);
+            replacement.addView(new View(a));
+            root.addView(replacement);
+            frame.getViewTreeObserver().dispatchOnGlobalLayout();
+            assertEquals(View.GONE,replacement.getVisibility());
+            RewardStreak.bind(a.getWindow().getDecorView(),new View(a),"7");
+            frame.getViewTreeObserver().dispatchOnGlobalLayout();
+            assertEquals(View.VISIBLE,replacement.getVisibility());
+            assertNotNull(icon(replacement));
+        } finally {
+            dialog.dismiss();
+        }
     }
 
     @Test public void rewardKeyboardDoesNotSwitchPanelsOrSubmit() throws Exception {

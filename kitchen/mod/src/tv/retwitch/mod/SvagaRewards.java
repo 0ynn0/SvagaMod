@@ -8,25 +8,35 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/** One authenticated catalog per open rewards sheet. No changes to the host adapter's item positions. */
+/** One in-memory catalog per channel visit and account. No changes to the host adapter's item positions. */
 final class SvagaRewards {
     private static final int CARD = 0x7e706031, HEADER = 0x7e706032;
     private static final String DEFAULT_TAB = "svaga_reward_default_tab";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Set<Card> open = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Runnable LOAD = SvagaRewards::load;
+    private static WeakReference<View> theatre = new WeakReference<>(null);
     private static RewardCatalog catalog;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener ACCOUNT = (prefs,key) -> {
+        if (key == null || "authToken_v2".equals(key) || "userIdInt".equals(key)) {
+            reset();
+            changed(false);
+        }
+    };
     private static String room, owner;
     private static boolean busy;
     private static long refreshed;
@@ -41,7 +51,10 @@ final class SvagaRewards {
         s.toggle("Избранное и очередь наград", "Нажмите ☆, чтобы добавить награду в избранное. Во время кулдауна её можно отложить.",
                 enabled(), false, on -> {
                     Toggles.prefs(s.context).edit().putBoolean("svaga_reward_tools",on).apply();
-                    if (!on) RewardOrders.cancelAll();
+                    if (!on) {
+                        reset();
+                        RewardOrders.cancelAll();
+                    } else changed(false);
                 });
         s.choice("Вкладка наград по умолчанию",new String[]{"Все","Избранное"},defaultTab(s.context),false,
                 index -> Toggles.prefs(s.context).edit().putInt(DEFAULT_TAB,index).apply());
@@ -64,8 +77,7 @@ final class SvagaRewards {
 
     static boolean bind(RelativeLayout host, Object row) throws Exception {
         Card card = (Card) host.getTag(CARD);
-        boolean active = enabled() && !TwitchAuth.getAuthToken().isEmpty();
-        Object reward = active ? RewardStatus.value(row,Object.class) : null;
+        Object reward = active() ? RewardStatus.value(row,Object.class) : null;
         if (reward == null || !reward.getClass().getName().endsWith("CommunityPointsReward$Custom")
                 || bits(row)) {
             if (card != null) card.bind(null,0);
@@ -94,25 +106,39 @@ final class SvagaRewards {
         return false;
     }
 
+    static void onTheatre(View current) {
+        boolean switched = theatre.get()!=current;
+        if (switched) theatre = new WeakReference<>(current);
+        if (room != null && (switched || !room.equals(ChannelTracker.getCurrentChannelId()))) {
+            reset();
+            changed(false);
+        }
+    }
+
     private static void reset() {
         generation++;
         busy = false;
         refreshed = 0;
         catalog = null;
+        room = owner = null;
         MAIN.removeCallbacks(LOAD);
     }
 
     private static void load() {
-        if ((open.isEmpty() && !RewardMenu.hasSheet()) || !enabled()) return;
+        if ((open.isEmpty() && !RewardMenu.hasSheet()) || !active()) return;
         String channel = ChannelTracker.getCurrentChannelId();
         String account = TwitchAuth.getUserId();
-        if (channel == null || !channel.equals(room) || !account.equals(owner)) {
+        if (channel == null || account.isEmpty()) {
+            if (room != null) reset();
+            return;
+        }
+        if (!channel.equals(room) || !account.equals(owner)) {
             reset();
             room = channel;
+            TwitchAuth.watchAccount(ACCOUNT);
             owner = account;
         }
-        if (channel == null || account.isEmpty() || busy
-                || refreshed != 0 && SystemClock.elapsedRealtime()-refreshed < 15000) return;
+        if (busy || refreshed != 0 && SystemClock.elapsedRealtime()-refreshed < 15000) return;
         busy = true;
         int request = generation;
         String token = TwitchAuth.getAuthToken();
@@ -155,8 +181,21 @@ final class SvagaRewards {
         return Math.round(view.getResources().getDisplayMetrics().density*dp);
     }
 
+    static boolean active() {
+        return enabled() && !TwitchAuth.getAuthToken().isEmpty();
+    }
+
+    static boolean failed() {
+        String channel = ChannelTracker.getCurrentChannelId();
+        String account = TwitchAuth.getUserId();
+        return channel==null || account.isEmpty() || (refreshed!=0 && channel.equals(room)
+                && account.equals(owner) && (catalog==null || catalog.account.isEmpty()));
+    }
+
+    static void retry() { changed(true); }
+
     static RewardCatalog current() {
-        return enabled() && catalog != null && !catalog.account.isEmpty()
+        return active() && catalog != null && !catalog.account.isEmpty()
                 && catalog.account.equals(TwitchAuth.getUserId())
                 && catalog.channel.equals(ChannelTracker.getCurrentChannelId()) ? catalog : null;
     }
@@ -164,7 +203,9 @@ final class SvagaRewards {
     static void refresh() { MAIN.post(LOAD); }
 
     static void closed() {
-        if (open.isEmpty() && !RewardMenu.hasSheet()) reset();
+        // Closing the sheet stops polling. Keep the snapshot and any in-flight request
+        // for the next open, subject to the same 15 s refresh interval as an open sheet.
+        if (open.isEmpty() && !RewardMenu.hasSheet()) MAIN.removeCallbacks(LOAD);
     }
 
     static long until(RewardCatalog.Item item) {
@@ -188,32 +229,57 @@ final class SvagaRewards {
         changed(false);
     }
 
-    // Only touch the FrameLayout around Twitch's list after RecyclerView has finished binding.
-    private static RewardMenu sheet(View view) {
-        Context c = view.getContext();
-        int id = UiHider.id(c,"copo_rewards_list_container");
+    // The global layout pass sees the list before the first frame, even when no
+    // custom reward has been bound yet. Card attachment is a fallback on other hosts.
+    static void bindSheet(View container) {
+        if (!(container instanceof FrameLayout) || !container.isShown()) return;
+        FrameLayout parent = (FrameLayout)container;
+        RewardMenu menu = (RewardMenu)parent.getTag(HEADER);
+        if (menu != null && menu.getParent()==parent && menu.ownsGrid(parent)) {
+            if (active() != (menu.getVisibility()==View.VISIBLE)) menu.requestRender();
+            return;
+        }
+        if (menu != null) {
+            parent.setTag(HEADER,null);
+            parent.removeView(menu);
+        }
+        if (!active() || parent.getChildCount()!=1 || !(parent.getChildAt(0) instanceof ViewGroup)) return;
+        install(parent,parent.getChildAt(0));
+    }
+
+    private static RewardMenu install(FrameLayout parent,View grid) {
+        Context c = parent.getContext();
+        View title = grid.findViewById(UiHider.id(c,"reward_title"));
+        if (!(title instanceof TextView) && parent.getParent() instanceof View) {
+            title = ((View)parent.getParent()).findViewById(UiHider.id(c,"header_title"));
+        }
+        boolean dark = !(title instanceof TextView)
+                || Color.luminance(((TextView)title).getCurrentTextColor()) > 0.4f;
+        RewardMenu menu = new RewardMenu(c,grid,dark);
+        parent.setTag(HEADER,menu);
+        parent.addView(menu,parent.indexOfChild(grid)+1,new FrameLayout.LayoutParams(-1,-1));
+        return menu;
+    }
+
+    private static RewardMenu sheet(View view,boolean create) {
+        int id = UiHider.id(view.getContext(),"copo_rewards_list_container");
         if (id == 0) return null;
         View child = view;
         while (child.getParent() instanceof View) {
             View parent = (View)child.getParent();
             if (parent.getId() == id && parent instanceof FrameLayout) {
                 RewardMenu menu = (RewardMenu)parent.getTag(HEADER);
-                if (menu == null) {
-                    View title = child.findViewById(UiHider.id(c,"reward_title"));
-                    boolean dark = !(title instanceof TextView)
-                            || Color.luminance(((TextView)title).getCurrentTextColor()) > 0.4f;
-                    menu = new RewardMenu(c,child,dark);
-                    parent.setTag(HEADER,menu);
-                    ((FrameLayout)parent).addView(menu,-1,-2);
-                }
-                return menu;
+                if (menu != null && menu.getParent()==parent && menu.ownsGrid(parent)) return menu;
+                if (!create || !active()) return null;
+                if (menu != null) ((FrameLayout)parent).removeView(menu);
+                return install((FrameLayout)parent,child);
             }
             child = parent;
         }
         return null;
     }
 
-    private static final class Card implements View.OnAttachStateChangeListener, Runnable {
+    private static final class Card implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener, Runnable {
         final TextView label, status, title;
         final RewardIcon star;
         final View tap;
@@ -278,16 +344,30 @@ final class SvagaRewards {
         @Override public void onViewAttachedToWindow(View view) {
             if (id == null) return;
             open.add(this);
+            menu = sheet(star,false);
+            star.getViewTreeObserver().removeOnPreDrawListener(this);
+            if (menu==null) star.getViewTreeObserver().addOnPreDrawListener(this);
             draw();
             star.post(() -> {
                 if (!star.isAttachedToWindow() || id == null) return;
-                menu = sheet(star);
+                menu = sheet(star,true);
                 draw();
                 load();
             });
         }
 
+        @Override public boolean onPreDraw() {
+            star.getViewTreeObserver().removeOnPreDrawListener(this);
+            if (menu!=null || id==null || !star.isAttachedToWindow()) return true;
+            // Do not change the hierarchy inside RecyclerView binding. In a separate
+            // window install before drawing even if the posted callback hasn't run.
+            menu = sheet(star,true);
+            draw();
+            return menu==null || menu.isLaidOut();
+        }
+
         @Override public void onViewDetachedFromWindow(View view) {
+            star.getViewTreeObserver().removeOnPreDrawListener(this);
             label.removeCallbacks(this);
             menu = null;
             if (open.remove(this)) closed();
@@ -295,10 +375,11 @@ final class SvagaRewards {
 
         void draw() {
             label.removeCallbacks(this);
-            if (id == null || !enabled()) { hide(); return; }
+            if (id == null || !active()) { hide(); return; }
             Context c = star.getContext();
             RewardCatalog source = current();
-            RewardCatalog.Item item = catalog == null ? null : catalog.items.get(id);
+            RewardCatalog.Item item = catalog == null || !catalog.channel.equals(ChannelTracker.getCurrentChannelId())
+                    || (source == null && !catalog.account.isEmpty()) ? null : catalog.items.get(id);
             boolean usable = source != null && item != null && menu != null;
             tap.setVisibility(usable ? View.VISIBLE : View.GONE);
             if (title != null) title.setClickable(usable);

@@ -12,6 +12,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -37,9 +38,9 @@ final class RewardMenu extends LinearLayout {
     private final ArrayList<Runnable> clocks = new ArrayList<>();
     private final Runnable repaint = () -> render(true);
     private final Runnable pulse = this::tick;
-    private final Runnable retryLoad = () -> {
-        if (isAttachedToWindow() && SvagaRewards.enabled()) SvagaRewards.refresh();
-    };
+    private final Runnable footerSync = this::syncFooter;
+    private final ViewTreeObserver.OnGlobalLayoutListener footer = this::syncFooter;
+    private final ViewTreeObserver.OnPreDrawListener firstFrame = this::readyToDraw;
     private RewardCatalog source;
     private RewardOrders.Order confirming;
     private ScrollView scroll;
@@ -79,7 +80,20 @@ final class RewardMenu extends LinearLayout {
         for (RewardMenu menu : open) menu.requestRender();
     }
 
-    private void requestRender() {
+    boolean ownsGrid(View parent) { return grid != null && grid.getParent()==parent; }
+
+    private void syncFooter() {
+        if (grid.getParent() instanceof View) RewardStreak.fromSheet((View)grid.getParent());
+    }
+
+    private boolean readyToDraw() {
+        getViewTreeObserver().removeOnPreDrawListener(firstFrame);
+        // Added during global layout: defer the old grid's frame once for the new
+        // header to be measured. Drawing never waits on the network.
+        return getVisibility()!=VISIBLE || isLaidOut();
+    }
+
+    void requestRender() {
         removeCallbacks(repaint);
         post(repaint);
     }
@@ -92,21 +106,27 @@ final class RewardMenu extends LinearLayout {
             selected = null;
             input = null;
             confirming = null;
-            SvagaRewards.refresh();
-        }
-        requestRender();
+            getViewTreeObserver().addOnGlobalLayoutListener(footer);
+            getViewTreeObserver().addOnPreDrawListener(firstFrame);
+            post(footerSync);
+            render(false);
+        } else requestRender();
     }
 
     @Override protected void onDetachedFromWindow() {
         open.remove(this);
         removeCallbacks(repaint);
         removeCallbacks(pulse);
-        removeCallbacks(retryLoad);
+        removeCallbacks(footerSync);
+        getViewTreeObserver().removeOnGlobalLayoutListener(footer);
+        getViewTreeObserver().removeOnPreDrawListener(firstFrame);
         SvagaRewards.closed();
         super.onDetachedFromWindow();
     }
 
-    private boolean nativeVisible() { return grid != null && tab == ALL && selected == null; }
+    private boolean nativeVisible() {
+        return grid != null && tab == ALL && selected == null && (source != null || SvagaRewards.failed());
+    }
 
     private void adjustGrid(int top) {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams)grid.getLayoutParams();
@@ -224,7 +244,6 @@ final class RewardMenu extends LinearLayout {
     private void render(boolean keep) {
         removeCallbacks(repaint);
         removeCallbacks(pulse);
-        removeCallbacks(retryLoad);
         if (!isAttachedToWindow()) return;
         int offset = keep && scroll != null ? scroll.getScrollY() : 0;
         boolean focused = input != null && input.hasFocus();
@@ -243,15 +262,14 @@ final class RewardMenu extends LinearLayout {
         if (grid == null) {
             queue(this,null);
         } else {
-            if (source == null) {
+            if (!SvagaRewards.active()) {
                 setVisibility(GONE);
                 adjustGrid(0);
                 grid.setImportantForAccessibility(originalAccessibility);
-                if (SvagaRewards.enabled()) postDelayed(retryLoad,16000);
                 return;
             }
             setVisibility(VISIBLE);
-            if (selected != null && !source.items.containsKey(selected)) {
+            if (selected != null && (source == null || !source.items.containsKey(selected))) {
                 selected = null;
                 input = null;
             }
@@ -261,8 +279,15 @@ final class RewardMenu extends LinearLayout {
             if (selected != null) detail(source.items.get(selected));
             else {
                 tabs();
-                if (tab == QUEUE) queue(body(),null);
-                else favorites(tab!=FAVORITES);
+                if (tab == QUEUE && ChannelTracker.getCurrentChannelId()!=null) queue(body(),null);
+                else if (source != null) favorites(tab!=FAVORITES);
+                else if (SvagaRewards.failed()) {
+                    // Keep the native list usable on All even if Twitch rejects the catalog.
+                    addView(action("Не удалось загрузить награды · Повторить",accent,surface,
+                            SvagaRewards::retry),-1,-2);
+                } else {
+                    addView(text("Загружаем награды…",14,dim,false),new LayoutParams(-1,0,1));
+                }
             }
             if (scroll != null && offset > 0) {
                 ScrollView target = scroll;
@@ -284,7 +309,8 @@ final class RewardMenu extends LinearLayout {
 
     private void tabs() {
         LinearLayout row = box(false);
-        int n = RewardOrders.list(source.account,source.channel,null).size();
+        String channel = ChannelTracker.getCurrentChannelId();
+        int n = channel == null ? 0 : RewardOrders.list(TwitchAuth.getUserId(),channel,null).size();
         String[] labels = {"Все","Избранное","В очереди"+(n==0?"":"  "+n)};
         for (int i=0;i<labels.length;i++) {
             int index = i;
@@ -491,7 +517,7 @@ final class RewardMenu extends LinearLayout {
         if (reason != null) {
             send.setEnabled(false);
             send.setAlpha(0.55f);
-        } else if (waiting) note(body,"Начнём за 1 с до конца кулдауна. Если ещё рано, продолжим каждые 0,2 с и после нуля, пока Twitch не подтвердит получение или новый кулдаун.");
+        }
         LayoutParams lp = new LayoutParams(-1,-2);
         lp.setMargins(dp(16),dp(6),dp(16),dp(6));
         addView(send,lp);
@@ -515,7 +541,7 @@ final class RewardMenu extends LinearLayout {
 
     private void queue(LinearLayout body,String filter) {
         boolean global = grid==null;
-        String channel = global ? null : source.channel;
+        String channel = global ? null : ChannelTracker.getCurrentChannelId();
         ArrayList<RewardOrders.Order> jobs = RewardOrders.list(TwitchAuth.getUserId(),channel,filter);
         if (global) body.setPadding(dp(14),0,dp(14),dp(12));
         if (jobs.isEmpty()) {
