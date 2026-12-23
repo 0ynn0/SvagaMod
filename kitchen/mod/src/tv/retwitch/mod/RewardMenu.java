@@ -324,7 +324,7 @@ final class RewardMenu extends LinearLayout {
             View bar = new View(context());
             if (i==tab) bar.setBackgroundColor(accent);
             cell.addView(bar,-1,dp(3));
-            row.addView(cell,new LayoutParams(0,-2,i==0?0.65f:1f));
+            row.addView(cell,new LayoutParams(0,-2,1f));
         }
         addView(row,-1,-2);
         divider(this);

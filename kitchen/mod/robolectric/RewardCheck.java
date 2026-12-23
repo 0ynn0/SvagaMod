@@ -586,8 +586,23 @@ public class RewardCheck {
         assertEquals(0,FakeTwitch.sends.get());
     }
 
+    private void assertEqualTabs(String queueLabel) {
+        TextView all=Actions.find(frame,"Все");
+        TextView favorites=Actions.find(frame,"Избранное");
+        TextView queue=Actions.find(frame,queueLabel);
+        View row=(View)all.getParent().getParent();
+        for (int width : new int[]{320,360,1080}) {
+            row.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+            for (View tab : new View[]{all,favorites,queue}) {
+                assertEquals(width/3.0,tab.getMeasuredWidth(),0.99);
+            }
+        }
+    }
+
     @Test public void liveCountdownDraftAndInlineQueue() throws Exception {
         sheet(65000);
+        assertEqualTabs("В очереди");
         title.performClick();
         EditText input=editor(frame);
         assertNotNull(input);
@@ -600,6 +615,7 @@ public class RewardCheck {
         click("Отложить за  ◈ 50");
         assertEquals(1,RewardOrders.list("42","7","coin").size());
         advance(1000);
+        assertEqualTabs("В очереди  1");
         assertNotNull(Actions.find(frame,"Через 01:03"));
         assertNotNull(Actions.find(frame,"hello"));
         click("Отменить");
