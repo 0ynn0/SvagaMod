@@ -89,6 +89,7 @@ def prepare(dest, version, digest):
                        ("UiHider", "VodSeekMarks.bind"), ("VodTimeline", "VodUnmute.available"),
                        ("SettingsPreview", "vodAudioBar()"), ("Toggles", "SettingsPreview.P_VOD_UNMUTE"),
                        ("SettingsHook", "Toggles.VOD_MUTED_MARKS"), ("UsherHook", "Toggles.VOD_MUTED_MARKS"),
+                       ("UiHider", "RewardStreak.bind"), ("RewardMenu", "new RewardInput("),
                        ("PlayerHook", "PersonalStats.theatre"), ("RewardStatus", "SvagaRewards.bind"),
                        ("SvagaRating", "SvagaHub.copy"), ("SvagaEditor", "randomize("), ("ChannelTracker", "SvagaChat.update"),
                        ("ViewerCardDetails", "SvagaRating.attach"), ("emotes/RteBadgeSpan", "SvagaChat.badges"),

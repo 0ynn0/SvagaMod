@@ -214,7 +214,8 @@ final class SvagaRewards {
     }
 
     private static final class Card implements View.OnAttachStateChangeListener, Runnable {
-        final TextView label, star, status, title;
+        final TextView label, status, title;
+        final RewardIcon star;
         final View tap;
         RewardMenu menu;
         String id;
@@ -227,11 +228,7 @@ final class SvagaRewards {
             tap.setOnClickListener(v -> details());
             label = RewardStatus.overlay(host);
             label.setOnClickListener(v -> details());
-            star = new TextView(c);
-            star.setTextSize(20);
-            star.setGravity(Gravity.CENTER);
-            star.setBackground(new android.graphics.drawable.InsetDrawable(
-                    SettingsScreen.rounded(0xB0101014,px(host,16)),px(host,6)));
+            star = new RewardIcon(c,false);
             RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(px(host,40),px(host,40));
             lp.addRule(RelativeLayout.ALIGN_PARENT_END);
             lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
@@ -307,8 +304,7 @@ final class SvagaRewards {
             if (title != null) title.setClickable(usable);
             label.setClickable(usable);
             boolean pinned = usable && pinned(c,source,id);
-            star.setText(pinned ? "★" : "☆");
-            star.setTextColor(pinned ? 0xFFFFDA64 : Color.WHITE);
+            star.setSelected(pinned);
             star.setContentDescription((pinned ? "Убрать из избранного " : "В избранное ")
                     + (item == null ? "" : item.title));
             star.setVisibility(usable ? View.VISIBLE : View.GONE);

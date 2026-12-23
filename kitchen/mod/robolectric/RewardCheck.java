@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager.LayoutParams;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
@@ -205,6 +208,8 @@ public class RewardCheck {
         Map<String,Integer> ids=(Map<String,Integer>)field.get(null);
         ids.put("copo_rewards_list_container",301);
         ids.put("reward_title",302);
+        ids.put("copo_milestone_streak_tracker",303);
+        ids.put("milestone_item_container",304);
         FakeTwitch.next=catalog(cooldown);
         holder=new Holder();
         holder.card=new RelativeLayout(a);
@@ -247,15 +252,128 @@ public class RewardCheck {
         return null;
     }
 
+    private RewardIcon icon(View root) {
+        if (root instanceof RewardIcon) return (RewardIcon)root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)root;
+            for (int i=0;i<group.getChildCount();i++) {
+                RewardIcon found=icon(group.getChildAt(i));
+                if (found!=null) return found;
+            }
+        }
+        return null;
+    }
+
+    private void toggleStar() {
+        RewardIcon star=icon(holder.card);
+        assertFalse(star.isSelected());
+        assertTrue(star.performClick());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test public void centeredStarAtOddAndEvenSizes() throws Exception {
+        RewardIcon star=new RewardIcon(a,false);
+        java.lang.reflect.Field path=RewardIcon.class.getDeclaredField("star");
+        path.setAccessible(true);
+        android.graphics.RectF bounds=new android.graphics.RectF();
+        for (int size : new int[]{40,81,120}) {
+            star.layout(0,0,size,size);
+            ((android.graphics.Path)path.get(star)).computeBounds(bounds,true);
+            assertTrue(bounds.width()>0);
+            assertEquals(size/2f,bounds.centerX(),0.01f);
+            assertEquals(size/2f,bounds.centerY(),0.01f);
+        }
+    }
+
+    private FrameLayout footer() {
+        FrameLayout tracker=new FrameLayout(a);
+        tracker.setId(303);
+        View content=new View(a);
+        content.setId(304);
+        content.setPadding(3,4,5,6);
+        tracker.addView(content);
+        frame.addView(tracker);
+        return tracker;
+    }
+
+    @Test public void dismissOnlyForThisStreamVisit() throws Exception {
+        sheet(0);
+        View theatre=new View(a);
+        FrameLayout tracker=footer();
+        RewardStreak.bind(frame,theatre,"7");
+        int padding=tracker.getChildAt(0).getPaddingRight();
+        assertTrue(padding>5);
+        RewardStreak.bind(frame,theatre,"7");
+        assertEquals(2,tracker.getChildCount());
+        assertEquals(padding,tracker.getChildAt(0).getPaddingRight());
+        assertTrue(icon(tracker).performClick());
+        assertEquals(View.GONE,tracker.getVisibility());
+        frame.removeView(tracker);
+        tracker=footer();
+        RewardStreak.bind(frame,theatre,"7");
+        assertEquals(View.GONE,tracker.getVisibility());
+        RewardStreak.bind(frame,null,"7");
+        RewardStreak.bind(frame,theatre,"7");
+        assertEquals(View.VISIBLE,tracker.getVisibility());
+        assertTrue(icon(tracker).performClick());
+        RewardStreak.bind(frame,theatre,"8");
+        assertEquals(View.VISIBLE,tracker.getVisibility());
+        assertTrue(icon(tracker).performClick());
+        RewardStreak.bind(frame,new View(a),"8");
+        assertEquals(View.VISIBLE,tracker.getVisibility());
+        tracker.setVisibility(View.GONE);
+        RewardStreak.bind(frame,theatre,"9");
+        assertEquals(View.GONE,tracker.getVisibility());
+    }
+
+    @Test public void rewardKeyboardDoesNotSwitchPanelsOrSubmit() throws Exception {
+        sheet(2000);
+        title.performClick();
+        RewardInput field=(RewardInput)editor(frame);
+        assertTrue(field.requestFocus());
+        View decor=a.getWindow().getDecorView();
+        int oldMode=a.getWindow().getAttributes().softInputMode;
+        AtomicInteger chatKeyboard=new AtomicInteger();
+        field.protect(a.getWindow(),(view,insets) -> {
+            if (insets.isVisible(WindowInsets.Type.ime())) chatKeyboard.incrementAndGet();
+            return insets;
+        });
+        WindowInsets keyboard=new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(),android.graphics.Insets.of(0,0,0,500))
+                .setVisible(WindowInsets.Type.ime(),true).build();
+        decor.dispatchApplyWindowInsets(keyboard);
+        assertEquals(0,chatKeyboard.get());
+        assertEquals(LayoutParams.SOFT_INPUT_ADJUST_PAN,
+                a.getWindow().getAttributes().softInputMode & LayoutParams.SOFT_INPUT_MASK_ADJUST);
+        field.setText("draft");
+        field.setSelection(2);
+        advance(2000);
+        decor.dispatchApplyWindowInsets(keyboard);
+        assertEquals(0,chatKeyboard.get());
+        EditText replacement=editor(frame);
+        assertTrue(replacement.hasFocus());
+        assertEquals("draft",replacement.getText().toString());
+        assertEquals(2,replacement.getSelectionStart());
+        replacement.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertEquals(0,FakeTwitch.sends.get());
+        assertTrue(RewardOrders.list("42","7",null).isEmpty());
+        click("←  Назад");
+        assertEquals(oldMode,a.getWindow().getAttributes().softInputMode);
+        decor.dispatchApplyWindowInsets(keyboard);
+        assertEquals(1,chatKeyboard.get());
+    }
+
     @Test public void pinAndRecycle() throws Exception {
         sheet(0);
         assertTrue(Actions.find(frame,"Все").isSelected());
-        click("☆");
-        TextView chip=Actions.find(holder.card,"★");
-        assertNotNull(chip);
+        toggleStar();
+        RewardIcon chip=icon(holder.card);
+        assertTrue(chip.isSelected());
         assertTrue(SvagaRewards.pinned(a,FakeTwitch.next,"coin"));
         click("Избранное");
-        assertTrue(Actions.find(frame.getChildAt(1),"★").performClick());
+        RewardIcon favorite=icon(frame.getChildAt(1));
+        assertTrue(favorite.isSelected());
+        assertTrue(favorite.performClick());
         advance(1);
         assertFalse(SvagaRewards.pinned(a,FakeTwitch.next,"coin"));
         click("Все награды");
@@ -284,7 +402,7 @@ public class RewardCheck {
     @Test public void countdownChangesActionWithoutSpendingOrLosingText() throws Exception {
         sheet(2000);
         assertNotNull(Actions.find(frame,"◷  00:02"));
-        click("☆");
+        toggleStar();
         click("Избранное");
         advance(1000);
         assertNotNull(Actions.find(frame.getChildAt(1),"◷  00:01"));

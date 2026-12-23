@@ -98,6 +98,7 @@ public final class UiHider {
             "leaderboards_container", "leaderboards_icon", "paid_pinned_chat_container",
             "custom_create_bottom_nav_button", "chat_mode_snackbar", "view_chat_settings",
             "chat_banned_replacement_container", "community_points_button_layout", "draggable_container",
+            "copo_milestone_streak_tracker",
             // LiveScreenOn.HOLDERS
             "player_and_chat_vertical_container", "discovery_feed_pager_container",
             // PlayerHook.attachLatencyLabels, called from the pass.
@@ -1189,7 +1190,9 @@ public final class UiHider {
         // The theatre lives in this activity: another one on top (settings) doesn't mean it closed.
         if ("ViewerLandingActivity".equals(activity.getClass().getSimpleName())) {
             List<View> theatres = findAll(activity, decor, "draggable_container");
-            PlayerHook.onTheatre(theatres.isEmpty() ? null : theatres.get(0));
+            View current = theatres.isEmpty() ? null : theatres.get(0);
+            PlayerHook.onTheatre(current);
+            RewardStreak.bind(decor, current, ChannelTracker.getCurrentChannelId());
             PortraitVideoZoom.checkLayout(activity, decor);
             LiveScreenOn.apply(activity, decor);
             VodSeekMarks.bind(activity, decor);

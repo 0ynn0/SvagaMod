@@ -12,8 +12,6 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -45,7 +43,7 @@ final class RewardMenu extends LinearLayout {
     private RewardCatalog source;
     private RewardOrders.Order confirming;
     private ScrollView scroll;
-    private EditText input;
+    private RewardInput input;
     private String selected;
     private int tab;
     private boolean expired;
@@ -205,8 +203,7 @@ final class RewardMenu extends LinearLayout {
 
     private void navigate(int page,String id) {
         if (input != null && input.hasFocus()) {
-            InputMethodManager keyboard = context().getSystemService(InputMethodManager.class);
-            if (keyboard != null) keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
+            input.hideKeyboard();
         }
         selected = id;
         tab = page;
@@ -384,11 +381,11 @@ final class RewardMenu extends LinearLayout {
         square.addView(cost,price);
         if (item.sold || !item.enabled || !item.stock && SvagaRewards.until(item)==0)
             square.addView(text("❌",24,red,true),-1,-1);
-        TextView star = action("★",0xFFFFDA64,0x990E0E10,() -> toggle(item));
-        star.setTextSize(19);
-        star.setPadding(0,0,0,0);
+        RewardIcon star = new RewardIcon(context(),false);
+        star.setSelected(true);
+        star.setOnClickListener(v -> toggle(item));
         star.setContentDescription("Убрать из избранного "+item.title);
-        square.addView(star,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.END|Gravity.TOP));
+        square.addView(star,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.TOP));
         tile.addView(square,-1,dp(100));
         TextView name = text(item.title,14,fg,true);
         name.setMaxLines(2);
@@ -465,7 +462,7 @@ final class RewardMenu extends LinearLayout {
         if (item.input && reason==null) {
             String draft = input == null ? "" : input.getText().toString();
             int cursor = input == null ? 0 : input.getSelectionStart();
-            input = new EditText(context());
+            input = new RewardInput(context());
             input.setHint("Текст для награды");
             input.setTextColor(fg);
             input.setHintTextColor(dim);
