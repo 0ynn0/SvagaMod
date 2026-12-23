@@ -8,7 +8,7 @@ import sys
 import tempfile
 import zipfile
 
-from releases import apk_url, sha, mod_version
+from releases import MIN_CODE, apk_url, sha, mod_version
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kitchen"))
 import svaga_release as pack
@@ -83,6 +83,8 @@ def check():
         if apk.testzip() or apk.read("classes8.dex") != Path("classes.dex").read_bytes():
             raise ValueError("Archive verification failed")
     sums = "".join(f"{sha(p)}  {p}\n" for p in (OUTPUT, "SvagaMod-source.zip"))
+    if code > MIN_CODE:
+        sums += f"# Android versionCode: {code}\n"
     Path("SHA256SUMS.txt").write_text(sums)
     print(sums)
 

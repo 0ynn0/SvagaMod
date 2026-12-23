@@ -93,10 +93,20 @@ def previous(releases):
 
 def check():
     name, digest = metadata(api(UPSTREAM + "/releases/latest"))
-    prior, revision, code = previous(api(FORK + "/releases?per_page=100"))
+    releases = api(FORK + "/releases?per_page=100")
+    prior, revision, code = previous(releases)
     if version(name) < version(BASE):
         raise ValueError("Unexpected upstream rollback")
     newer = version(name) > version(prior) or (version(name) == version(prior) and REVISION > revision)
+    # Preserve the downgrade check without exposing Android build metadata in release notes.
+    if newer and revision >= 16:
+        tag = f"svaga-0.{revision}.0"
+        last = next(r for r in releases if r["tag_name"] == tag and not r["draft"])
+        if "Android versionCode:" not in (last.get("body") or ""):
+            sums = gh("release", "download", tag, "--repo", FORK, "--pattern", "SHA256SUMS.txt", "--output", "-")
+            found = re.search(r"^# Android versionCode: ([0-9]+)\r?$", sums, re.M)
+            if found:
+                code = max(code, int(found[1]))
     number = max(REVISION, revision + 1) if newer else revision
     print(f"ReTwitch {name}, SvagaMod 0.{revision}.0 -> 0.{number}.0, newer={newer}")
     result = dict(version=name, mod_version=f"0.{number}.0", digest=digest, minimum=code, newer=str(newer).lower())
@@ -152,9 +162,7 @@ def publish():
                "Если Twitch отвечает, что ещё рано, попытки продолжаются и после нуля с интервалом от 0,2 с. "
                "При новом кулдауне заявка дождётся следующего срока. При неизвестном результате повтора нет.\n\n"
                if mod == "0.16.0" else "")
-    notes = (f"SvagaMod {mod} · Свага+\n\n{changes}"
-             f"Для установки скачайте {apk}. Исходники этой сборки находятся в SvagaMod-source.zip.\n\n"
-             f"ReTwitch: {name}\n\nAndroid versionCode: {code}\n\nSHA-256 APK — `{sha(apk)}`")
+    notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)
     drafts = api(FORK + "/releases?per_page=100")

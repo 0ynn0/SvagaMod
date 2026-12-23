@@ -49,7 +49,8 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.run_check(r.BASE, releases)["newer"], "false")
 
     @patch.object(r, "REVISION", 11)
-    def test_versions_follow_latest_public_release(self):
+    @patch.object(r, "gh", return_value="# Android versionCode: 3200007\n")
+    def test_versions_follow_latest_public_release(self, gh):
         last = dict(tag_name="svaga-0.10.0", draft=False)
         new = dict(tag_name="svaga-0.11.0", draft=False, body="ReTwitch: 0.5.67-beta\r\n")
         self.assertEqual(self.run_check("0.5.67-beta", [last])["mod_version"], "0.11.0")
@@ -81,6 +82,17 @@ class TestRelease(unittest.TestCase):
         with patch.object(r, "api", side_effect=[[old, new], new] * 4):
             with self.assertRaisesRegex(RuntimeError, "first release"):
                 r.verify_order(new["tag_name"])
+
+    @patch.object(r, "REVISION", 17)
+    @patch.object(r, "gh")
+    def test_notes_without_build_metadata(self, gh):
+        last = dict(tag_name="svaga-0.17.0", draft=False, body=f"ReTwitch: {r.BASE}")
+        self.assertEqual(self.run_check(r.BASE, [last])["newer"], "false")
+        gh.assert_not_called()
+        gh.return_value = "a"*64 + "  SvagaMod-0.17.0.apk\n# Android versionCode: 3300012\n"
+        self.assertEqual(self.run_check("0.5.67-beta", [last])["minimum"], 3300012)
+        gh.return_value = "b"*64 + "  SvagaMod-0.16.0.apk\n"
+        self.assertEqual(self.run_check(r.BASE, [dict(last,tag_name="svaga-0.16.0")])["minimum"], r.MIN_CODE)
 
     def test_invalid_asset(self):
         for key, bad in [("digest", ""), ("browser_download_url", "https://example.org/a.apk"), ("size", -1)]:
@@ -131,8 +143,12 @@ class TestRelease(unittest.TestCase):
                 self.assertIn("--draft", gh.call_args.args)
                 notes = gh.call_args.args[gh.call_args.args.index("--notes") + 1]
                 self.assertEqual(notes.splitlines()[0], "SvagaMod 0.11.0 · Свага+")
-                self.assertIn("ReTwitch: " + target, notes)
+                self.assertEqual(notes, f"SvagaMod 0.11.0 · Свага+\n\nReTwitch: {target}")
+                self.assertEqual(r.previous([dict(tag_name="svaga-0.11.0",draft=False,body=notes)])[:2],
+                                 (target, 11))
                 self.assertIn("SvagaMod-0.11.0.apk", gh.call_args.args)
+                self.assertIn("SHA256SUMS.txt", gh.call_args.args)
+                self.assertNotRegex(notes, r"(?i)[a-f0-9]{64}")
                 self.assertNotIn("SvagaMod.apk", gh.call_args.args)
                 self.assertEqual(gh.call_args.args[2], "svaga-0.11.0")
                 self.assertNotIn("olesha", notes.lower())
