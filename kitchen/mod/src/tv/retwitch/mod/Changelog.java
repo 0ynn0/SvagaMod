@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.16.8",
+                    "Во вкладке «Избранное» зажмите награду и перетащите её на нужное место. Порядок сохраняется отдельно для каждого канала и аккаунта.\nИконки наград в «Избранном» теперь такого же размера, как во вкладке «Все». Недоступные награды затемнены и отмечены красным крестиком.",
+                    "Press and hold a favorite reward, then drag it to reorder. The order is saved separately for each channel and account.\nReward icons in Favorites now match the size used in All. Unavailable rewards are dimmed and marked with a red cross."},
             {"0.16.6",
                     "В меню наград вкладки «Все», «Избранное» и «В очереди» теперь одинаковой ширины, даже когда виден счётчик очереди.",
                     "The All, Favorites and Queued tabs in the rewards menu now have equal widths, even when the queue count is visible."},

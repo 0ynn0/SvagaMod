@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (16, 6)  # minor, patch
+REVISION = (16, 8)  # minor, patch
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
@@ -163,8 +163,9 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("- В меню наград вкладки «Все», «Избранное» и «В очереди» теперь одинаковой ширины, даже когда виден счётчик очереди.\n\n"
-               if mod == "0.16.6" else "")
+    changes = ("- Во вкладке «Избранное» зажмите награду и перетащите её на нужное место. Порядок сохраняется отдельно для каждого канала и аккаунта.\n"
+               "- Иконки наград в «Избранном» теперь такого же размера, как во вкладке «Все». Недоступные награды затемнены и отмечены красным крестиком.\n"
+               "\n" if mod == "0.16.8" else "")
     notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)
