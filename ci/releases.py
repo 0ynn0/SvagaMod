@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (16, 5)  # minor, patch
+REVISION = (16, 6)  # minor, patch
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
@@ -163,10 +163,8 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("- Если в настройках включён пункт «Избранное и очередь наград», вкладки видны сразу. При повторном открытии меню на том же стриме список наград обновляется в фоне.\n"
-               "- Исправлена ошибка, из-за которой на панели серии просмотров не появлялся крестик. Нажмите его, чтобы скрыть панель до следующего открытия стрима.\n"
-               "- Из карточки награды убрано подробное описание повторных попыток. Отложенная отправка работает по-прежнему.\n"
-               "\n" if mod == "0.16.5" else "")
+    changes = ("- В меню наград вкладки «Все», «Избранное» и «В очереди» теперь одинаковой ширины, даже когда виден счётчик очереди.\n\n"
+               if mod == "0.16.6" else "")
     notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)

@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.16.6",
+                    "В меню наград вкладки «Все», «Избранное» и «В очереди» теперь одинаковой ширины, даже когда виден счётчик очереди.",
+                    "The All, Favorites and Queued tabs in the rewards menu now have equal widths, even when the queue count is visible."},
             {"0.16.5",
                     "Если в настройках включён пункт «Избранное и очередь наград», вкладки видны сразу. При повторном открытии меню на том же стриме список наград обновляется в фоне.\nИсправлена ошибка, из-за которой на панели серии просмотров не появлялся крестик. Нажмите его, чтобы скрыть панель до следующего открытия стрима.\nИз карточки награды убрано подробное описание повторных попыток. Отложенная отправка работает по-прежнему.",
                     "With reward favorites and the queue enabled, tabs appear immediately. Reopening the menu on the same stream shows cached rewards while the list refreshes in the background.\nFixed the missing close button on the watch streak panel. Tap it to hide the panel until you reopen the stream.\nRemoved the retry explanation from reward details. Queued redemptions work as before."},
