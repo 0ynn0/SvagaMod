@@ -20,7 +20,7 @@ import okhttp3.Response;
 /** Snapshot scoped to a single Twitch account, channel and broadcast. */
 final class RewardCatalog {
     private static final String QUERY = "query($id:ID!){currentUser{id} user(id:$id){stream{id} channel{"
-            + "communityPointsSettings{customRewards{id title cost prompt isEnabled isPaused isInStock "
+            + "communityPointsSettings{customRewards{id title cost prompt backgroundColor image{url} defaultImage{url} isEnabled isPaused isInStock "
             + "isUserInputRequired cooldownExpiresAt maxPerUserPerStreamSetting{isEnabled maxPerUserPerStream} "
             + "maxPerStreamSetting{isEnabled maxPerStream} redemptionsRedeemedCurrentStream}} "
             + "self{communityPoints{balance userRedemptions{reward{id} userRedemptionsCurrentStream}}}}}}";
@@ -33,7 +33,7 @@ final class RewardCatalog {
     final Map<String, Item> items = new LinkedHashMap<>();
 
     static final class Item {
-        final String id, title, prompt;
+        final String id, title, prompt, color, image;
         final boolean input, stock, enabled, sold;
         final long until;
         final int cost, limit, remaining;
@@ -42,6 +42,10 @@ final class RewardCatalog {
             id = reward.getString("id");
             title = reward.getString("title");
             prompt = reward.isNull("prompt") ? null : reward.getString("prompt");
+            color = reward.optString("backgroundColor", "#9147FF");
+            JSONObject art = reward.optJSONObject("image");
+            if (art == null) art = reward.optJSONObject("defaultImage");
+            image = art == null ? "" : art.optString("url","");
             cost = reward.getInt("cost");
             input = reward.getBoolean("isUserInputRequired");
             stock = reward.getBoolean("isInStock");
@@ -101,6 +105,20 @@ final class RewardCatalog {
             Item item = new Item(reward, known ? counts.getOrDefault(reward.getString("id"),0) : null);
             items.put(item.id,item);
         }
+    }
+
+    // Background refreshes should leave a focused editor and scroll position alone.
+    boolean sameView(RewardCatalog previous) {
+        if (previous == null || !account.equals(previous.account) || !channel.equals(previous.channel)
+                || !stream.equals(previous.stream) || balance!=previous.balance || items.size()!=previous.items.size())
+            return false;
+        for (Item item : items.values()) {
+            Item old = previous.items.get(item.id);
+            if (!item.matches(old) || item.enabled!=old.enabled || item.stock!=old.stock || item.sold!=old.sold
+                    || item.remaining!=old.remaining || item.limit!=old.limit || item.until!=old.until
+                    || !item.image.equals(old.image) || !item.color.equals(old.color)) return false;
+        }
+        return true;
     }
 
     static RewardCatalog fetch(String channel, String token) throws Exception {

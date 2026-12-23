@@ -2,13 +2,13 @@ package tv.retwitch.mod;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -22,6 +22,7 @@ import java.util.WeakHashMap;
 /** One authenticated catalog per open rewards sheet. No changes to the host adapter's item positions. */
 final class SvagaRewards {
     private static final int CARD = 0x7e706031, HEADER = 0x7e706032;
+    private static final String DEFAULT_TAB = "svaga_reward_default_tab";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Set<Card> open = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Runnable LOAD = SvagaRewards::load;
@@ -37,13 +38,20 @@ final class SvagaRewards {
     }
 
     static void settings(SettingsScreen s) {
-        s.toggle("Избранное и очередь наград", "★ открывает закреплённые награды. На карточке видно, сколько осталось.",
+        s.toggle("Избранное и очередь наград", "Нажмите ☆, чтобы добавить награду в избранное. Во время кулдауна её можно отложить.",
                 enabled(), false, on -> {
                     Toggles.prefs(s.context).edit().putBoolean("svaga_reward_tools",on).apply();
                     if (!on) RewardOrders.cancelAll();
                 });
+        s.choice("Вкладка наград по умолчанию",new String[]{"Все","Избранное"},defaultTab(s.context),false,
+                index -> Toggles.prefs(s.context).edit().putInt(DEFAULT_TAB,index).apply());
         s.action("Отложенные награды","Просмотреть и отменить заявки на всех каналах",
-                () -> RewardMenu.queue(s.context,null,null));
+                () -> s.open("Отложенные награды", page -> page.addToCard(new RewardMenu(page.context,null,
+                        Color.luminance(page.fg) > 0.4f))));
+    }
+
+    static int defaultTab(Context context) {
+        return Toggles.prefs(context).getInt(DEFAULT_TAB,0) == 1 ? 1 : 0;
     }
 
     static SharedPreferences pins(Context c) {
@@ -58,7 +66,8 @@ final class SvagaRewards {
         Card card = (Card) host.getTag(CARD);
         boolean active = enabled() && !TwitchAuth.getAuthToken().isEmpty();
         Object reward = active ? RewardStatus.value(row,Object.class) : null;
-        if (reward == null || !reward.getClass().getName().endsWith("CommunityPointsReward$Custom")) {
+        if (reward == null || !reward.getClass().getName().endsWith("CommunityPointsReward$Custom")
+                || bits(row)) {
             if (card != null) card.bind(null,0);
             return false;
         }
@@ -75,6 +84,16 @@ final class SvagaRewards {
         return true;
     }
 
+    private static boolean bits(Object row) throws IllegalAccessException {
+        for (java.lang.reflect.Field field : row.getClass().getDeclaredFields()) {
+            if (field.getType().getName().endsWith(".RewardPricingType")) {
+                field.setAccessible(true);
+                return "TYPE_BITS".equals(String.valueOf(field.get(row)));
+            }
+        }
+        return false;
+    }
+
     private static void reset() {
         generation++;
         busy = false;
@@ -84,7 +103,7 @@ final class SvagaRewards {
     }
 
     private static void load() {
-        if (open.isEmpty() || !enabled()) return;
+        if ((open.isEmpty() && !RewardMenu.hasSheet()) || !enabled()) return;
         String channel = ChannelTracker.getCurrentChannelId();
         String account = TwitchAuth.getUserId();
         if (channel == null || !channel.equals(room) || !account.equals(owner)) {
@@ -113,7 +132,10 @@ final class SvagaRewards {
                     return;
                 }
                 refreshed = SystemClock.elapsedRealtime();
-                if (result != null && (result.account.isEmpty() || account.equals(result.account))) catalog = result;
+                if (result != null && (result.account.isEmpty() || account.equals(result.account))) {
+                    if (!result.account.isEmpty() && result.sameView(catalog)) return;
+                    catalog = result;
+                }
                 changed(false);
             });
         });
@@ -123,153 +145,203 @@ final class SvagaRewards {
         if (refresh) {
             refreshed = 0;
             MAIN.removeCallbacks(LOAD);
-            if (!open.isEmpty()) MAIN.postDelayed(LOAD,500);
+            if (!open.isEmpty() || RewardMenu.hasSheet()) MAIN.postDelayed(LOAD,500);
         }
         for (Card card : new ArrayList<>(open)) card.draw();
+        RewardMenu.changed();
     }
 
     private static int px(View view, int dp) {
         return Math.round(view.getResources().getDisplayMetrics().density*dp);
     }
 
-    private static void header(View view) {
-        Context c = view.getContext();
-        int id = UiHider.id(c,"reward_layout_header_parent");
-        if (id == 0) return;
-        ViewParent ancestor = view.getParent();
-        while (ancestor instanceof View) {
-            View parent = (View)ancestor;
-            if (parent.getId() == UiHider.id(c,"community_points_reward_container")) {
-                View found = parent.findViewById(id);
-                if (!(found instanceof LinearLayout)) return;
-                LinearLayout bar = (LinearLayout)found;
-                TextView button = (TextView)bar.getTag(HEADER);
-                if (button == null) {
-                    button = new TextView(c);
-                    button.setTextColor(0xFFFFBD39);
-                    button.setTextSize(17);
-                    button.setGravity(Gravity.CENTER);
-                    button.setPadding(px(view,8),0,px(view,8),0);
-                    button.setOnClickListener(v -> show(c,null));
-                    bar.addView(button, Math.max(0,bar.getChildCount()-1),
-                            new LinearLayout.LayoutParams(-2,px(view,44)));
-                    bar.setTag(HEADER,button);
-                }
-                int queued = RewardOrders.list(owner,room,null).size();
-                button.setText(queued == 0 ? "★" : "★  ◷ "+queued);
-                button.setContentDescription("Закреплённые награды и очередь");
-                button.setVisibility(enabled() ? View.VISIBLE : View.GONE);
-                return;
-            }
-            ancestor = parent.getParent();
-        }
+    static RewardCatalog current() {
+        return enabled() && catalog != null && !catalog.account.isEmpty()
+                && catalog.account.equals(TwitchAuth.getUserId())
+                && catalog.channel.equals(ChannelTracker.getCurrentChannelId()) ? catalog : null;
     }
 
-    private static void show(Context c, String id) {
-        if (catalog == null || !catalog.channel.equals(ChannelTracker.getCurrentChannelId())
-                || !catalog.account.equals(TwitchAuth.getUserId()) || (id != null && !catalog.items.containsKey(id))) {
-            changed(true);
-            android.widget.Toast.makeText(c, "Обновляем награды. Повторите нажатие",android.widget.Toast.LENGTH_SHORT).show();
-            return;
+    static void refresh() { MAIN.post(LOAD); }
+
+    static void closed() {
+        if (open.isEmpty() && !RewardMenu.hasSheet()) reset();
+    }
+
+    static long until(RewardCatalog.Item item) {
+        long end = item.until;
+        for (Card card : open) if (item.id.equals(card.id)) end = Math.max(end,card.nativeUntil);
+        for (RewardOrders.Order order : RewardOrders.list(owner,room,item.id)) {
+            end = Math.max(end,order.due);
+            break;
         }
-        if (id == null) RewardMenu.list(c,catalog);
-        else RewardMenu.details(c,catalog,catalog.items.get(id));
+        return end;
+    }
+
+    static boolean pinned(Context context, RewardCatalog source, String id) {
+        return pins(context).getBoolean(key(source,id),false);
+    }
+
+    static void toggle(Context context,String id) {
+        RewardCatalog source = current();
+        if (source == null || !source.items.containsKey(id)) return;
+        pins(context).edit().putBoolean(key(source,id),!pinned(context,source,id)).apply();
+        changed(false);
+    }
+
+    // Only touch the FrameLayout around Twitch's list after RecyclerView has finished binding.
+    private static RewardMenu sheet(View view) {
+        Context c = view.getContext();
+        int id = UiHider.id(c,"copo_rewards_list_container");
+        if (id == 0) return null;
+        View child = view;
+        while (child.getParent() instanceof View) {
+            View parent = (View)child.getParent();
+            if (parent.getId() == id && parent instanceof FrameLayout) {
+                RewardMenu menu = (RewardMenu)parent.getTag(HEADER);
+                if (menu == null) {
+                    View title = child.findViewById(UiHider.id(c,"reward_title"));
+                    boolean dark = !(title instanceof TextView)
+                            || Color.luminance(((TextView)title).getCurrentTextColor()) > 0.4f;
+                    menu = new RewardMenu(c,child,dark);
+                    parent.setTag(HEADER,menu);
+                    ((FrameLayout)parent).addView(menu,-1,-2);
+                }
+                return menu;
+            }
+            child = parent;
+        }
+        return null;
     }
 
     private static final class Card implements View.OnAttachStateChangeListener, Runnable {
-        final TextView label, tools;
+        final TextView label, star, status, title;
+        final View tap;
+        RewardMenu menu;
         String id;
         long nativeUntil, expiry;
-        boolean timer;
 
         Card(RelativeLayout host) {
+            Context c = host.getContext();
+            tap = new View(c);
+            host.addView(tap,-1,-1);
+            tap.setOnClickListener(v -> details());
             label = RewardStatus.overlay(host);
-            tools = new TextView(host.getContext());
-            tools.setTextSize(13);
-            tools.setTypeface(Typeface.DEFAULT_BOLD);
-            tools.setTextColor(0xFFFFFFFF);
-            tools.setGravity(Gravity.CENTER);
-            tools.setBackground(SettingsScreen.rounded(0xDC211B32,px(host,10)));
-            tools.setMinWidth(px(host,40));
-            tools.setSingleLine(true);
-            tools.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-            tools.setPadding(px(host,6),0,px(host,6),0);
-            RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(-2,px(host,32));
+            label.setOnClickListener(v -> details());
+            star = new TextView(c);
+            star.setTextSize(20);
+            star.setGravity(Gravity.CENTER);
+            star.setBackground(new android.graphics.drawable.InsetDrawable(
+                    SettingsScreen.rounded(0xB0101014,px(host,16)),px(host,6)));
+            RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(px(host,40),px(host,40));
             lp.addRule(RelativeLayout.ALIGN_PARENT_END);
             lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-            host.addView(tools,lp);
-            tools.setOnClickListener(v -> show(v.getContext(),id));
-            label.setOnClickListener(v -> show(v.getContext(),id));
-            tools.addOnAttachStateChangeListener(this);
+            host.addView(star,lp);
+            star.setOnClickListener(v -> toggle(c,id));
+            star.addOnAttachStateChangeListener(this);
+
+            View outer = host.getParent() instanceof LinearLayout ? (View)host.getParent() : null;
+            View text = outer == null ? null : outer.findViewById(UiHider.id(c,"reward_title"));
+            title = text instanceof TextView ? (TextView)text : null;
+            status = new TextView(c);
+            status.setGravity(Gravity.CENTER);
+            status.setSingleLine(true);
+            status.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            status.setOnClickListener(v -> details());
+            if (title != null) {
+                ((LinearLayout)outer).addView(status,-1,px(host,21));
+                title.setOnClickListener(v -> details());
+            }
         }
 
-        void bind(String reward, long until) {
+        void details() {
+            if (menu != null && id != null) menu.details(id);
+        }
+
+        void bind(String reward,long until) {
             id = reward;
-            boolean newCooldown = nativeUntil != until && until > System.currentTimeMillis();
+            if (nativeUntil != until && until > RewardOrders.now()) {
+                refreshed = 0;
+                RewardMenu.changed();
+            }
             nativeUntil = until;
-            if (newCooldown) refreshed = 0;
-            if (id == null || !tools.isAttachedToWindow()) {
-                onViewDetachedFromWindow(tools);
-                label.setVisibility(View.GONE);
-                tools.setVisibility(View.GONE);
-            } else onViewAttachedToWindow(tools);
+            if (id == null || !star.isAttachedToWindow()) {
+                onViewDetachedFromWindow(star);
+                hide();
+            } else onViewAttachedToWindow(star);
+        }
+
+        void hide() {
+            label.setVisibility(View.GONE);
+            star.setVisibility(View.GONE);
+            status.setVisibility(View.GONE);
+            tap.setVisibility(View.GONE);
+            if (title != null) title.setClickable(false);
         }
 
         @Override public void onViewAttachedToWindow(View view) {
             if (id == null) return;
             open.add(this);
             draw();
-            MAIN.removeCallbacks(LOAD);
-            MAIN.post(LOAD);
+            star.post(() -> {
+                if (!star.isAttachedToWindow() || id == null) return;
+                menu = sheet(star);
+                draw();
+                load();
+            });
         }
 
         @Override public void onViewDetachedFromWindow(View view) {
             label.removeCallbacks(this);
-            if (open.remove(this) && open.isEmpty()) reset();
+            menu = null;
+            if (open.remove(this)) closed();
         }
 
         void draw() {
             label.removeCallbacks(this);
-            Context c = tools.getContext();
+            if (id == null || !enabled()) { hide(); return; }
+            Context c = star.getContext();
+            RewardCatalog source = current();
             RewardCatalog.Item item = catalog == null ? null : catalog.items.get(id);
-            boolean pinned = item != null && pins(c).getBoolean(key(catalog,id),false);
+            boolean usable = source != null && item != null && menu != null;
+            tap.setVisibility(usable ? View.VISIBLE : View.GONE);
+            if (title != null) title.setClickable(usable);
+            label.setClickable(usable);
+            boolean pinned = usable && pinned(c,source,id);
+            star.setText(pinned ? "★" : "☆");
+            star.setTextColor(pinned ? 0xFFFFDA64 : Color.WHITE);
+            star.setContentDescription((pinned ? "Убрать из избранного " : "В избранное ")
+                    + (item == null ? "" : item.title));
+            star.setVisibility(usable ? View.VISIBLE : View.GONE);
+            expiry = item == null ? nativeUntil : until(item);
+            boolean sold = item != null && (item.sold || !item.enabled || !item.stock && expiry == 0);
             boolean queued = !RewardOrders.list(owner,room,id).isEmpty();
-            String count = item == null ? "" : item.count();
-            tools.setText((pinned ? "★" : "☆") + (count.isEmpty() ? "" : " "+count) + (queued ? " ◷" : ""));
-            tools.setTextColor(pinned ? 0xFFFFD466 : 0xFFFFFFFF);
-            tools.setContentDescription("Меню награды" + (item == null ? "" : " " + item.title)
-                    + (count.isEmpty() ? "" : ", осталось "+count));
-            tools.setVisibility(enabled() ? View.VISIBLE : View.GONE);
-            expiry = Math.max(nativeUntil,item == null ? 0 : item.until);
-            timer = Toggles.on(Toggles.REWARD_STATUS);
-            label.setContentDescription(item == null ? "Меню награды" : "Меню награды "+item.title);
-            boolean exhausted = item != null && (item.sold || !item.enabled || !item.stock && expiry == 0);
-            if (enabled() && (exhausted || queued || expiry > System.currentTimeMillis())) {
-                if (exhausted) {
-                    label.setText("❌");
-                    label.setVisibility(View.VISIBLE);
-                } else if (expiry > System.currentTimeMillis()) run();
-                else {
-                    label.setText("В очереди");
-                    label.setVisibility(View.VISIBLE);
-                }
-            } else label.setVisibility(View.GONE);
-            // Never mutate ancestors in the middle of an Android attach/layout traversal.
-            tools.post(() -> { if (tools.isAttachedToWindow() && id != null) header(tools); });
+            label.setVisibility(sold ? View.VISIBLE : View.GONE);
+            label.setText(sold ? "❌" : "");
+            status.setClickable(usable);
+            status.setVisibility(View.GONE);
+            boolean dark = title == null || Color.luminance(title.getCurrentTextColor()) > 0.4f;
+            if (!sold && expiry > RewardOrders.now()) {
+                status.setTextColor(dark ? 0xFFBF94FF : 0xFF772CE8);
+                run();
+            } else if (item != null) {
+                String text = sold ? (item.remaining == 0 ? "Лимит исчерпан" : "Недоступно")
+                        : queued ? "В очереди" : RewardMenu.remaining(item);
+                status.setText(text);
+                status.setTextColor(sold ? (dark ? 0xFFFF747A : 0xFFB31523) : (dark ? 0xFFADADB8 : 0xFF53535F));
+                if (!text.isEmpty()) status.setVisibility(View.VISIBLE);
+            }
         }
 
         @Override public void run() {
-            long left = expiry - System.currentTimeMillis();
+            long left = expiry - RewardOrders.now();
             if (left <= 0) {
-                label.setVisibility(View.GONE);
-                refreshed = 0;
-                MAIN.removeCallbacks(LOAD);
-                MAIN.postDelayed(LOAD,300);
+                changed(true);
                 return;
             }
-            label.setText(timer ? RewardStatus.format(left) : "◷");
-            label.setVisibility(View.VISIBLE);
-            label.postDelayed(this,timer ? (left-1)%1000+1 : left);
+            TextView target = title == null ? label : status;
+            target.setText("◷  "+RewardMenu.time(left));
+            target.setVisibility(View.VISIBLE);
+            label.postDelayed(this,(left-1)%1000+1);
         }
     }
 }

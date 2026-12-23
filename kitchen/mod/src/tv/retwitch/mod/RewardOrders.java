@@ -2,6 +2,7 @@ package tv.retwitch.mod;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -13,7 +14,8 @@ final class RewardOrders {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Executor IO = Executors.newFixedThreadPool(3);
     private static final ArrayList<Order> orders = new ArrayList<>();
-    private static final long EARLY = 1800;
+    private static final long PREFLIGHT_MS = 1800;
+    static final long LEAD_MS = 1000, INTERVAL_MS = 200;
     static long now() { return System.currentTimeMillis(); }
     private static boolean watching;
     private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener ACCOUNT =
@@ -27,7 +29,8 @@ final class RewardOrders {
         final boolean deferred;
         long due;
         boolean sending;
-        int waitingForTimer;
+        boolean stopRetries;
+        long retryAt, probeAt;
         long verifiedAt;
         final Runnable check = () -> verify(this);
         final Runnable send = () -> submit(this);
@@ -66,17 +69,17 @@ final class RewardOrders {
         return result;
     }
 
-    static void add(Order o) {
+    static boolean add(Order o) {
         if (o.account.isEmpty() || !o.account.equals(TwitchAuth.getUserId()) || o.item.cost <= 0
                 || o.item.input && o.text.trim().isEmpty() || o.stream.isEmpty() || !SvagaRewards.enabled()) {
             notifyUser("Не удалось подтвердить параметры награды");
-            return;
+            return false;
         }
         ArrayList<Order> same = list(o.account,o.channel,o.item.id);
         if ((!same.isEmpty() && !o.deferred) || same.size() >= 10
                 || o.item.remaining >= 0 && same.size() >= o.item.remaining) {
             notifyUser("Проверьте очередь и оставшийся лимит");
-            return;
+            return false;
         }
         if (!watching) {
             TwitchAuth.watchAccount(ACCOUNT);
@@ -84,18 +87,25 @@ final class RewardOrders {
         }
         orders.add(o);
         if (same.isEmpty()) schedule(o);
-        if (o.deferred) notifyUser("В очереди · " + o.item.title);
         SvagaRewards.changed(false);
+        return true;
     }
 
     static boolean cancel(Order o) {
-        if (o.sending || !orders.contains(o)) return false;
-        finish(o,"Отменено",false);
+        if (!orders.contains(o)) return false;
+        // An in-flight redemption cannot be recalled. Revoke permission for all further attempts.
+        if (o.sending) {
+            o.stopRetries = true;
+            SvagaRewards.changed(false);
+            return true;
+        }
+        finish(o,null,false);
         return true;
     }
 
     static void cancelAll() {
-        for (Order o : new ArrayList<>(orders)) if (!o.sending) {
+        for (Order o : new ArrayList<>(orders)) {
+            if (o.sending) { o.stopRetries = true; continue; }
             MAIN.removeCallbacks(o.check);
             MAIN.removeCallbacks(o.send);
             orders.remove(o);
@@ -104,7 +114,7 @@ final class RewardOrders {
     }
 
     private static void schedule(Order o) {
-        MAIN.postDelayed(o.check,Math.max(0,o.due - now() - EARLY));
+        MAIN.postDelayed(o.check,Math.max(0,o.due - now() - PREFLIGHT_MS));
     }
 
     private static boolean valid(Order o) {
@@ -121,9 +131,9 @@ final class RewardOrders {
         String token = TwitchAuth.getAuthToken();
         IO.execute(() -> {
             try {
-                long started = android.os.SystemClock.elapsedRealtime();
+                long started = SystemClock.elapsedRealtime();
                 RewardCatalog latest = RewardCatalog.fetch(o.channel,token);
-                long received = android.os.SystemClock.elapsedRealtime();
+                long received = SystemClock.elapsedRealtime();
                 MAIN.post(() -> {
                     if (!valid(o)) return;
                     String problem = o.problem(latest);
@@ -133,15 +143,7 @@ final class RewardOrders {
                     }
                     long next = latest.items.get(o.item.id).until;
                     long now = now();
-                    if (o.waitingForTimer > 0) {
-                        if (next <= Math.max(o.due,now)) {
-                            if (++o.waitingForTimer <= 3) MAIN.postDelayed(o.check,1000);
-                            else finish(o,"Новый таймер не подтверждён. Повтора не будет",true);
-                            return;
-                        }
-                        o.waitingForTimer = 0;
-                    }
-                    if (received-started > 8000 || android.os.SystemClock.elapsedRealtime()-received > 4000) {
+                    if (received-started > 8000 || SystemClock.elapsedRealtime()-received > 4000) {
                         finish(o,"Проверка устарела. Отправка остановлена",true);
                         return;
                     }
@@ -150,9 +152,16 @@ final class RewardOrders {
                         finish(o,"Кулдаун уже начался. Заявка не отправлена",false);
                         return;
                     }
-                    if (o.deferred) o.due = Math.max(o.due,next);
-                    if (o.due > now + EARLY) schedule(o);
-                    else MAIN.postDelayed(o.send, Math.max(0,o.due-now));
+                    if (o.deferred && next > o.due && next > now) {
+                        o.due = next;
+                        o.probeAt = 0;
+                        SvagaRewards.changed(true);
+                    } else if (o.retryAt != 0 && now >= o.due) {
+                        // Poll the catalogue at most once a second during a long tail of refusals.
+                        o.probeAt = received + 1000;
+                    }
+                    if (o.due > now + PREFLIGHT_MS) schedule(o);
+                    else planAttempt(o);
                 });
             } catch (Exception e) {
                 MAIN.post(() -> finish(o,"Не удалось проверить награду. Отправка остановлена",true));
@@ -160,10 +169,30 @@ final class RewardOrders {
         });
     }
 
+    private static void planAttempt(Order o) {
+        long delay = Math.max(o.due - LEAD_MS - now(), o.retryAt - SystemClock.elapsedRealtime());
+        MAIN.postDelayed(o.send, Math.max(0,delay));
+    }
+
     private static void submit(Order o) {
-        if (!valid(o)) return;
+        if (o.sending || !valid(o)) return;
+        // The visible sheet can learn about a new cooldown from Twitch before our next poll.
+        RewardCatalog snapshot = SvagaRewards.current();
+        if (o.deferred && snapshot != null && snapshot.channel.equals(o.channel) && snapshot.stream.equals(o.stream)) {
+            RewardCatalog.Item item = snapshot.items.get(o.item.id);
+            long end = item == null ? 0 : SvagaRewards.until(item);
+            if (end > o.due && end > now()) {
+                o.due = end;
+                o.probeAt = 0;
+                SvagaRewards.changed(false);
+            }
+        }
+        if (o.deferred && now() < o.due - LEAD_MS) {
+            schedule(o);
+            return;
+        }
         // A sleeping phone can wake up long after the stream or balance changed.
-        if (android.os.SystemClock.elapsedRealtime() - o.verifiedAt > 4000) {
+        if (SystemClock.elapsedRealtime() - o.verifiedAt > 4000) {
             verify(o);
             return;
         }
@@ -172,12 +201,16 @@ final class RewardOrders {
         IO.execute(() -> {
             try {
                 if (token.isEmpty() || !o.account.equals(TwitchAuth.getUserId()) || !token.equals(TwitchAuth.getAuthToken())
-                        || android.os.SystemClock.elapsedRealtime() - o.verifiedAt > 4000 || !SvagaRewards.enabled()) {
+                        || SystemClock.elapsedRealtime() - o.verifiedAt > 4000 || !SvagaRewards.enabled()) {
                     MAIN.post(() -> finish(o,"Условия отправки изменились",true));
                     return;
                 }
+                long started = SystemClock.elapsedRealtime();
                 String code = RewardCatalog.redeem(o.item,o.channel,o.text,token);
-                MAIN.post(() -> answer(o,code));
+                MAIN.post(() -> {
+                    o.retryAt = started + INTERVAL_MS;
+                    answer(o,code);
+                });
             } catch (Exception e) {
                 MAIN.post(() -> answer(o,"UNKNOWN"));
             }
@@ -189,10 +222,10 @@ final class RewardOrders {
             finish(o,"Отправлено",false);
         } else if ("GLOBAL_COOLDOWN".equals(code) && o.deferred && valid(o)) {
             o.sending = false;
-            // Do not guess a cooldown length or retry the old deadline.
-            MAIN.postDelayed(o.check,800);
-            o.waitingForTimer = 1;
-            SvagaRewards.changed(true);
+            // Only a definitive rejection can authorize another spend. Never overlap mutations.
+            if (o.stopRetries) finish(o,null,false);
+            else if (now() >= o.due && SystemClock.elapsedRealtime() >= o.probeAt) verify(o);
+            else planAttempt(o);
         } else {
             String reason;
             switch (code) {
@@ -217,10 +250,11 @@ final class RewardOrders {
         }
         if (!stopGroup && head && group.size() > 1) {
             Order next = group.get(1);
-            next.due = Math.max(next.due,now()+EARLY+1000);
+            next.due = Math.max(next.due,o.due);
+            next.retryAt = o.retryAt;
             schedule(next);
         }
-        if (o.account.equals(TwitchAuth.getUserId())) {
+        if (reason!=null && o.account.equals(TwitchAuth.getUserId())) {
             notifyUser(o.item.title + " · " + reason + (stopGroup && group.size()>1 ? ". Очередь награды остановлена" : ""));
         }
         SvagaRewards.changed(true);
