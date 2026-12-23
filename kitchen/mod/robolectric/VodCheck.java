@@ -49,6 +49,51 @@ public class VodCheck {
         assertTrue(text, target.performClick());
     }
 
+    @Test public void continuousMarksNeverOverdrawSharedPixels() throws Exception {
+        VodTimeline timeline = new VodTimeline();
+        // 10 parts per pixel. Leave a gap, then two parts sharing the last pixel.
+        for (int i = 0; i < 1000; i++) {
+            timeline.append(10000L, i >= 100 && i < 400 || i >= 998 ? "part" : null);
+        }
+        for (VodTimeline.Part p : timeline.marked.values()) {
+            p.restored = p.start >= 2000000 && p.start < 3000000 || p.start == 9980000;
+        }
+        VodTimeline.publish("987", timeline, null, null);
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        bar.setThumb(null);
+        bar.setPadding(5,0,5,0);
+        bar.layout(0,0,110,40);
+        VodSeekMarks.attach(bar,"987");
+        try {
+            Field active = VodSeekMarks.class.getDeclaredField("active");
+            active.setAccessible(true);
+            VodSeekMarks marks = (VodSeekMarks) ((java.lang.ref.WeakReference<?>)active.get(null)).get();
+            marks.setAlpha(128);
+            Canvas c = new Canvas();
+            marks.draw(c);
+            ShadowCanvas canvas = Shadows.shadowOf(c);
+            assertEquals(4, canvas.getRectPaintHistoryCount());
+            int[] starts = {15,25,35,104}, ends = {25,35,45,105};
+            for (int i = 0; i < starts.length; i++) {
+                assertEquals(starts[i],canvas.getDrawnRect(i).rect.left,0f);
+                assertEquals(ends[i],canvas.getDrawnRect(i).rect.right,0f);
+                int rgb = i % 2 == 0 ? VodSeekMarks.MUTED : VodSeekMarks.AVAILABLE;
+                assertEquals((rgb & 0xFFFFFF) | 0x80000000,canvas.getDrawnRect(i).paint.getColor());
+            }
+            // Completion of the audio check must merge runs and clear the previous colors.
+            for (VodTimeline.Part p : timeline.marked.values()) p.restored = true;
+            c = new Canvas();
+            marks.draw(c);
+            canvas = Shadows.shadowOf(c);
+            assertEquals(2,canvas.getRectPaintHistoryCount());
+            assertEquals(15f,canvas.getDrawnRect(0).rect.left,0f);
+            assertEquals(45f,canvas.getDrawnRect(0).rect.right,0f);
+        } finally {
+            VodSeekMarks.attach(null,null);
+            VodTimeline.stop();
+        }
+    }
+
     @Test public void beforeAndAfterSwitchTheSetting() {
         android.app.Activity activity = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
         AppContext.attach(activity.getApplication());

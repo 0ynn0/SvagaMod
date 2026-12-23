@@ -391,7 +391,7 @@ public class RewardCheck {
         assertNull(Actions.find(frame,retry));
     }
 
-    @Test public void centeredStarAtOddAndEvenSizes() throws Exception {
+    @Test public void cornerStarAtOddAndEvenSizes() throws Exception {
         RewardIcon star=new RewardIcon(a,false);
         java.lang.reflect.Field path=RewardIcon.class.getDeclaredField("star");
         path.setAccessible(true);
@@ -400,8 +400,27 @@ public class RewardCheck {
             star.layout(0,0,size,size);
             ((android.graphics.Path)path.get(star)).computeBounds(bounds,true);
             assertTrue(bounds.width()>0);
-            assertEquals(size/2f,bounds.centerX(),0.01f);
-            assertEquals(size/2f,bounds.centerY(),0.01f);
+            assertEquals(size*0.625f,bounds.centerX(),0.01f);
+            assertEquals(size*0.375f,bounds.centerY(),0.01f);
+            assertTrue(bounds.top>0 && bounds.right<size);
+        }
+    }
+
+    @Test public void drawSingleStarWithoutBackdropOrOutline() {
+        for (boolean close : new boolean[]{false,true}) {
+            RewardIcon icon=new RewardIcon(a,close);
+            icon.layout(0,0,40,40);
+            for (boolean selected : new boolean[]{false,true}) {
+                icon.setSelected(selected);
+                android.graphics.Canvas c=new android.graphics.Canvas();
+                icon.draw(c);
+                org.robolectric.shadows.ShadowCanvas canvas=Shadows.shadowOf(c);
+                assertEquals(close ? 1 : 0,canvas.getCirclePaintHistoryCount());
+                if (!close) {
+                    assertEquals(1,canvas.getPathPaintHistoryCount());
+                    assertEquals(selected ? 0xFFFFDA64 : 0xFFFFFFFF,canvas.getDrawnPathPaint(0).getColor());
+                }
+            }
         }
     }
 

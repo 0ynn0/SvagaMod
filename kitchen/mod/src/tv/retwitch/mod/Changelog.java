@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.16.9",
+                    "На шкале записи заглушённые и восстановленные участки теперь отображаются сплошными отрезками без вертикальных полос.\nЗвёздочки на наградах сдвинуты ближе к правому верхнему углу. Убраны круг и тёмная обводка. Область нажатия осталась прежней.",
+                    "Muted and restored sections now appear as solid bars without vertical seams on the VOD timeline.\nReward stars are closer to the top corner, without a circular background or dark outline. The touch target stays the same size."},
             {"0.16.8",
                     "Во вкладке «Избранное» зажмите награду и перетащите её на нужное место. Порядок сохраняется отдельно для каждого канала и аккаунта.\nИконки наград в «Избранном» теперь такого же размера, как во вкладке «Все». Недоступные награды затемнены и отмечены красным крестиком.",
                     "Press and hold a favorite reward, then drag it to reorder. The order is saved separately for each channel and account.\nReward icons in Favorites now match the size used in All. Unavailable rewards are dimmed and marked with a red cross."},

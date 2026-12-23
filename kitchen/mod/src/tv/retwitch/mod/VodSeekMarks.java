@@ -10,6 +10,7 @@ import android.view.View;
 import android.widget.SeekBar;
 
 import java.lang.ref.WeakReference;
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,9 @@ final class VodSeekMarks extends Drawable {
     private final Paint paint = new Paint();
     private final float density;
     private final String id;
+    private static final byte RED = 1, GREEN = 2;
+    private byte[] columns = new byte[0];
+    private int alpha = 255;
 
     private VodSeekMarks(SeekBar bar, String id) {
         this.bar = bar;
@@ -86,7 +90,25 @@ final class VodSeekMarks extends Drawable {
         if (right <= left) return;
         float center = (bar.getHeight() + bar.getPaddingTop() - bar.getPaddingBottom()) / 2f;
         float half = 2.5f * density;
-        float scale = (right - left) / (float) timeline.duration;
+        // Resolve subpixel segments before drawing. Never composite a column twice,
+        // even when a restored part and a muted part share the same screen pixel.
+        int width = right - left;
+        if (columns.length != width) columns = new byte[width];
+        else Arrays.fill(columns, (byte) 0);
+        double scale = width / (double) timeline.duration;
+        for (VodTimeline.Part part : timeline.marked.values()) {
+            int from = (int) Math.round(part.start * scale);
+            int to = (int) Math.round(part.end * scale);
+            if (from == to) {
+                // Place a subpixel part in its own column, not past the end of its run.
+                from = Math.min(width - 1, (int) (part.start * scale));
+                to = from + 1;
+            }
+            byte color = part.restored ? GREEN : RED;
+            for (int i = from; i < to; i++) {
+                if (columns[i] < color) columns[i] = color;
+            }
+        }
         boolean rtl = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         int save = canvas.save();
         canvas.clipRect(left, 0, right, bar.getHeight());
@@ -95,20 +117,24 @@ final class VodSeekMarks extends Drawable {
             thumb.offset(left - bar.getThumbOffset(), bar.getPaddingTop());
             canvas.clipRect(thumb, android.graphics.Region.Op.DIFFERENCE);
         }
-        // Adjacent ten-second parts often share a pixel. Paint the confirmed ones last.
-        for (int pass = 0; pass < 2; pass++) {
-            paint.setColor(pass == 0 ? MUTED : AVAILABLE);
-            for (VodTimeline.Part part : timeline.marked.values()) {
-                if (part.restored != (pass == 1)) continue;
-                float x = rtl ? right - part.end * scale : left + part.start * scale;
-                float end = rtl ? right - part.start * scale : left + part.end * scale;
-                canvas.drawRect(x, center - half, Math.max(x + 1, end), center + half, paint);
-            }
+        for (int start = 0, end; start < width; start = end) {
+            byte color = columns[start];
+            end = start + 1;
+            while (end < width && columns[end] == color) end++;
+            if (color == 0) continue;
+            int rgb = color == GREEN ? AVAILABLE : MUTED;
+            paint.setColor((alpha << 24) | (rgb & 0x00FFFFFF));
+            canvas.drawRect(rtl ? right - end : left + start, center - half,
+                    rtl ? right - start : left + end, center + half, paint);
         }
         canvas.restoreToCount(save);
     }
 
-    @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+    @Override public void setAlpha(int alpha) {
+        this.alpha = alpha;
+        invalidateSelf();
+    }
+    @Override public int getAlpha() { return alpha; }
     @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 }
