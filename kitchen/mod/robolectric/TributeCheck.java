@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Switch;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -50,51 +49,57 @@ public class TributeCheck {
         return owner;
     }
 
-    @Test public void privateSwitchSurvivesReopeningAndHidesOnAccountChange() {
-        ViewGroup sheet = (ViewGroup) ChannelDrops.wrap(new View(a));
-        a.setContentView(sheet);
-        Switch toggle = (Switch) sheet.getChildAt(1);
-        assertFalse(toggle.isChecked());
-        String owner = TributeGifts.account(a);
-        assertNotNull(owner);
-        toggle.performClick();
-        assertFalse(toggle.isChecked());
+    @Test public void nativeSwitchRechecksAccountAndReadsCurrentValue() {
+        Object unit = new Object();
+        ChatPreference item = ChatPreference.row(unit);
+        assertNotNull(item);
+        assertTrue(item.title.contains("Tribute"));
+        assertFalse(item.checked);
+        assertSame(unit, item.invoke(true));
+        assertFalse(ChatPreference.row(unit).checked); // Telegram not yet connected
+        String owner = enable();
+        assertTrue(ChatPreference.row(unit).checked);
+        ChatPreference.row(unit).invoke(false);
+        assertFalse(ChatPreference.row(unit).checked);
         enable();
-        assertTrue(toggle.isChecked());
-        assertTrue(TributeGifts.enabled(a,owner));
-        assertTrue(((Switch) TributeGifts.row(a)).isChecked());
         user.edit().putString("name","other").putString("DisplayName","allowed_test").commit();
-        assertEquals(View.GONE,toggle.getVisibility());
-        assertFalse(TributeGifts.enabled(a,owner));
-        View original = new View(a);
-        assertSame(original,ChannelDrops.wrap(original));
-        toggle.performClick();
+        assertNull(ChatPreference.row(unit));
+        item.invoke(false);
         user.edit().putString("name","allowed_test").commit();
         assertTrue(TributeGifts.enabled(a,owner));
         user.edit().remove("authToken_v2").commit();
         assertFalse(TributeGifts.enabled(a,owner));
-        assertEquals(View.GONE,toggle.getVisibility());
-        assertNull(TributeGifts.row(a));
+        assertNull(ChatPreference.row(unit));
     }
 
-    @Test public void dropsAndGiftSettingsAreIndependent() {
+    @Test @Config(qualifiers="night")
+    public void noStandaloneRowInDarkTheme() { assertNativePlacement(); }
+
+    @Test @Config(qualifiers="notnight")
+    public void noStandaloneRowInLightTheme() { assertNativePlacement(); }
+
+    private void assertNativePlacement() {
+        View nativeSheet = new View(a);
+        assertSame(nativeSheet, ChannelDrops.wrap(nativeSheet));
+        assertNotNull(ChatPreference.row(null));
         Toggles.set(a,Toggles.CHANNEL_DROPS,true);
-        ViewGroup sheet = (ViewGroup) ChannelDrops.wrap(new View(a));
+        ViewGroup sheet = (ViewGroup) ChannelDrops.wrap(nativeSheet);
+        assertEquals(2, sheet.getChildCount());
+        assertSame(nativeSheet, sheet.getChildAt(0));
         assertTrue(sheet.getChildAt(1) instanceof ChannelDrops);
-        assertTrue(sheet.getChildAt(2) instanceof Switch);
+        assertNotNull(ChatPreference.row(null));
         user.edit().remove("name").putString("DisplayName","allowed_test").commit();
-        ViewGroup other = (ViewGroup) ChannelDrops.wrap(new View(a));
-        assertEquals(2,other.getChildCount());
-        assertTrue(other.getChildAt(1) instanceof ChannelDrops);
+        assertNull(ChatPreference.row(null));
+        assertEquals(2, ((ViewGroup)ChannelDrops.wrap(new View(a))).getChildCount());
     }
 
     @Test public void exactLoginAndValidAccountRequired() {
         for (String invalid : new String[]{"", "allowed_test0","prefixallowed_test","allowed_test "}) {
             user.edit().putString("name",invalid).commit();
-            assertNull(TributeGifts.row(a));
+            assertNull(ChatPreference.row(null));
         }
         user.edit().putString("name","allowed_test").putInt("userIdInt",0).commit();
-        assertNull(TributeGifts.row(a));
+        assertNull(ChatPreference.row(null));
     }
     @Test public void settingsRowAndBindingDisappearOnLogout() {
         TributeGifts.resume(a);

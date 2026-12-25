@@ -3,9 +3,6 @@ package tv.retwitch.mod;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.view.View;
-import android.widget.Switch;
 import android.widget.Toast;
 import android.util.Base64;
 
@@ -32,10 +29,14 @@ final class TributeGifts {
     private static SharedPreferences observed;
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGE = (prefs, key) -> {
         if (key == null || "name".equals(key) || "userIdInt".equals(key) || "authToken_v2".equals(key)) {
+            ChatPreference.changed();
             resume(AppContext.get());
             refresh();
         }
     };
+
+    private static final SharedPreferences.OnSharedPreferenceChangeListener SWITCH_CHANGE =
+            (prefs, key) -> ChatPreference.changed();
 
     private TributeGifts() {}
 
@@ -50,6 +51,7 @@ final class TributeGifts {
         if (observed != p) {
             if (observed != null) observed.unregisterOnSharedPreferenceChangeListener(CHANGE);
             observed = p;
+            settings(c).registerOnSharedPreferenceChangeListener(SWITCH_CHANGE);
             TributeSession.cleanup(c);
             String draft = settings(c).getString("draft", null);
             if (draft != null) {
@@ -154,59 +156,5 @@ final class TributeGifts {
 
     static boolean enabled(Context c, String owner) {
         return profile(c, owner) != null && settings(c).getBoolean(owner, false);
-    }
-
-    static View row(Context c) {
-        String owner = account(c);
-        return owner == null ? null : new GiftSwitch(c, owner);
-    }
-
-    private static final class GiftSwitch extends Switch implements SharedPreferences.OnSharedPreferenceChangeListener {
-        private final String owner;
-
-        GiftSwitch(Context c, String owner) {
-            super(c);
-            this.owner = owner;
-            float density = getResources().getDisplayMetrics().density;
-            int padding = Math.round(24 * density);
-            setPaddingRelative(padding, 0, padding, 0);
-            setMinHeight(Math.round(52 * density));
-            setText(Strings.pick("Автоактивация подарков Tribute", "Auto-claim Tribute gifts"));
-            setTextSize(16);
-            setSwitchPadding(Math.round(12 * density));
-            setShowText(false);
-            setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{0xFF9147FF, 0xFF72727D}));
-            setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
-            setSaveEnabled(false);
-            refresh();
-            setOnClickListener(v -> {
-                TributeGifts.setEnabled(c, owner, isChecked());
-                refresh();
-            });
-        }
-
-        private void refresh() {
-            boolean allowed = owner.equals(account(getContext()));
-            setVisibility(allowed ? VISIBLE : GONE);
-            setChecked(allowed && enabled(getContext(), owner));
-        }
-
-        @Override protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            user(getContext()).registerOnSharedPreferenceChangeListener(this);
-            settings(getContext()).registerOnSharedPreferenceChangeListener(this);
-            refresh();
-        }
-
-        @Override protected void onDetachedFromWindow() {
-            user(getContext()).unregisterOnSharedPreferenceChangeListener(this);
-            settings(getContext()).unregisterOnSharedPreferenceChangeListener(this);
-            super.onDetachedFromWindow();
-        }
-
-        @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-            refresh();
-        }
     }
 }

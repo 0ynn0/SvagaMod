@@ -12,7 +12,7 @@ UPSTREAM = f"https://github.com/{SLUG}.git"
 ANCESTOR = "46823922540c14bd5b69690226ad324b50d26439"
 MOD = "kitchen/mod/src/tv/retwitch/mod/"
 PATHS = ("kitchen/kitchen/deps.py", "kitchen/kitchen/mod_builder.py", "kitchen/mod", "kitchen/retwitch-patches/src/PackageNamePatch.kt",
-         "kitchen/svaga_release.py", "SVAGAMOD.md", "README.md")
+         "kitchen/ChatPreferencesPatch.java", "kitchen/svaga_release.py", "SVAGAMOD.md", "README.md")
 
 
 def git(*args, cwd=ROOT):
@@ -82,7 +82,7 @@ def prepare(dest, version, digest):
             raise ValueError("New file exists upstream: " + path)
         out.write_bytes(ours)
 
-    for path, hook in (("SettingsHook", "TributeGifts.settingsRow"), ("ChannelDrops", "TributeGifts.row"),
+    for path, hook in (("SettingsHook", "TributeGifts.settingsRow"), ("ChatPreference", "TributeGifts.setEnabled"),
                        ("ModLogs", "TributeClaims.onMessage"), ("UiHider", "TributeGifts.resume"),
                        ("SettingsHook", "SvagaHub.open"), ("SettingsHook", "PersonalStats::show"),
                        ("SettingsHook", "Toggles.VOD_UNMUTE"), ("UsherHook", "Toggles.VOD_UNMUTE"),
