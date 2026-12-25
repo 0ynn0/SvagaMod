@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.1",
+                    "В режимах «Только чат» и «Только звук» кнопка перезапуска стрима и соседние кнопки больше не перекрывают переключатель возврата к видео.",
+                    "In Chat Only and Audio Only modes, the reload button and adjacent controls no longer cover the switch for returning to video."},
             {"0.16.9",
                     "На шкале записи заглушённые и восстановленные участки теперь отображаются сплошными отрезками без вертикальных полос.\nЗвёздочки на наградах сдвинуты ближе к правому верхнему углу. Убраны круг и тёмная обводка. Область нажатия осталась прежней.",
                     "Muted and restored sections now appear as solid bars without vertical seams on the VOD timeline.\nReward stars are closer to the top corner, without a circular background or dark outline. The touch target stays the same size."},

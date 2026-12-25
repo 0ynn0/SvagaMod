@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (16, 9)  # minor, patch
+REVISION = (17, 1)  # minor, patch
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
@@ -163,9 +163,8 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("- На шкале записи заглушённые и восстановленные участки теперь отображаются сплошными отрезками без вертикальных полос.\n"
-               "- Звёздочки на наградах сдвинуты ближе к правому верхнему углу. Убраны круг и тёмная обводка. Область нажатия осталась прежней.\n"
-               "\n" if mod == "0.16.9" else "")
+    changes = ("- В режимах «Только чат» и «Только звук» кнопка перезапуска стрима и соседние кнопки больше не перекрывают переключатель возврата к видео.\n\n"
+               if mod == "0.17.1" else "")
     notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)
