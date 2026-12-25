@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.4",
+                    "Пункт «Drops канала» перенесён в раздел «Мои настройки» чата и теперь учитывает светлую и тёмную темы Twitch.",
+                    "Channel Drops now appears under My Preferences in chat settings and follows the Twitch light or dark theme."},
             {"0.17.3",
                     "Обновлено оформление меню настроек чата.",
                     "Updated the appearance of the chat settings menu."},

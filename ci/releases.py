@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (17, 3)  # minor, patch
+REVISION = (17, 4)  # minor, patch
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
