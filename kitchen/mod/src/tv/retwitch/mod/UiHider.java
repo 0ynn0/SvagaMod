@@ -177,7 +177,7 @@ public final class UiHider {
                     attach(a);
                 }
                 public void onActivityStarted(Activity a) { }
-                public void onActivityResumed(Activity a) { }
+                public void onActivityResumed(Activity a) { TributeGifts.resume(a); }
                 public void onActivityPaused(Activity a) { }
                 public void onActivityStopped(Activity a) { }
                 public void onActivitySaveInstanceState(Activity a, Bundle b) { }

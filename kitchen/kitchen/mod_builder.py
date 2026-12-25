@@ -137,6 +137,7 @@ _JARJAR_TOOL_JARS = [
 # own sources (see module docstring for why). Keep this list to what's
 # actually reachable from mod/src -- every extra jar is extra dex size.
 VENDOR_JAR_NAMES = [
+    "webkit-1.12.1.jar",
     # HTTP client for the emote API/CDN fetchers (and disk cache for
     # fetched images, via okhttp3.Cache -- see EmoteHttp).
     "okhttp-4.12.0.jar",
@@ -347,7 +348,17 @@ def build_mod_dex(env: Env) -> Path:
 
     # Jars that are NOT relocated (the shared kotlin stdlib) go straight to d8 untouched.
     relocated_names = set(RELOCATED_JAR_NAMES) | set(APPMETRICA_JAR_NAMES)
-    passthrough_jars = [LIBS_DIR / name for name in VENDOR_JAR_NAMES if name not in relocated_names]
+    # Twitch already ships Chromium's unrenamed boundary interfaces. Keep the
+    # AndroidX implementation and reflection utilities without defining those twice.
+    webkit = "webkit-1.12.1.jar"
+    boundary = reloc_dir / "webkit-host-interfaces.jar"
+    with zipfile.ZipFile(LIBS_DIR / webkit) as source, zipfile.ZipFile(reloc_dir / webkit, "w") as out, \
+            zipfile.ZipFile(boundary, "w") as provided:
+        for entry in source.namelist():
+            host = entry.startswith("org/chromium/support_lib_boundary/") and "/util/" not in entry
+            (provided if host else out).writestr(entry, source.read(entry))
+    passthrough_jars = [LIBS_DIR / name for name in VENDOR_JAR_NAMES if name not in relocated_names | {webkit}]
+    passthrough_jars.append(reloc_dir / webkit)
 
     run(
         [
@@ -357,6 +368,7 @@ def build_mod_dex(env: Env) -> Path:
             str(dex_dir),
             "--lib",
             str(env.android_jar),
+            "--classpath", str(boundary),
             *[str(j) for j in reloc_outputs],
             *[str(j) for j in passthrough_jars],
         ]

@@ -52,6 +52,9 @@ _APPMETRICA = {
     "analytics-proto": "ff02253410cc9562e2734a75454105e3bda73f2771dabd741764def016bc45fd",
 }
 LIBS = {
+    "webkit-1.12.1.jar": (
+        f"{_GOOGLE}/androidx/webkit/webkit/1.12.1/webkit-1.12.1.aar",
+        "18a0a51ad129e0c8563f031d46c8a7e61169f56ae84e562a0d75686941262111", "classes.jar"),
     "material-1.12.0.jar": (
         f"{_GOOGLE}/com/google/android/material/material/1.12.0/material-1.12.0.aar",
         "4a672941b626b9ab91ae893ed22598ea53ad69125c858c0a59fa9b90daa5cb08", "classes.jar"),

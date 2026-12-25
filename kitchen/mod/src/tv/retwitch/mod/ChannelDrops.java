@@ -38,16 +38,22 @@ public final class ChannelDrops extends TextView {
 
     /** The current chat settings sheet is Compose; older viewers still inflate the XML row. */
     public static View wrap(View view) {
-        if (view == null || !Toggles.on(Toggles.CHANNEL_DROPS)) return view;
+        if (view == null) return view;
         try {
             Context c = view.getContext();
+            boolean drops = Toggles.on(Toggles.CHANNEL_DROPS);
+            View tribute = TributeGifts.row(c);
+            if (!drops && tribute == null) return view;
             LinearLayout column = new LinearLayout(c);
             column.setOrientation(LinearLayout.VERTICAL);
-            ChannelDrops row = new ChannelDrops(c, null);
-            int padding = Math.round(24 * c.getResources().getDisplayMetrics().density);
-            row.setPaddingRelative(padding, 0, padding, 0);
-            column.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            if (drops) {
+                ChannelDrops row = new ChannelDrops(c, null);
+                int padding = Math.round(24 * c.getResources().getDisplayMetrics().density);
+                row.setPaddingRelative(padding, 0, padding, 0);
+                column.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            if (tribute != null) column.addView(tribute, -1, -2);
             column.addView(view, 0, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             return column;

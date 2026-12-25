@@ -112,8 +112,9 @@ public final class ModLogs {
             boolean modActions = ChatModActions.wanted();
             boolean backlog = RecentMessages.wanted();
             boolean threads = ReplyThreads.wanted();
+            boolean tribute = TributeClaims.wanted();
             if (event == null || (!Toggles.on(Toggles.MOD_LOGS) && !BanDiag.enabled() && !history && !senders && !danmaku
-                    && !counting && !modActions && !backlog && !threads)) {
+                    && !counting && !modActions && !backlog && !threads && !tribute)) {
                 return;
             }
             Class<?> c = event.getClass();
@@ -149,6 +150,7 @@ public final class ModLogs {
                     UserHistory.note(tags, (String) f[2].get(event));
                 }
                 boolean old = RecentMessages.historical(tags); // backlog injected by RecentMessages
+                if (tribute && !old) TributeClaims.onMessage(tags, (String) f[2].get(event));
                 if (backlog && !old) {
                     RecentMessages.onLivePrivmsg(tags);
                 }

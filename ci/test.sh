@@ -24,6 +24,7 @@ CP="$R/json.jar:work/mod_build/classes:$T:libs/*:$RETWITCH_ANDROID_JAR"
 mapfile -t sources < <(find mod/test -name '*.java' -type f | sort)
 javac -proc:none -encoding UTF-8 -cp "$CP" -d "$T" "${sources[@]}"
 java -ea -cp "$CP" tv.retwitch.mod.emotes.SvagaSelfCheck
+java -cp "$CP" tv.retwitch.mod.TributeGiftLinksSelfCheck script | node --experimental-vm-modules "$CI_DIR/tribute.cjs"
 for file in "${sources[@]}"; do
   case "$file" in
     *SvagaSelfCheck.java|*SvagaSpanSelfCheck.java|*EmoteSpanSelfCheck.java|*ChannelTrackerSelfCheck.java) continue ;;
@@ -37,4 +38,4 @@ for file in "${sources[@]}"; do
 done
 CP="$K/work/mod_build/classes:$T:$K/libs/*:$(cat "$R/cp"):$R/*"
 javac -cp "$RETWITCH_ANDROID_JAR:$CP" -proc:none -d "$T" mod/robolectric/*.java
-java -ea -cp "$CP" -Drobolectric.offline=true -Drobolectric.dependency.dir="$R" org.junit.runner.JUnitCore tv.retwitch.mod.AndroidCheck tv.retwitch.mod.Actions tv.retwitch.mod.RewardCheck tv.retwitch.mod.VodCheck tv.retwitch.mod.PlayerModeCheck
+java -ea -cp "$CP" -Drobolectric.offline=true -Drobolectric.dependency.dir="$R" org.junit.runner.JUnitCore tv.retwitch.mod.AndroidCheck tv.retwitch.mod.Actions tv.retwitch.mod.RewardCheck tv.retwitch.mod.VodCheck tv.retwitch.mod.PlayerModeCheck tv.retwitch.mod.TributeCheck

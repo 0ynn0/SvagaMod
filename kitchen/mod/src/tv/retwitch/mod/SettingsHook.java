@@ -554,6 +554,7 @@ public final class SettingsHook {
         s.shortcut(t("Фильтры сообщений и чёрные списки", "Message filters and blocklists"), SettingsHook::chatFiltersPage);
         s.nav(Strings.sectionMessages(), t("Скорость, прокрутка, удалённые, ссылки", "Speed, scrolling, deleted, links"),
                 SettingsHook::chatMessagesPage);
+        TributeGifts.settingsRow(s);
         s.nav(t("Модерация", "Moderation"), t("Мод-логи, AutoMod, очистка чата", "Mod logs, AutoMod, chat clears"),
                 SettingsHook::chatModerationPage);
     }
