@@ -15,7 +15,7 @@ final class RewardOrders {
     private static final Executor IO = Executors.newFixedThreadPool(3);
     private static final ArrayList<Order> orders = new ArrayList<>();
     private static final long PREFLIGHT_MS = 1800;
-    static final long LEAD_MS = 1000, INTERVAL_MS = 200;
+    static final long LEAD_MS = 1000, INTERVAL_MS = 100;
     static long now() { return System.currentTimeMillis(); }
     private static boolean watching;
     private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener ACCOUNT =

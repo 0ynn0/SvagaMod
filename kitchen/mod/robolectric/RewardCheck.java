@@ -110,7 +110,7 @@ public class RewardCheck {
         Actions.waitFor(()->FakeTwitch.sends.get()==n && !order.sending);
     }
 
-    @Test public void every200msFromOneSecondEarlyThroughAndAfterZero() throws Exception {
+    @Test public void every100msFromOneSecondEarlyThroughAndAfterZero() throws Exception {
         FakeTwitch.answer="GLOBAL_COOLDOWN";
         RewardOrders.Order first=enqueue(1600);
         Actions.waitFor(()->first.verifiedAt!=0);
@@ -118,29 +118,29 @@ public class RewardCheck {
         assertEquals(0,FakeTwitch.sends.get());
         advance(1);
         rejected(first,1);
-        for (int i=2;i<=9;i++) {
-            advance(199);
+        for (int i=2;i<=14;i++) {
+            advance(99);
             assertEquals(i-1,FakeTwitch.sends.get());
             advance(1);
             rejected(first,i);
         }
         assertTrue(first.due<RewardOrders.now());
         FakeTwitch.answer="OK";
-        advance(200);
+        advance(100);
         Actions.waitFor(()->RewardOrders.list("42",null,null).isEmpty());
         advance(1000);
-        assertEquals(10,FakeTwitch.sends.get());
+        assertEquals(15,FakeTwitch.sends.get());
     }
 
     @Test public void confirmedNewTimerPausesAndRestarts() throws Exception {
         FakeTwitch.answer="GLOBAL_COOLDOWN";
-        RewardOrders.Order first=enqueue(200);
+        RewardOrders.Order first=enqueue(100);
         rejected(first,1);
         FakeTwitch.next=catalog(60000);
-        advance(200);
+        advance(100);
         Actions.waitFor(()->first.due==FakeTwitch.next.items.get("coin").until);
         assertEquals(2,FakeTwitch.sends.get());
-        advance(58000);
+        advance(58100);
         Actions.waitFor(()->first.verifiedAt==android.os.SystemClock.elapsedRealtime());
         assertEquals(2,FakeTwitch.sends.get());
         FakeTwitch.answer="OK";
