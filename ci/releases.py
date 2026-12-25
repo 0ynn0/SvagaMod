@@ -13,7 +13,7 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (17, 1)  # minor, patch
+REVISION = (17, 2)  # minor, patch
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
@@ -163,9 +163,7 @@ def publish():
     code = int(Path("versionCode.txt").read_text())
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
-    changes = ("- В режимах «Только чат» и «Только звук» кнопка перезапуска стрима и соседние кнопки больше не перекрывают переключатель возврата к видео.\n\n"
-               if mod == "0.17.1" else "")
-    notes = f"SvagaMod {mod} · Свага+\n\n{changes}ReTwitch: {name}"
+    notes = f"SvagaMod {mod} · Свага+\n\nReTwitch: {name}"
     gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
        "--title", tag, "--notes", notes)
     drafts = api(FORK + "/releases?per_page=100")

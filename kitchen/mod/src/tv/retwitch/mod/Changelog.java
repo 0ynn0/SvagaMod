@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.2",
+                    "Обновлены настройки чата.",
+                    "Updated chat settings."},
             {"0.17.1",
                     "В режимах «Только чат» и «Только звук» кнопка перезапуска стрима и соседние кнопки больше не перекрывают переключатель возврата к видео.",
                     "In Chat Only and Audio Only modes, the reload button and adjacent controls no longer cover the switch for returning to video."},
