@@ -100,6 +100,9 @@ def chat_preferences(original):
         patched = dst.read_bytes()
     before, after = dex_api(original), dex_api(patched)
     if before[:2] != after[:2] or after[2] - before[2] != {
+            (b"Ltv/retwitch/mod/ChannelDrops;", b"nativeTitle", (b"Ljava/lang/String;", ())),
+            (b"Ltv/retwitch/mod/ChannelDrops;", b"nativeAction",
+             (b"Ljava/lang/Object;", (b"Landroid/content/Context;", b"Ljava/lang/Class;", b"Ljava/lang/Object;"))),
             (b"Ltv/retwitch/mod/ChatPreference;", b"title", b"Ljava/lang/String;"),
             (b"Ltv/retwitch/mod/ChatPreference;", b"checked", b"Z"),
             (b"Ltv/retwitch/mod/ChatPreference;", b"row",

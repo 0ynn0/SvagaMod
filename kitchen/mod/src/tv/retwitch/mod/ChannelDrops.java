@@ -3,17 +3,19 @@ package tv.retwitch.mod;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
 import android.net.Uri;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -30,31 +32,46 @@ public final class ChannelDrops extends TextView {
         setTextSize(16);
         setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         setMinHeight(Math.round(52 * getResources().getDisplayMetrics().density));
-        setTextColor(getLinkTextColors());
-        setOnClickListener(v -> {
-            try { show(c); } catch (Throwable t) { CrashReporter.report("RTDrops", "open channel Drops", t); }
+        // Older XML sheets inherit their background and text colours from the host.
+        TypedArray theme = c.obtainStyledAttributes(new int[]{
+                android.R.attr.textColorPrimary, android.R.attr.selectableItemBackground});
+        try {
+            ColorStateList text = theme.getColorStateList(0);
+            if (text != null) setTextColor(text);
+            if (theme.hasValue(1)) setBackground(theme.getDrawable(1));
+        } finally {
+            theme.recycle();
+        }
+        setOnClickListener(v -> open(c));
+    }
+
+    /** Retain the ReTwitch fragment hook. The Compose sheet now renders its own Drops row. */
+    public static View wrap(View view) {
+        return view;
+    }
+
+    public static String nativeTitle() {
+        return Toggles.on(Toggles.CHANNEL_DROPS) ? Toggles.CHANNEL_DROPS.label() : null;
+    }
+
+    /** The host supplies its Kotlin Function0 interface and Unit instance. */
+    public static Object nativeAction(Context c, Class<?> type, Object unit) {
+        return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            switch (method.getName()) {
+                case "equals": return proxy == args[0];
+                case "hashCode": return System.identityHashCode(proxy);
+                case "toString": return "ChannelDrops";
+                case "invoke":
+                    open(c);
+                    return unit;
+                default: throw new UnsupportedOperationException(method.getName());
+            }
         });
     }
 
-    /** The current chat settings sheet is Compose; older viewers still inflate the XML row. */
-    public static View wrap(View view) {
-        if (view == null || !Toggles.on(Toggles.CHANNEL_DROPS)) return view;
-        try {
-            Context c = view.getContext();
-            LinearLayout column = new LinearLayout(c);
-            column.setOrientation(LinearLayout.VERTICAL);
-            ChannelDrops row = new ChannelDrops(c, null);
-            int padding = Math.round(24 * c.getResources().getDisplayMetrics().density);
-            row.setPaddingRelative(padding, 0, padding, 0);
-            column.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
-            column.addView(view, 0, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            return column;
-        } catch (Throwable t) {
-            CrashReporter.report("RTDrops", "add channel Drops row", t);
-            return view;
-        }
+    private static void open(Context c) {
+        if (!Toggles.on(Toggles.CHANNEL_DROPS)) return;
+        try { show(c); } catch (Throwable t) { CrashReporter.report("RTDrops", "open channel Drops", t); }
     }
 
     static void show(Context c) {

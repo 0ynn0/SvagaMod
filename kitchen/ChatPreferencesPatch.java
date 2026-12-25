@@ -13,11 +13,13 @@ import org.jf.dexlib2.immutable.*;
 import org.jf.dexlib2.immutable.reference.*;
 import static org.jf.dexlib2.Opcode.*;
 
-/** Twitch 31.9.0. Insert one native switch in the existing My Preferences column. */
+/** Twitch 31.9.0. Insert native chat settings in the existing My Preferences column. */
 public class ChatPreferencesPatch {
     private static final String PREFERENCES = "Legm;->s(Lxs6;Llpi;" +
             "Lkotlin/jvm/functions/Function1;".repeat(5) + "Ln0a;I)V";
     private static final String ROW = "Ltv/retwitch/mod/ChatPreference;";
+    private static final String DROPS = "Ltv/retwitch/mod/ChannelDrops;";
+    private static final String NAVIGATION = "Llq50;->a(Lcnq;Lgy9;Ljava/lang/String;ILjava/lang/String;Lerz;Llpi;Ln0a;II)V";
     private static final String SWITCH = "Legm;->w(Ljava/lang/String;ZLerz;Lkotlin/jvm/functions/Function1;Ln0a;I)V";
 
     private static String ref(Instruction i) {
@@ -70,9 +72,75 @@ public class ChatPreferencesPatch {
                 new ImmutableMethodReference("Legm;", "w", List.of("Ljava/lang/String;", "Z", "Lerz;",
                         "Lkotlin/jvm/functions/Function1;", "Ln0a;", "I"), "V")));
 
+        // Work backwards so both anchors refer to original code addresses.
+        insertDrops(code);
         return new ImmutableMethod(original.getDefiningClass(), original.getName(), original.getParameters(),
                 original.getReturnType(), original.getAccessFlags(), original.getAnnotations(),
                 original.getHiddenApiRestrictions(), code);
+    }
+
+    private static void insertDrops(MutableMethodImplementation code) {
+        // Reuse the native navigation row directly below Offensive Language. The next
+        // block only needs the composer (v9) from this call's argument range v2..v11.
+        int at = code.newLabelForAddress(0x11c).getLocation().getIndex();
+        var ins = code.getInstructions();
+        if (!(ins.get(at) instanceof BuilderInstruction3rc nav) || nav.getOpcode() != INVOKE_STATIC_RANGE
+                || nav.getStartRegister() != 2 || nav.getRegisterCount() != 10 || !NAVIGATION.equals(ref(nav))
+                || !(ins.get(at + 1) instanceof BuilderInstruction12x move) || move.getOpcode() != MOVE_OBJECT
+                || move.getRegisterA() != 6 || move.getRegisterB() != 9)
+            throw new IllegalStateException("Review chat preference navigation layout");
+        at++;
+
+        // Always close the group, including when Drops are hidden.
+        code.addInstruction(at, new BuilderInstruction11n(CONST_4, 2, 0));
+        code.addInstruction(at + 1, new BuilderInstruction35c(INVOKE_VIRTUAL, 2, 9, 2, 0, 0, 0,
+                new ImmutableMethodReference("Lc1j;", "v", List.of("Z"), "V")));
+        var end = code.newLabelForIndex(at);
+        code.addInstruction(at++, new BuilderInstruction31i(CONST, 2, 0x38323c7b));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_VIRTUAL, 2, 9, 2, 0, 0, 0,
+                new ImmutableMethodReference("Lc1j;", "D0", List.of("I"), "V")));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
+                new ImmutableMethodReference(DROPS, "nativeTitle", List.of(), "Ljava/lang/String;")));
+        code.addInstruction(at++, new BuilderInstruction11x(MOVE_RESULT_OBJECT, 6));
+        code.addInstruction(at++, new BuilderInstruction21t(IF_EQZ, 6, end));
+
+        // Pass LocalContext.current to the callback for this composition only.
+        var click = new ImmutableTypeReference("Llpi;");
+        code.addInstruction(at++, new BuilderInstruction21c(SGET_OBJECT, 2,
+                new ImmutableFieldReference("Lwq0;", "b", "Lcdf;")));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_VIRTUAL, 2, 9, 2, 0, 0, 0,
+                new ImmutableMethodReference("Lc1j;", "m", List.of("Landroidx/compose/runtime/g;"), "Ljava/lang/Object;")));
+        code.addInstruction(at++, new BuilderInstruction11x(MOVE_RESULT_OBJECT, 2));
+        code.addInstruction(at++, new BuilderInstruction21c(CHECK_CAST, 2, new ImmutableTypeReference("Landroid/content/Context;")));
+        code.addInstruction(at++, new BuilderInstruction21c(CONST_CLASS, 3, click));
+        code.addInstruction(at++, new BuilderInstruction21c(SGET_OBJECT, 4,
+                new ImmutableFieldReference("Lr860;", "a", "Lr860;")));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_STATIC, 3, 2, 3, 4, 0, 0,
+                new ImmutableMethodReference(DROPS, "nativeAction", List.of("Landroid/content/Context;",
+                        "Ljava/lang/Class;", "Ljava/lang/Object;"), "Ljava/lang/Object;")));
+        code.addInstruction(at++, new BuilderInstruction11x(MOVE_RESULT_OBJECT, 8));
+        code.addInstruction(at++, new BuilderInstruction21c(CHECK_CAST, 8, click));
+
+        // Same plain text composable (ed5 variant 1), shape and arrow as channel modes.
+        code.addInstruction(at++, new BuilderInstruction21c(NEW_INSTANCE, 3, new ImmutableTypeReference("Led5;")));
+        code.addInstruction(at++, new BuilderInstruction11n(CONST_4, 2, 1));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_DIRECT, 3, 3, 6, 2, 0, 0,
+                new ImmutableMethodReference("Led5;", "<init>", List.of("Ljava/lang/String;", "I"), "V")));
+        code.addInstruction(at++, new BuilderInstruction31i(CONST, 2, 0x38323c7c));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_STATIC, 3, 2, 3, 9, 0, 0,
+                new ImmutableMethodReference("Lita;", "C", List.of("I", "Laqi;", "Ln0a;"), "Lgy9;")));
+        code.addInstruction(at++, new BuilderInstruction11x(MOVE_RESULT_OBJECT, 3));
+        code.addInstruction(at++, new BuilderInstruction21c(SGET_OBJECT, 7,
+                new ImmutableFieldReference("Ltip;", "MIDDLE", "Ltip;")));
+        code.addInstruction(at++, new BuilderInstruction35c(INVOKE_VIRTUAL, 1, 7, 0, 0, 0, 0,
+                new ImmutableMethodReference("Ltip;", "getShape", List.of(), "Lerz;")));
+        code.addInstruction(at++, new BuilderInstruction11x(MOVE_RESULT_OBJECT, 7));
+        code.addInstruction(at++, new BuilderInstruction11n(CONST_4, 2, 0));
+        code.addInstruction(at++, new BuilderInstruction11n(CONST_4, 4, 0));
+        code.addInstruction(at++, new BuilderInstruction31i(CONST, 5, 0x7f08046c)); // ic_arrow_right
+        code.addInstruction(at++, new BuilderInstruction11n(CONST_4, 10, 0));
+        code.addInstruction(at++, new BuilderInstruction11n(CONST_4, 11, 5)); // default modifier, no subtitle
+        code.addInstruction(at, new BuilderInstruction3rc(INVOKE_STATIC_RANGE, 2, 10, nav.getReference()));
     }
 
     public static void main(String[] args) throws Exception {

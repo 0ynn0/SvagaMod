@@ -3,7 +3,9 @@ package tv.retwitch.mod;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.ContextThemeWrapper;
+import android.app.AlertDialog;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -73,24 +75,41 @@ public class TributeCheck {
     }
 
     @Test @Config(qualifiers="night")
-    public void noStandaloneRowInDarkTheme() { assertNativePlacement(); }
+    public void noStandaloneRowInDarkTheme() { assertNativePlacement(android.R.style.Theme_Material, true); }
 
     @Test @Config(qualifiers="notnight")
-    public void noStandaloneRowInLightTheme() { assertNativePlacement(); }
+    public void noStandaloneRowInLightTheme() { assertNativePlacement(android.R.style.Theme_Material_Light, false); }
 
-    private void assertNativePlacement() {
+    public interface Click { Object invoke(); }
+
+    private void assertNativePlacement(int theme, boolean dark) {
         View nativeSheet = new View(a);
         assertSame(nativeSheet, ChannelDrops.wrap(nativeSheet));
+        assertNull(ChannelDrops.nativeTitle());
         assertNotNull(ChatPreference.row(null));
         Toggles.set(a,Toggles.CHANNEL_DROPS,true);
-        ViewGroup sheet = (ViewGroup) ChannelDrops.wrap(nativeSheet);
-        assertEquals(2, sheet.getChildCount());
-        assertSame(nativeSheet, sheet.getChildAt(0));
-        assertTrue(sheet.getChildAt(1) instanceof ChannelDrops);
+        assertSame(nativeSheet, ChannelDrops.wrap(nativeSheet));
+        assertEquals(Toggles.CHANNEL_DROPS.label(), ChannelDrops.nativeTitle());
         assertNotNull(ChatPreference.row(null));
         user.edit().remove("name").putString("DisplayName","allowed_test").commit();
         assertNull(ChatPreference.row(null));
-        assertEquals(2, ((ViewGroup)ChannelDrops.wrap(new View(a))).getChildCount());
+        assertSame(nativeSheet, ChannelDrops.wrap(nativeSheet));
+        assertEquals(Toggles.CHANNEL_DROPS.label(), ChannelDrops.nativeTitle());
+
+        ContextThemeWrapper context = new ContextThemeWrapper(a, theme);
+        ChannelDrops legacy = new ChannelDrops(context, null);
+        assertEquals(dark, android.graphics.Color.luminance(legacy.getCurrentTextColor()) > 0.5f);
+        Object unit = new Object();
+        Click click = (Click) ChannelDrops.nativeAction(context, Click.class, unit);
+        assertSame(unit, click.invoke());
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        dialog.dismiss();
+        Toggles.set(a,Toggles.CHANNEL_DROPS,false);
+        assertNull(ChannelDrops.nativeTitle());
+        assertSame(unit, click.invoke());
+        assertFalse(dialog.isShowing());
+        assertSame(dialog, ShadowAlertDialog.getLatestAlertDialog());
     }
 
     @Test public void exactLoginAndValidAccountRequired() {

@@ -83,6 +83,7 @@ def prepare(dest, version, digest):
         out.write_bytes(ours)
 
     for path, hook in (("SettingsHook", "TributeGifts.settingsRow"), ("ChatPreference", "TributeGifts.setEnabled"),
+                       ("ChannelDrops", "nativeTitle"), ("ChannelDrops", "nativeAction"),
                        ("ModLogs", "TributeClaims.onMessage"), ("UiHider", "TributeGifts.resume"),
                        ("SettingsHook", "SvagaHub.open"), ("SettingsHook", "PersonalStats::show"),
                        ("SettingsHook", "Toggles.VOD_UNMUTE"), ("UsherHook", "Toggles.VOD_UNMUTE"),
