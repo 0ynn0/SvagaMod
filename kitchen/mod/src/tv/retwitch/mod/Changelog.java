@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.5",
+                    "Минимальный интервал между попытками отложенной отправки награды сокращён с 0,2 до 0,1 секунды.",
+                    "Reduced the minimum retry interval for queued reward redemptions from 200 ms to 100 ms."},
             {"0.17.4",
                     "Пункт «Drops канала» перенесён в раздел «Мои настройки» чата и теперь учитывает светлую и тёмную темы Twitch.",
                     "Channel Drops now appears under My Preferences in chat settings and follows the Twitch light or dark theme."},
