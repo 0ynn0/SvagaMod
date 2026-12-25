@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.3",
+                    "Обновлено оформление меню настроек чата.",
+                    "Updated the appearance of the chat settings menu."},
             {"0.17.2",
                     "Обновлены настройки чата.",
                     "Updated chat settings."},
