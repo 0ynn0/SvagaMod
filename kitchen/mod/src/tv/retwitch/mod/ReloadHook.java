@@ -123,6 +123,8 @@ public final class ReloadHook {
     private static final int ANCHOR_ID_TAG_KEY = 0x7e700d33;
     /** The {@link #enabledButtons()} set a strip was built with. */
     private static final int BUTTONS_TAG_KEY = 0x7e700d34;
+    private static final int MODE_ANCHOR_TAG_KEY = 0x7e700d37;
+    private static final String MODE_SWITCH = "toggle_player_mode";
     private static final int CONSTRAINT_UNSET = -1;
 
     private static volatile boolean installed;
@@ -520,7 +522,7 @@ public final class ReloadHook {
     private static void scanPass(View root) {
         Context ctx = root.getContext();
         SparseArray<List<View>> byId = new SparseArray<>();
-        for (String[] names : new String[][]{OVERLAY_NAMES, ANCHOR_NAMES, {SEEKABLE_BAR, "share_button", CLIP_PAGE}}) {
+        for (String[] names : new String[][]{OVERLAY_NAMES, ANCHOR_NAMES, {SEEKABLE_BAR, MODE_SWITCH, "share_button", CLIP_PAGE}}) {
             for (String name : names) {
                 int id = idOf(ctx, name);
                 if (id != 0) {
@@ -590,7 +592,11 @@ public final class ReloadHook {
                     View visible = firstAnchorSibling(parent);
                     if (visible != null) ref = visible;
                 }
-                if (ref != null) existing.setVisibility(ref.getVisibility());
+                if (anchorId instanceof Integer && pinToModeSwitch(parent, existing, (Integer) anchorId)) {
+                    existing.setVisibility(View.VISIBLE);
+                } else if (ref != null) {
+                    existing.setVisibility(ref.getVisibility());
+                }
                 liftCrowdedStats(parent);
             }
             return;
@@ -670,11 +676,30 @@ public final class ReloadHook {
             button.setTag(NEIGHBOUR_TAG_KEY, neighbour);
             button.setTag(ANCHOR_ID_TAG_KEY, Integer.valueOf(anchorId));
             neighbour.setLayoutParams(neighbour.getLayoutParams());
-            button.setVisibility(anchor.getVisibility());
+            button.setVisibility(pinToModeSwitch(parent, button, anchorId) ? View.VISIBLE : anchor.getVisibility());
             parent.requestLayout();
         } catch (Throwable t) {
             onFailure(anchor.getContext(), t);
         }
+    }
+
+    /**
+     * Chat Only and Audio Only put a separate switch at the end of the live bar.
+     * The normal chain collapses underneath it. Move only the strip's end constraint:
+     * the mode label follows the chain and detach() still knows the original anchor.
+     */
+    private static boolean pinToModeSwitch(ViewGroup parent, View strip, int original) {
+        if (parent instanceof LinearLayout) return false;
+        int id = idOf(parent.getContext(), MODE_SWITCH);
+        View toggle = childById(parent, id);
+        boolean visible = toggle != null && toggle.getVisibility() == View.VISIBLE;
+        boolean pinned = strip.getTag(MODE_ANCHOR_TAG_KEY) != null;
+        if (visible != pinned && retargetAnchors(strip, pinned ? id : original, visible ? id : original) > 0) {
+            strip.setTag(MODE_ANCHOR_TAG_KEY, visible ? Boolean.TRUE : null);
+            strip.setLayoutParams(strip.getLayoutParams());
+            return visible;
+        }
+        return pinned;
     }
 
     /**
@@ -1097,6 +1122,13 @@ public final class ReloadHook {
                     && isUsableAnchor((ViewGroup) v.getParent(), v)) {
                 return v;
             }
+        }
+        // Restoring directly into a non-video mode can leave every normal anchor GONE.
+        View toggle = findShownById(scope, idOf(ctx, MODE_SWITCH));
+        if (toggle != null && toggle.getParent() instanceof ViewGroup && !(toggle.getParent() instanceof LinearLayout)) {
+            ViewGroup bar = (ViewGroup) toggle.getParent();
+            View rotate = childById(bar, idOf(ctx, "rotate_button"));
+            if (rotate != null && isUsableAnchor(bar, rotate)) return rotate;
         }
         return null;
     }
