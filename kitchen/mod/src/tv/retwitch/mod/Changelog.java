@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.18.0",
+                    "В чате, @упоминаниях и карточках зрителей шрифт, раскраска, свечение и обводка выбираются отдельно. Шрифт Сваги+ теперь сочетается с градиентом 7TV или цветом Twitch.",
+                    "Chat, mentions and viewer cards now pick the font, fill, glow and outline independently. A Svaga+ font can use a 7TV gradient or a Twitch color."},
             {"0.17.9",
                     "В @упоминаниях и карточках зрителей теперь виден цвет ника из Twitch, в том числе когда в Сваге+ выбран только шрифт.",
                     "Mentions and viewer cards now show Twitch nickname colors, including when only a Svaga+ font is selected."},
