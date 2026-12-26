@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.9",
+                    "В @упоминаниях и карточках зрителей теперь виден цвет ника из Twitch, в том числе когда в Сваге+ выбран только шрифт.",
+                    "Mentions and viewer cards now show Twitch nickname colors, including when only a Svaga+ font is selected."},
             {"0.17.8",
                     "В @упоминаниях и карточках зрителей приоритет теперь у стиля Сваги+, затем у 7TV и Twitch. Оформление обновляется по мере загрузки данных.",
                     "Mentions and viewer cards now prefer Svaga+ styles, followed by 7TV and Twitch. Styles update as they load."},
