@@ -171,14 +171,8 @@ public final class ChatCosmetics {
         PAINT_USER.remove();
         try {
             int nameFormat = ChatSettings.getNameFormat();
-            NickPaint paint = userId != null && ChatSettings.isNickPaintsEnabled()
-                    ? RteBadgeStore.getPaint(userId) : null;
-            // The RTE list or the 7TV lookup is still on its way: without this the first message stayed plain.
-            boolean pending = paint == null && userId != null && ChatSettings.isNickPaintsEnabled()
-                    && RteBadgeStore.paintPending(userId);
-            if (!(senderSpan instanceof Spanned) || !SvagaChat.active() && paint == null && !pending && nameFormat == ChatSettings.NAME_BOTH) {
-                return senderSpan;
-            }
+            if (!(senderSpan instanceof Spanned)) return senderSpan;
+            boolean svaga = SvagaChat.active();
             Spanned spanned = (Spanned) senderSpan;
             ForegroundColorSpan[] colors = spanned.getSpans(0, spanned.length(), ForegroundColorSpan.class);
             if (colors.length == 0) {
@@ -189,6 +183,13 @@ public final class ChatCosmetics {
             if (start < 0 || end <= start) {
                 return senderSpan;
             }
+            String login = svaga ? ChatDecor.senderLogin(spanned.subSequence(start, end).toString(), userId) : "";
+            NickPaint paint = login.isEmpty() && userId != null && ChatSettings.isNickPaintsEnabled()
+                    ? RteBadgeStore.getPaint(userId) : null;
+            // The RTE list or the 7TV lookup is still on its way: without this the first message stayed plain.
+            boolean pending = login.isEmpty() && paint == null && userId != null && ChatSettings.isNickPaintsEnabled()
+                    && RteBadgeStore.paintPending(userId);
+            if (!svaga && paint == null && !pending && nameFormat == ChatSettings.NAME_BOTH) return senderSpan;
             SpannableStringBuilder out = new SpannableStringBuilder(senderSpan);
             String renamed = reformatName(spanned.subSequence(start, end).toString(), nameFormat);
             if (renamed != null) {
@@ -210,13 +211,10 @@ public final class ChatCosmetics {
                                 : NickPaint.Span.pending(userId, colors[0].getForegroundColor()), start, end,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-            if (SvagaChat.active()) {
-                String login = SvagaChat.login(spanned.subSequence(start, spanned.getSpanEnd(colors[0])).toString());
-                if (!login.isEmpty()) {
-                    SvagaChat.mark(out, login, start, end, colors[0].getForegroundColor());
-                    SvagaChat.refresh(out, out);
-                    return RteBadgeSpan.beforeName(out, login);
-                }
+            if (!login.isEmpty()) {
+                SvagaChat.mark(out, login, userId, start, end, colors[0].getForegroundColor());
+                SvagaChat.refresh(out, out);
+                return RteBadgeSpan.beforeName(out, login);
             }
             return new SpannableString(out);
         } catch (Throwable t) {

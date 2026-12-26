@@ -80,6 +80,7 @@ public class StylePriorityCheck {
     }
 
     @After public void cleanup() {
+        ChatDecor.noteSender(null);
         seven.remove("31337");
         Map<String,?> cache = ReflectionHelpers.getStaticField(TwitchColors.class,"cache");
         cache.clear();
@@ -235,9 +236,125 @@ public class StylePriorityCheck {
         return ink.getForegroundColor();
     }
 
-    @Test public void fontOnlyKeepsTwitchColorInSenderMentionAndCard() throws Exception {
+    private Spanned sender() {
+        ThreadLocal<String> id = ReflectionHelpers.getStaticField(ChatCosmetics.class,"PAINT_USER");
+        id.set("31337");
+        return (Spanned) ChatCosmetics.paintName(label("Viewer"));
+    }
+
+    private void assertMixed(CharSequence text, String token, NickPaint expected) {
+        NickPaint.Span nick = span(text, token);
+        assertSame(Typeface.MONOSPACE, nick.type);
+        assertSame(expected, nick.fixed);
+        assertNull(SvagaChat.refresh((Spanned)text, null));
+    }
+
+    @Test public void lateGradientRepaintsAllThreeWithoutReplacingFontOrClicks() throws Exception {
         fontOnly();
-        assertFontColor(ChatCosmetics.paintName(label("Viewer")),"Viewer",0xff998811);
+        seven.put("31337", new Object());
+        Spanned author = sender();
+        ChatDecor.noteSender(new Sender());
+        Spanned mention = (Spanned)ChatDecor.onSpanGroup(label("Viewer"), "", label("@Viewer"));
+        title.setText(label("Зритель"));
+        ViewerCardDetails.bind(new Fragment(),root,"","");
+        CardCosmetics.apply(activity,root);
+        assertMixed(author,"Viewer",null);
+        assertMixed(mention,"@Viewer",null);
+        assertMixed(title.getText(),"Зритель",null);
+
+        NickPaint gradient = NickPaint.parse(new JSONObject("{function:'RADIAL_GRADIENT',repeat:true,"
+                + "stops:[{at:0,color:255},{at:1,color:65535}]}"));
+        seven.put("31337",gradient);
+        author = SvagaChat.refresh(author,null);
+        mention = SvagaChat.refresh(mention,null);
+        CardCosmetics.refreshName();
+        assertMixed(author,"Viewer",gradient);
+        assertMixed(mention,"@Viewer",gradient);
+        assertMixed(title.getText(),"Зритель",gradient);
+        assertEquals(mention.length(),mention.getSpanEnd(click));
+        assertEquals(author.length(),author.getSpanEnd(click));
+
+        ChatSettings.setNickPaintsEnabled(activity,false);
+        assertMixed(SvagaChat.refresh(author,null),"Viewer",null);
+        assertMixed(SvagaChat.refresh(mention,null),"@Viewer",null);
+        CardCosmetics.refreshName();
+        assertMixed(title.getText(),"Зритель",null);
+    }
+
+    @Test public void senderKeepsFontAndSevenTvWithMentionsOff() throws Exception {
+        fontOnly();
+        activity.getSharedPreferences("retwitch_toggles",0).edit().putBoolean("colored_mentions",false).commit();
+        assertMixed(sender(),"Viewer",paint);
+    }
+
+    @Test public void localizedSenderDrawsSevenTvColorWithSvagaFont() throws Exception {
+        fontOnly();
+        ChatDecor.noteSender(new Sender());
+        ThreadLocal<String> id = ReflectionHelpers.getStaticField(ChatCosmetics.class,"PAINT_USER");
+        id.set("31337");
+        CharSequence author = ChatCosmetics.paintName(label("Зритель"));
+        assertMixed(author,"Зритель",paint);
+        int[] draws = {0};
+        android.graphics.Canvas canvas = new android.graphics.Canvas() {
+            @Override public void drawText(CharSequence text, int start, int end, float x, float y, Paint p) {
+                draws[0]++;
+                assertEquals(paint.color,p.getColor());
+                assertSame(Typeface.MONOSPACE,p.getTypeface());
+            }
+        };
+        span(author,"Зритель").draw(canvas,"Зритель",0,7,0,0,18,24,new Paint());
+        assertEquals(1,draws[0]);
+    }
+
+    @Test public void effectsComposeIndependentlyAndLeaveSharedPaintsIntact() throws Exception {
+        NickPaint lower = NickPaint.parse(new JSONObject("{function:'URL',image_url:'//cdn.7tv.app/a.webp',"
+                + "shadows:[{x_offset:1,radius:0,color:65535},{radius:3,color:16711935}]}"));
+        NickPaint glow = SvagaStyle.parse(new JSONObject("{name_effects:{glow_color:'#ff0000'}}"));
+        NickPaint combined = NickPaint.combine(glow,lower);
+        assertEquals("https://cdn.7tv.app/a.webp", combined.imageUrl);
+        assertArrayEquals(new int[]{0xff0000ff,0xffff0000},combined.shadowColors);
+
+        NickPaint stroke = SvagaStyle.parse(new JSONObject("{name_color:'#abcdef',"
+                + "name_effects:{stroke_width:1,stroke_color:'#111111'}}"));
+        combined = NickPaint.combine(stroke,lower);
+        assertNull(combined.imageUrl);
+        assertEquals(0xffabcdef,combined.color);
+        assertArrayEquals(new int[]{0xff00ff00,0xff111111,0xff111111,0xff111111,0xff111111},combined.shadowColors);
+        assertArrayEquals(new int[]{0xff0000ff,0xff00ff00},lower.shadowColors);
+        assertEquals(4,stroke.shadows.length);
+        assertEquals(1,glow.shadows.length);
+    }
+
+    @Test public void svagaFillKeepsSevenTvGlowInAllThree() throws Exception {
+        snapshot();
+        NickPaint shadow = NickPaint.parse(new JSONObject("{shadows:[{radius:2,color:65535}]}"));
+        seven.put("31337",shadow);
+        ChatDecor.noteSender(new Sender());
+        CharSequence mention = ChatDecor.onSpanGroup(label("Viewer"),"", "@Viewer");
+        title.setText("Зритель");
+        ViewerCardDetails.bind(new Fragment(),root,"","");
+        CardCosmetics.apply(activity,root);
+        for (NickPaint.Span style : new NickPaint.Span[]{span(sender(),"Viewer"),span(mention,"@Viewer"),
+                span(title.getText(),"Зритель")}) {
+            assertEquals(0xffaabbcc,style.fixed.color);
+            assertArrayEquals(new int[]{0xff0000ff},style.fixed.shadowColors);
+        }
+    }
+
+    @Test public void svagaCssAndExplicitEffectsTakePriorityOverSevenTv() throws Exception {
+        NickPaint both = SvagaStyle.parse(new JSONObject("{name_css:'filter:drop-shadow(0 0 2px #aabbcc)',"
+                + "name_effects:{stroke_width:1,stroke_color:'#123456',glow_color:'#333333'}}"));
+        NickPaint lower = NickPaint.parse(new JSONObject("{color:65535,"
+                + "shadows:[{x_offset:1,radius:0,color:65535},{radius:3,color:16711935}]}"));
+        NickPaint combined = NickPaint.combine(both,lower);
+        assertEquals(0xff0000ff,combined.color);
+        assertArrayEquals(new int[]{0xffaabbcc,0xff123456,0xff123456,0xff123456,0xff123456}, combined.shadowColors);
+    }
+
+    @Test public void fontOnlyKeepsTwitchColorInSenderMentionAndCard() throws Exception {
+        seven.put("31337",new Object());
+        fontOnly();
+        assertFontColor(sender(),"Viewer",0xff998811);
         ChatDecor.noteSender(new Sender());
         CharSequence line = ChatDecor.onSpanGroup(label("Зритель"),"", "@Viewer");
         assertFontColor(line,"@Viewer",0xff998811);
@@ -248,6 +365,7 @@ public class StylePriorityCheck {
     }
 
     @Test public void lateTwitchColorRefreshesFontWithoutLosingIt() throws Exception {
+        seven.put("31337",new Object());
         fontOnly();
         title.setText("Зритель");
         ViewerCardDetails.bind(new Fragment(),root,"","");

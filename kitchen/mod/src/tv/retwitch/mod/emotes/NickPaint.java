@@ -54,17 +54,65 @@ final class NickPaint {
     static NickPaint parse(JSONObject json) {
         NickPaint paint = parseFill(json);
         JSONArray list = json.optJSONArray("shadows");
-        if (paint != null && list != null && list.length() > 0) {
+        if (list != null && list.length() > 0) {
+            if (paint == null) paint = new NickPaint(false, false, 0, 0, null, null);
             paint.shadows = new float[list.length()][];
             paint.shadowColors = new int[list.length()];
             for (int i = 0; i < list.length(); i++) {
                 JSONObject sh = list.optJSONObject(i);
-                paint.shadows[i] = sh == null ? new float[3] : new float[]{(float) sh.optDouble("x_offset"),
-                        (float) sh.optDouble("y_offset"), (float) sh.optDouble("radius")};
+                paint.shadows[i] = sh == null ? new float[3] : new float[]{(float) sh.optDouble("x_offset", 0),
+                        (float) sh.optDouble("y_offset", 0), (float) sh.optDouble("radius", 0)};
                 paint.shadowColors[i] = sh == null ? 0 : rgbaToArgb(sh.optLong("color"));
             }
         }
         return paint;
+    }
+
+    boolean hasFill() {
+        return color != 0 || colors != null || imageUrl != null;
+    }
+
+    // Both APIs encode outlines as sharp offset shadows, and glows as blurred layers.
+    static boolean outline(float[] shadow) {
+        return shadow[2] <= 0 && (shadow[0] != 0 || shadow[1] != 0);
+    }
+
+    private boolean hasEffect(boolean stroke) {
+        if (shadows != null) for (int i = 0; i < shadows.length; i++) {
+            if ((shadowColors[i] >>> 24) != 0 && outline(shadows[i]) == stroke) return true;
+        }
+        return false;
+    }
+
+    /** Compose once per span. The two cached source paints and their arrays are read-only. */
+    static NickPaint combine(NickPaint svaga, NickPaint seven) {
+        if (svaga == null) return seven;
+        if (seven == null) return svaga;
+        NickPaint fill = svaga.hasFill() ? svaga : seven;
+        boolean stroke = svaga.hasEffect(true), glow = svaga.hasEffect(false);
+        int inherited = 0;
+        if (seven.shadows != null) for (float[] sh : seven.shadows) {
+            if (!(outline(sh) ? stroke : glow)) inherited++;
+        }
+        int own = svaga.shadows == null ? 0 : svaga.shadows.length;
+        if (fill == svaga && inherited == 0) return svaga;
+        if (fill == seven && own == 0) return seven;
+        NickPaint result = new NickPaint(fill.radial, fill.repeat, fill.angle, fill.color, fill.colors, fill.positions);
+        result.imageUrl = fill.imageUrl;
+        result.conic = fill.conic;
+        result.shadows = new float[own + inherited][];
+        result.shadowColors = new int[own + inherited];
+        int n = 0;
+        if (seven.shadows != null) for (int i = 0; i < seven.shadows.length; i++) {
+            if (outline(seven.shadows[i]) ? stroke : glow) continue;
+            result.shadows[n] = seven.shadows[i];
+            result.shadowColors[n++] = seven.shadowColors[i];
+        }
+        if (own > 0) {
+            System.arraycopy(svaga.shadows, 0, result.shadows, n, own);
+            System.arraycopy(svaga.shadowColors, 0, result.shadowColors, n, own);
+        }
+        return result;
     }
 
     private static NickPaint parseFill(JSONObject json) {
@@ -156,7 +204,8 @@ final class NickPaint {
         final SvagaChat.Viewer viewer;
         final android.graphics.Typeface type;
         final Drawable image;
-        private final NickPaint fixed;
+        final NickPaint fixed;
+        final NickPaint secondary;
         /** Pending: the user whose paint was still loading when the row was built. */
         private final String userId;
         /** Twitch colour beneath pending paints, fonts and effects without an explicit fill. */
@@ -168,6 +217,7 @@ final class NickPaint {
 
         private Span(NickPaint paint, String userId, int color) {
             viewer = null;
+            secondary = null;
             type = null;
             image = null;
             this.fixed = paint;
@@ -175,12 +225,13 @@ final class NickPaint {
             this.color = color;
         }
 
-        Span(SvagaChat.Viewer viewer, android.graphics.Typeface type, Drawable image, int color) {
+        Span(SvagaChat.Viewer viewer, NickPaint secondary, android.graphics.Typeface type, Drawable image, int color) {
+            this.secondary = secondary;
             this.viewer = viewer;
             this.type = type;
             this.image = image;
             this.color = color;
-            this.fixed = viewer.paint;
+            this.fixed = combine(viewer == null ? null : viewer.paint, secondary);
             this.userId = null;
         }
 
@@ -193,7 +244,7 @@ final class NickPaint {
         }
 
         private Paint styled(Paint base) {
-            if (viewer == null) return base;
+            if (viewer == null && secondary == null) return base;
             Paint p = new Paint(base);
             // An unseen @login has no known Twitch colour. Keep the host text colour.
             if (color != 0) p.setColor(color);
@@ -236,7 +287,7 @@ final class NickPaint {
                 return;
             }
             float w = p.measureText(text, start, end);
-            Drawable image = viewer != null ? this.image : paint.imageUrl != null ? EmoteImageCache.getIfReady(paint.imageUrl) : null;
+            Drawable image = viewer != null || secondary != null ? this.image : paint.imageUrl != null ? EmoteImageCache.getIfReady(paint.imageUrl) : null;
             if (paint.shadows != null) {
                 // Under the fill: each CSS drop-shadow as the text's shadow layer.
                 float density = Resources.getSystem().getDisplayMetrics().density;

@@ -59,6 +59,24 @@ public final class ChatDecor {
         SENDER.set(sender);
     }
 
+    // A localized sender label can omit the login. Use the same model as the mention index.
+    static String senderLogin(String shown, String id) {
+        String login = SvagaChat.login(shown);
+        Object sender = SENDER.get();
+        if (!login.isEmpty() || sender == null || id == null) return login;
+        try {
+            for (Field f : sender.getClass().getDeclaredFields()) {
+                if (f.getType() != String.class) continue;
+                f.setAccessible(true);
+                String value = (String) f.get(sender);
+                if (value == null || id.equals(value)) continue;
+                login = SvagaChat.login(value);
+                if (!login.isEmpty()) break;
+            }
+        } catch (IllegalAccessException ignored) {}
+        return login;
+    }
+
     /** The sender part of a /me row has no ": " after the name. */
     static boolean isAction(String sender) {
         return !sender.trim().endsWith(":");

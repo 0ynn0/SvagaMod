@@ -137,17 +137,23 @@ final class SvagaStyle {
             layers.add(values);
             colors.add(color);
         }
-        if (layers.isEmpty() && effects != null) {
+        if (effects != null) {
+            // CSS can supply just one of the two effects.
+            boolean hasStroke = false, hasGlow = false;
+            for (float[] layer : layers) {
+                if (NickPaint.outline(layer)) hasStroke = true;
+                else hasGlow = true;
+            }
             float w = (float) Math.min(2, effects.optDouble("stroke_width", 0));
             int stroke = color(str(effects, "stroke_color"));
-            if (w > 0 && stroke != 0) {
+            if (!hasStroke && w > 0 && stroke != 0) {
                 for (float[] sh : new float[][]{{w,0,0},{-w,0,0},{0,w,0},{0,-w,0}}) {
                     layers.add(sh);
                     colors.add(stroke);
                 }
             }
             int glow = color(str(effects, "glow_color"));
-            if (glow != 0) {
+            if (!hasGlow && glow != 0) {
                 layers.add(new float[]{0,0,(float) Math.min(6, effects.optDouble("glow_blur", 6))});
                 colors.add(glow);
             }

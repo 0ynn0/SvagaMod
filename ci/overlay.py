@@ -97,6 +97,7 @@ def prepare(dest, version, digest):
                        ("PlayerHook", "PersonalStats.theatre"), ("RewardStatus", "SvagaRewards.bind"),
                        ("SvagaRating", "SvagaHub.copy"), ("SvagaEditor", "randomize("), ("ChannelTracker", "SvagaChat.update"),
                        ("ViewerCardDetails", "SvagaRating.attach"), ("emotes/RteBadgeSpan", "SvagaChat.badges"),
+                       ("emotes/NickPaint", "combine(viewer"), ("emotes/SvagaChat", "RteBadgeStore.getSevenTvPaint"),
                        ("emotes/SvagaChat", "TwitchColors.find"), ("emotes/CardCosmetics", "TwitchColors.find"),
                        ("emotes/ChatDecor", "SvagaChat.markMention"), ("emotes/CardCosmetics", "SvagaChat.resolveName"),
                        ("emotes/EmoteChatHook", "SvagaChat.refresh"), ("emotes/ChatCosmetics", "SvagaChat.mark"),
