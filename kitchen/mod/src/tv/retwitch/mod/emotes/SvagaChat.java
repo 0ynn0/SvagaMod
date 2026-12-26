@@ -138,8 +138,12 @@ public final class SvagaChat {
         final String login;
         final NickPaint.Span fallback;
         final int color;
+        final boolean mention;
+        final String userId;
 
-        Name(String login, NickPaint.Span fallback, int color) {
+        Name(String login, NickPaint.Span fallback, int color, boolean mention, String userId) {
+            this.mention = mention;
+            this.userId = userId;
             this.login = login;
             this.fallback = fallback;
             this.color = color;
@@ -149,8 +153,27 @@ public final class SvagaChat {
     static void mark(SpannableStringBuilder out, String login, int start, int end, int color) {
         update(false);
         NickPaint.Span[] paints = out.getSpans(start, end, NickPaint.Span.class);
-        out.setSpan(new Name(login, paints.length == 0 ? null : paints[0], color), start, end,
+        out.setSpan(new Name(login, paints.length == 0 ? null : paints[0], color, false, null), start, end,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    static void markMention(SpannableStringBuilder out, String login, String userId, int start, int end, int color) {
+        update(false);
+        out.setSpan(new Name(login, null, color, true, userId), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** Mentions and card titles share the same priority, even when the snapshot arrives late. */
+    static NickPaint.Span resolveName(String login, String userId, NickPaint.Span current, int color) {
+        Viewer viewer = ChatSettings.svagaNames() ? viewers.get(login) : null;
+        NickPaint.Span styled = resolve(viewer, current, null, color);
+        if (styled != null && (viewer.paint != null || styled.type != null)) return styled;
+        NickPaint paint = ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getSevenTvPaint(userId) : null;
+        return fallbackPaint(paint, current);
+    }
+
+    static NickPaint.Span fallbackPaint(NickPaint paint, NickPaint.Span current) {
+        if (paint == null) return null;
+        return current != null && current.shows(paint) ? current : new NickPaint.Span(paint);
     }
 
     static SpannableStringBuilder refresh(Spanned line, SpannableStringBuilder builder) {
@@ -158,10 +181,11 @@ public final class SvagaChat {
             Spanned source = builder == null ? line : builder;
             int a = source.getSpanStart(name), b = source.getSpanEnd(name);
             if (a < 0 || a >= b) continue;
-            Viewer viewer = ChatSettings.svagaNames() ? viewers.get(name.login) : null;
             NickPaint.Span[] old = source.getSpans(a, b, NickPaint.Span.class);
             NickPaint.Span current = old.length == 0 ? null : old[0];
-            NickPaint.Span replacement = resolve(viewer, current, name.fallback, name.color);
+            NickPaint.Span replacement = name.mention
+                    ? resolveName(name.login, name.userId, current, name.color)
+                    : resolve(ChatSettings.svagaNames() ? viewers.get(name.login) : null, current, name.fallback, name.color);
             if (current == replacement) continue;
             if (builder == null) builder = new SpannableStringBuilder(line);
             if (current != null) builder.removeSpan(current);

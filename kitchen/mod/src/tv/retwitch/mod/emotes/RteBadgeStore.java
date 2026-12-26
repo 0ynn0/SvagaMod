@@ -235,6 +235,11 @@ public final class RteBadgeStore {
         if (paint != null) {
             return paint;
         }
+        return getSevenTvPaint(userId);
+    }
+
+    static NickPaint getSevenTvPaint(String userId) {
+        if (userId == null) return null;
         Object cached = SEVENTV_PAINTS.get(userId);
         long now = System.currentTimeMillis();
         boolean retryDue = cached instanceof Failed && now - ((Failed) cached).at >= SEVENTV_FAILED_RETRY_MS;
@@ -299,6 +304,8 @@ public final class RteBadgeStore {
                 if (paint != null) {
                     // Rows built while it loaded hold a pending span (NickPaint.Span#pending).
                     EmoteChatHook.redrawPaintedRows();
+                    // A mention may still have only Twitch text and no paint span to invalidate.
+                    if (SvagaChat.active()) EmoteChatHook.requestRefresh();
                 }
             }
         } catch (Throwable t) {

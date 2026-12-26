@@ -22,6 +22,7 @@ import static tv.retwitch.mod.SvagaApi.*;
 final class SvagaRating extends LinearLayout {
     private final String targetId;
     private String login;
+    private TextView cardTitle;
     private final TextView status, swag, social;
     private final LinearLayout stats, votes;
     private final int fg, muted, accent;
@@ -34,6 +35,7 @@ final class SvagaRating extends LinearLayout {
         if (message == null || !(message.getParent() instanceof LinearLayout) || id.isEmpty() && login.isEmpty()) return;
         LinearLayout parent = (LinearLayout) message.getParent();
         SvagaRating row = new SvagaRating(parent.getContext(), id, login, title.getCurrentTextColor());
+        row.cardTitle = title;
         parent.addView(row, parent.indexOfChild(message) + 1, new LinearLayout.LayoutParams(-1, -2));
         LayoutParams margins = new LayoutParams(-1, -2);
         margins.setMargins(row.dp(16), 0, row.dp(16), row.dp(8));
@@ -171,6 +173,10 @@ final class SvagaRating extends LinearLayout {
                 if (!ViewerCardDetails.matches(targetId, "", user.optString("id"), user.optString("login")))
                     throw new IOException("Не удалось определить зрителя");
                 login = user.getString("login").toLowerCase(Locale.ROOT);
+                String account = login;
+                post(() -> {
+                    if (cardTitle != null) ViewerCardDetails.resolvedLogin(cardTitle, targetId, account);
+                });
             }
             if (session != null) {
                 try { return session.get(path()); }

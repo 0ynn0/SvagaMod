@@ -94,6 +94,7 @@ public final class EmoteChatHook {
             // whole app, so swallow everything.
             long t0 = tv.retwitch.mod.UiStallLog.start();
             try {
+                CardCosmetics.refreshName();
                 refreshBoundViews();
             } catch (Throwable t) {
                 EmoteLog.error("refresh.pass", t);
@@ -1180,6 +1181,7 @@ public final class EmoteChatHook {
             MAIN_HANDLER.postDelayed(() -> {
                 paintRedrawQueued = false;
                 try {
+                    CardCosmetics.refreshName();
                     Set<View> roots = new java.util.HashSet<>();
                     for (TextView view : new ArrayList<>(BOUND_VIEWS)) {
                         if (view.isAttachedToWindow()) {

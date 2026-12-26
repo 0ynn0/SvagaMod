@@ -23,7 +23,7 @@ import tv.retwitch.mod.Toggles;
  * RTE's coloured chat text, applied where a row's parts come together (the span group constructor,
  * sender and message side by side): a /me message takes the sender's colour, an {@code @name} takes
  * the colour and nick paint of that user. Users are learned from the rows built so far, as RTE
- * learns them from the chat, so someone who hasn't written yet stays plain.
+ * learns them from the chat. The Svaga+ snapshot also covers logins that have not written yet.
  */
 public final class ChatDecor {
 
@@ -35,9 +35,10 @@ public final class ChatDecor {
 
     private static final class User {
         final int color;
-        final String id;
+        final String id, login;
 
-        User(int color, String id) {
+        User(int color, String id, String login) {
+            this.login = login;
             this.color = color;
             this.id = id;
         }
@@ -74,14 +75,14 @@ public final class ChatDecor {
         try {
             boolean colorAction = Toggles.on(Toggles.COLORED_ME);
             boolean colorMentions = Toggles.on(Toggles.COLORED_MENTIONS);
-            if (!colorAction && !colorMentions || !(sender instanceof Spanned) || message == null) {
+            if (!colorAction && !colorMentions || message == null) {
                 return message;
             }
-            Spanned from = (Spanned) sender;
+            Spanned from = sender instanceof Spanned ? (Spanned) sender : new SpannableString("");
             ForegroundColorSpan[] colors = from.getSpans(0, from.length(), ForegroundColorSpan.class);
             int color = colors.length > 0 ? colors[0].getForegroundColor() : 0;
             if (colorMentions && colors.length > 0 && model != null) {
-                learn(model, color);
+                learn(model, color, from.subSequence(from.getSpanStart(colors[0]), from.getSpanEnd(colors[0])).toString());
             }
             SpannableStringBuilder out = null;
             if (colorAction && colors.length > 0 && isAction(from.toString())) {
@@ -90,16 +91,25 @@ public final class ChatDecor {
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE | LOWEST);
             }
             if (colorMentions) {
+                boolean svaga = SvagaChat.active();
                 Matcher matcher = MENTION.matcher(message);
+                boolean marked = false;
                 while (matcher.find()) {
-                    User user = user(matcher.group(1));
+                    String token = matcher.group(1);
+                    User user = user(token);
+                    String login = svaga ? loginFor(token, user) : "";
+                    if (user == null && login.isEmpty()) continue;
+                    if (out == null) out = new SpannableStringBuilder(message);
                     if (user != null) {
-                        if (out == null) {
-                            out = new SpannableStringBuilder(message);
-                        }
-                        paint(out, matcher.start(), matcher.end(), user);
+                        paint(out, matcher.start(), matcher.end(), user, !svaga);
+                    }
+                    if (svaga) {
+                        SvagaChat.markMention(out, login, user == null ? null : user.id,
+                                matcher.start(), matcher.end(), user == null ? 0 : user.color);
+                        marked = true;
                     }
                 }
+                if (marked) SvagaChat.refresh(out, out);
             }
             return out == null ? message : new SpannableString(out);
         } catch (Throwable t) {
@@ -109,29 +119,41 @@ public final class ChatDecor {
         }
     }
 
-    private static void paint(SpannableStringBuilder out, int start, int end, User user) {
+    private static void paint(SpannableStringBuilder out, int start, int end, User user, boolean includePaint) {
         out.setSpan(new ForegroundColorSpan(user.color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         out.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        NickPaint nick = user.id != null && ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getPaint(user.id) : null;
+        NickPaint nick = includePaint && user.id != null && ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getPaint(user.id) : null;
         if (nick != null) {
             out.setSpan(new NickPaint.Span(nick), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 
     /** Remembers the sender under its login and display name, the model's String fields. */
-    private static void learn(Object model, int color) throws IllegalAccessException {
-        User user = new User(color, ChatCosmetics.extractUserId(model));
-        synchronized (USERS) {
-            for (Field f : model.getClass().getDeclaredFields()) {
-                if (f.getType() == String.class) {
-                    f.setAccessible(true);
-                    Object name = f.get(model);
-                    if (name != null) {
-                        USERS.put(name.toString().toLowerCase(Locale.ROOT), user);
-                    }
-                }
-            }
+    private static void learn(Object model, int color, String shown) throws IllegalAccessException {
+        String id = ChatCosmetics.extractUserId(model);
+        String login = SvagaChat.login(shown);
+        java.util.List<String> aliases = new java.util.ArrayList<>(2);
+        for (Field f : model.getClass().getDeclaredFields()) {
+            if (f.getType() != String.class) continue;
+            f.setAccessible(true);
+            String value = (String) f.get(model);
+            if (value == null || value.isEmpty() || value.equals(id)) continue;
+            aliases.add(value.toLowerCase(Locale.ROOT));
+            if (login.isEmpty()) login = SvagaChat.login(value);
         }
+        User user = new User(color, id, login);
+        synchronized (USERS) {
+            for (String alias : aliases) USERS.put(alias, user);
+        }
+    }
+
+    static String loginFor(String name) {
+        return loginFor(name, user(name));
+    }
+
+    private static String loginFor(String name, User user) {
+        String login = SvagaChat.login(name);
+        return login.isEmpty() && user != null ? user.login : login;
     }
 
     private static User user(String name) {

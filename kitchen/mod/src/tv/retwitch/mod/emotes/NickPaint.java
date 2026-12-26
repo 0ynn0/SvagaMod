@@ -184,6 +184,10 @@ final class NickPaint {
             this.userId = null;
         }
 
+        boolean shows(NickPaint paint) {
+            return viewer == null && fixed == paint && userId == null;
+        }
+
         void attach(android.widget.TextView view) {
             if (image instanceof AnimatedEmoteDrawable) ((AnimatedEmoteDrawable) image).attachBadge(view, this);
         }
@@ -191,7 +195,8 @@ final class NickPaint {
         private Paint styled(Paint base) {
             if (viewer == null) return base;
             Paint p = new Paint(base);
-            p.setColor(color);
+            // An unseen @login has no known Twitch colour. Keep the host text colour.
+            if (color != 0) p.setColor(color);
             if (type != null) {
                 p.setTypeface(type);
                 p.setFakeBoldText(false);

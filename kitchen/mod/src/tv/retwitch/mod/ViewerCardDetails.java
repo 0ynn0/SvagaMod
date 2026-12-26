@@ -38,6 +38,7 @@ public final class ViewerCardDetails {
     private final View root;
     private final TextView title;
     private final String getter, fetch, byId, login, sourceRoom;
+    private String resolvedLogin;
     final String room;
     String userId, historyName;
     private LinearLayout details;
@@ -88,6 +89,25 @@ public final class ViewerCardDetails {
         if (card == null) return null;
         if (!card.verified && !card.hasNativeName()) return "";
         return card.userId.isEmpty() ? null : card.userId;
+    }
+
+    public static boolean svagaRoom(TextView title) {
+        ViewerCardDetails card = of(title);
+        return SvagaApi.ROOM.equals(card == null || card.room.isEmpty() ? ChannelTracker.getCurrentChannelId() : card.room);
+    }
+
+    public static String targetLogin(TextView title) {
+        ViewerCardDetails card = of(title);
+        if (card == null) return "";
+        return card.resolvedLogin == null ? card.login : card.resolvedLogin;
+    }
+
+    static void resolvedLogin(TextView title, String id, String login) {
+        ViewerCardDetails card = of(title);
+        if (card != null && id.equals(card.userId) && !login.equals(card.resolvedLogin)) {
+            card.resolvedLogin = login;
+            title.requestLayout();
+        }
     }
 
     public static LinearLayout publicBadgeRow(TextView title) {
@@ -264,6 +284,7 @@ public final class ViewerCardDetails {
         } else {
             userId = validId(user.optString("id"));
             String account = user.optString("login");
+            resolvedLogin = account;
             String display = user.isNull("displayName") ? "" : user.optString("displayName");
             if (display.isEmpty()) display = account;
             historyName = display;

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,6 +32,7 @@ import org.json.JSONObject;
 import tv.retwitch.mod.ChatSettings;
 import tv.retwitch.mod.Strings;
 import tv.retwitch.mod.UiHider;
+import tv.retwitch.mod.ViewerCardDetails;
 
 /**
  * Our cosmetics on Twitch's viewer card: the RTE badge in the card's badge row (tap: what it is) and the
@@ -132,6 +134,20 @@ public final class CardCosmetics {
     // The main and staff lists arrive independently. A stationary card needs a layout pass after either.
     private static volatile WeakReference<View> cardRoot = new WeakReference<>(null);
 
+    private static WeakReference<TextView> cardName = new WeakReference<>(null);
+
+    // Re-evaluate only the current title, without laying out the card on each chat image download.
+    static void refreshName() {
+        TextView name = cardName.get();
+        if (name == null || !name.isAttachedToWindow()) return;
+        try {
+            String id = ViewerCardDetails.targetId(name);
+            if (!"".equals(id)) paintName(name, id != null ? id : idOf(name.getText().toString()));
+        } catch (Throwable t) {
+            Log.w(TAG, "refresh card name failed", t);
+        }
+    }
+
     static void badgesChanged() {
         View root = cardRoot.get();
         if (root != null) root.post(() -> {
@@ -147,17 +163,17 @@ public final class CardCosmetics {
     public static void apply(Context context, View root) {
         try {
             fitActionLabels(context, root);
-            if (!wanted()) {
-                return;
-            }
             List<View> names = UiHider.findAll(context, root, "target_username");
             if (names.isEmpty() || !(names.get(0) instanceof TextView)) {
                 return;
             }
             TextView name = (TextView) names.get(0);
-            String id = tv.retwitch.mod.ViewerCardDetails.targetId(name);
+            String id = ViewerCardDetails.targetId(name);
             if ("".equals(id)) return;
             if (id == null) id = idOf(name.getText().toString());
+            if (cardName.get() != name) cardName = new WeakReference<>(name);
+            paintName(name, id);
+            if (!wanted()) return;
             if (id == null) {
                 lookup(name.getText().toString(), root);
                 return;
@@ -165,13 +181,9 @@ public final class CardCosmetics {
             if (cardRoot.get() != root) cardRoot = new WeakReference<>(root);
             if (!id.equals(root.getTag(BADGE_TAG_KEY))) {
                 root.setTag(BADGE_TAG_KEY, id);
-                Log.i(TAG, "card " + name.getText() + " id " + id + " badge " + RteBadgeStore.getBadgeUrl(id)
-                        + " paint " + (RteBadgeStore.getPaint(id) != null));
+                Log.i(TAG, "card " + name.getText() + " id " + id + " badge " + RteBadgeStore.getBadgeUrl(id));
             }
-            if (ChatSettings.isNickPaintsEnabled()) {
-                paintName(name, id);
-            }
-            LinearLayout publicRow = tv.retwitch.mod.ViewerCardDetails.publicBadgeRow(name);
+            LinearLayout publicRow = ViewerCardDetails.publicBadgeRow(name);
             LinearLayout row = publicRow;
             if (row == null) {
                 List<View> rows = UiHider.findAll(context, root, "viewer_card_badges");
@@ -272,17 +284,35 @@ public final class CardCosmetics {
         }
     }
 
-    private static void paintName(TextView name, String id) {
-        NickPaint paint = RteBadgeStore.getPaint(id);
+    static void paintName(TextView name, String id) {
         CharSequence text = name.getText();
-        if (paint == null || text.length() == 0) {
-            return;
+        if (text.length() == 0) return;
+        Spanned spans = text instanceof Spanned ? (Spanned) text : null;
+        NickPaint.Span[] old = spans == null ? null : spans.getSpans(0, text.length(), NickPaint.Span.class);
+        NickPaint.Span current = old == null || old.length == 0 ? null : old[0];
+        NickPaint.Span replacement;
+        if (ViewerCardDetails.svagaRoom(name)) {
+            SvagaChat.update(false);
+            String login = SvagaChat.login(ViewerCardDetails.targetLogin(name));
+            if (login.isEmpty()) login = ChatDecor.loginFor(text.toString());
+            int color = name.getCurrentTextColor();
+            if (spans != null) {
+                ForegroundColorSpan[] colors = spans.getSpans(0, text.length(), ForegroundColorSpan.class);
+                if (colors.length > 0) color = colors[0].getForegroundColor();
+            }
+            replacement = SvagaChat.resolveName(login, id, current, color);
+        } else {
+            NickPaint paint = ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getPaint(id) : null;
+            replacement = SvagaChat.fallbackPaint(paint, current);
         }
-        if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NickPaint.Span.class).length > 0) {
-            return;
-        }
+        if (replacement == current && (current == null || old.length == 1
+                && spans.getSpanStart(current) == 0 && spans.getSpanEnd(current) == text.length())) return;
         SpannableString painted = new SpannableString(text);
-        painted.setSpan(new NickPaint.Span(paint), 0, painted.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (old != null) for (NickPaint.Span span : old) painted.removeSpan(span);
+        if (replacement != null) {
+            painted.setSpan(replacement, 0, painted.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            replacement.attach(name);
+        }
         name.setText(painted);
     }
 
