@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.17.8",
+                    "В @упоминаниях и карточках зрителей приоритет теперь у стиля Сваги+, затем у 7TV и Twitch. Оформление обновляется по мере загрузки данных.",
+                    "Mentions and viewer cards now prefer Svaga+ styles, followed by 7TV and Twitch. Styles update as they load."},
             {"0.17.5",
                     "Минимальный интервал между попытками отложенной отправки награды сокращён с 0,2 до 0,1 секунды.",
                     "Reduced the minimum retry interval for queued reward redemptions from 200 ms to 100 ms."},
