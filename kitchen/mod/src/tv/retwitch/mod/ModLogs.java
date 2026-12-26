@@ -144,7 +144,7 @@ public final class ModLogs {
             if ("PRIVMSG".equals(name)) {
                 Map<?, ?> tags = (Map<?, ?>) f[0].get(event);
                 if (senders && tags != null) {
-                    tv.retwitch.mod.emotes.CardCosmetics.noteUser(tags.get("display-name"), tags.get("user-id"));
+                    tv.retwitch.mod.emotes.CardCosmetics.noteUser(tags.get("display-name"), tags.get("user-id"), tags.get("color"));
                 }
                 if (history) {
                     UserHistory.note(tags, (String) f[2].get(event));

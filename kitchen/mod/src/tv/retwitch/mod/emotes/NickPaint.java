@@ -159,8 +159,8 @@ final class NickPaint {
         private final NickPaint fixed;
         /** Pending: the user whose paint was still loading when the row was built. */
         private final String userId;
-        /** Pending: the name's colour. A ReplacementSpan's paint skips the ForegroundColorSpan over it. */
-        private final int color;
+        /** Twitch colour beneath pending paints, fonts and effects without an explicit fill. */
+        final int color;
 
         Span(NickPaint paint) {
             this(paint, null, 0);

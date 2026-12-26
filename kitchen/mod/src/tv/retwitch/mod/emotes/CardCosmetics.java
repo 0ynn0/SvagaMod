@@ -15,16 +15,12 @@ import android.widget.TextView;
 import android.widget.ScrollView;
 
 import java.lang.ref.WeakReference;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import okhttp3.MediaType;
 import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -61,6 +57,13 @@ public final class CardCosmetics {
     }
 
     /** A PRIVMSG's sender (IRC thread). */
+    public static void noteUser(Object displayName, Object userId, Object color) {
+        noteUser(displayName, userId);
+        if (userId != null && color != null) {
+            TwitchColors.live(userId.toString(), displayName == null ? "" : SvagaChat.login(displayName.toString()), color.toString());
+        }
+    }
+
     public static void noteUser(Object displayName, Object userId) {
         if (displayName == null || userId == null) {
             return;
@@ -72,13 +75,9 @@ public final class CardCosmetics {
 
     /** Whether the IRC hook should collect senders for the card. */
     public static boolean wanted() {
-        return ChatSettings.isRteBadgesEnabled() || ChatSettings.isNickPaintsEnabled();
+        return SvagaChat.active() || ChatSettings.isRteBadgesEnabled() || ChatSettings.isNickPaintsEnabled();
     }
 
-    /** Logins already being looked up (or not found), so a card re-layout doesn't ask again. */
-    private static final Set<String> LOOKUPS = new HashSet<>();
-    private static final String GQL = "https://gql.twitch.tv/gql";
-    private static final String CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko";
     /** How soon an open card tries again after a failed step: nothing else would lay it out again. */
     private static final long RETRY_MS = 2000;
 
@@ -89,46 +88,6 @@ public final class CardCosmetics {
             String id = IDS.get(name);
             return id == null && login > 0 ? IDS.get(name.substring(0, login)) : id;
         }
-    }
-
-    /**
-     * A viewer who hasn't written while the chat was open: their id from anonymous GQL by login (the card shows
-     * the display name, the login for ASCII names; "Display (login)" otherwise), then the card is laid out again.
-     */
-    private static void lookup(String shown, final View root) {
-        String name = shown.trim().toLowerCase(Locale.ROOT);
-        int open = name.indexOf(" (");
-        final String login = open > 0 && name.endsWith(")") ? name.substring(open + 2, name.length() - 1) : name;
-        if (!login.matches("[a-z0-9_]{1,25}")) {
-            return;
-        }
-        synchronized (LOOKUPS) {
-            if (!LOOKUPS.add(login)) {
-                return;
-            }
-        }
-        new Thread(() -> {
-            try {
-                String body = new JSONObject().put("query", "query{user(login:\"" + login + "\"){id}}").toString();
-                Request request = new Request.Builder().url(GQL).header("Client-ID", CLIENT_ID)
-                        .post(RequestBody.create(MediaType.parse("application/json"), body)).build();
-                try (Response response = EmoteHttp.sharedClient().newCall(request).execute()) {
-                    JSONObject user = new JSONObject(response.body().string()).getJSONObject("data").optJSONObject("user");
-                    String id = user != null ? user.optString("id", null) : null;
-                    Log.i(TAG, "lookup " + login + " -> " + id);
-                    if (id != null) {
-                        noteUser(name, id);
-                        root.post(root::requestLayout);
-                    }
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "lookup " + login + " failed", t);
-                synchronized (LOOKUPS) {
-                    LOOKUPS.remove(login);
-                }
-                root.postDelayed(root::requestLayout, RETRY_MS);
-            }
-        }, "RTCardLookup").start();
     }
 
     // The main and staff lists arrive independently. A stationary card needs a layout pass after either.
@@ -142,7 +101,13 @@ public final class CardCosmetics {
         if (name == null || !name.isAttachedToWindow()) return;
         try {
             String id = ViewerCardDetails.targetId(name);
-            if (!"".equals(id)) paintName(name, id != null ? id : idOf(name.getText().toString()));
+            if ("".equals(id)) return;
+            if (id == null) id = idOf(name.getText().toString());
+            String resolved = paintName(name, id);
+            if (id == null && resolved != null) {
+                noteUser(name.getText(), resolved);
+                name.requestLayout(); // The badge and friend rows now have an ID too.
+            }
         } catch (Throwable t) {
             Log.w(TAG, "refresh card name failed", t);
         }
@@ -172,12 +137,9 @@ public final class CardCosmetics {
             if ("".equals(id)) return;
             if (id == null) id = idOf(name.getText().toString());
             if (cardName.get() != name) cardName = new WeakReference<>(name);
-            paintName(name, id);
-            if (!wanted()) return;
-            if (id == null) {
-                lookup(name.getText().toString(), root);
-                return;
-            }
+            id = paintName(name, id);
+            if (!ChatSettings.isRteBadgesEnabled() && !ChatSettings.isNickPaintsEnabled()) return;
+            if (id == null) return;
             if (cardRoot.get() != root) cardRoot = new WeakReference<>(root);
             if (!id.equals(root.getTag(BADGE_TAG_KEY))) {
                 root.setTag(BADGE_TAG_KEY, id);
@@ -284,36 +246,46 @@ public final class CardCosmetics {
         }
     }
 
-    static void paintName(TextView name, String id) {
+    static String paintName(TextView name, String id) {
         CharSequence text = name.getText();
-        if (text.length() == 0) return;
+        if (text.length() == 0) return id;
         Spanned spans = text instanceof Spanned ? (Spanned) text : null;
         NickPaint.Span[] old = spans == null ? null : spans.getSpans(0, text.length(), NickPaint.Span.class);
         NickPaint.Span current = old == null || old.length == 0 ? null : old[0];
-        NickPaint.Span replacement;
-        if (ViewerCardDetails.svagaRoom(name)) {
-            SvagaChat.update(false);
-            String login = SvagaChat.login(ViewerCardDetails.targetLogin(name));
-            if (login.isEmpty()) login = ChatDecor.loginFor(text.toString());
-            int color = name.getCurrentTextColor();
-            if (spans != null) {
-                ForegroundColorSpan[] colors = spans.getSpans(0, text.length(), ForegroundColorSpan.class);
-                if (colors.length > 0) color = colors[0].getForegroundColor();
-            }
-            replacement = SvagaChat.resolveName(login, id, current, color);
-        } else {
-            NickPaint paint = ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getPaint(id) : null;
-            replacement = SvagaChat.fallbackPaint(paint, current);
+        TwitchColors.Ink ink = TwitchColors.ink(spans, 0, text.length());
+        boolean svaga = ViewerCardDetails.svagaRoom(name);
+        if (svaga) SvagaChat.update(false);
+        String login = SvagaChat.login(ViewerCardDetails.targetLogin(name));
+        if (login.isEmpty()) login = ChatDecor.loginFor(text.toString());
+        int color = ChatDecor.colorFor(login, id);
+        TwitchColors profile = TwitchColors.find(login, id,
+                id == null || color == 0 && (!svaga || SvagaChat.needsColor(login)));
+        if (profile != null) {
+            if (profile.color != 0) color = profile.color;
+            if (id == null) id = profile.id;
+            if (!profile.login.isEmpty()) login = profile.login;
         }
-        if (replacement == current && (current == null || old.length == 1
-                && spans.getSpanStart(current) == 0 && spans.getSpanEnd(current) == text.length())) return;
+        int base = name.getCurrentTextColor();
+        if (color == 0 && spans != null) {
+            for (ForegroundColorSpan span : spans.getSpans(0, text.length(), ForegroundColorSpan.class)) {
+                if (span != ink) { base = span.getForegroundColor(); break; }
+            }
+        }
+        NickPaint.Span replacement = SvagaChat.resolveName(login, id, current, color == 0 ? base : color, svaga);
+        int plain = replacement == null ? color : 0;
+        if (replacement == current && plain == (ink == null ? 0 : ink.getForegroundColor())
+                && (current == null || old.length == 1 && spans.getSpanStart(current) == 0
+                && spans.getSpanEnd(current) == text.length())) return id;
         SpannableString painted = new SpannableString(text);
+        if (ink != null) painted.removeSpan(ink);
+        if (plain != 0) painted.setSpan(new TwitchColors.Ink(plain), 0, painted.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (old != null) for (NickPaint.Span span : old) painted.removeSpan(span);
         if (replacement != null) {
             painted.setSpan(replacement, 0, painted.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             replacement.attach(name);
         }
         name.setText(painted);
+        return id;
     }
 
     /** Only the selected user's displayBadges in the selected channel; an empty array is a valid result. */

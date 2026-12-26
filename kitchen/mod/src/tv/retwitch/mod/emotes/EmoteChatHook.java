@@ -1113,7 +1113,8 @@ public final class EmoteChatHook {
      */
     public static void requestRefresh() {
         try {
-            if (!isAnythingEnabled() && !ChatSettings.isRteBadgesEnabled() && !SvagaChat.active()) {
+            if (!isAnythingEnabled() && !ChatSettings.isRteBadgesEnabled() && !SvagaChat.active()
+                    && !tv.retwitch.mod.Toggles.on(tv.retwitch.mod.Toggles.COLORED_MENTIONS)) {
                 return;
             }
             // Schedule-if-not-already-pending (fixed cadence), NOT remove+reschedule:

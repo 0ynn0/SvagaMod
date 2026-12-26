@@ -305,7 +305,7 @@ public final class RteBadgeStore {
                     // Rows built while it loaded hold a pending span (NickPaint.Span#pending).
                     EmoteChatHook.redrawPaintedRows();
                     // A mention may still have only Twitch text and no paint span to invalidate.
-                    if (SvagaChat.active()) EmoteChatHook.requestRefresh();
+                    if (tv.retwitch.mod.Toggles.on(tv.retwitch.mod.Toggles.COLORED_MENTIONS)) EmoteChatHook.requestRefresh();
                 }
             }
         } catch (Throwable t) {

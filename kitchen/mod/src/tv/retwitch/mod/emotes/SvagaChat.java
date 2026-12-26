@@ -138,10 +138,11 @@ public final class SvagaChat {
         final String login;
         final NickPaint.Span fallback;
         final int color;
-        final boolean mention;
+        final boolean mention, svaga;
         final String userId;
 
-        Name(String login, NickPaint.Span fallback, int color, boolean mention, String userId) {
+        Name(String login, NickPaint.Span fallback, int color, boolean mention, String userId, boolean svaga) {
+            this.svaga = svaga;
             this.mention = mention;
             this.userId = userId;
             this.login = login;
@@ -153,25 +154,28 @@ public final class SvagaChat {
     static void mark(SpannableStringBuilder out, String login, int start, int end, int color) {
         update(false);
         NickPaint.Span[] paints = out.getSpans(start, end, NickPaint.Span.class);
-        out.setSpan(new Name(login, paints.length == 0 ? null : paints[0], color, false, null), start, end,
+        out.setSpan(new Name(login, paints.length == 0 ? null : paints[0], color, false, null, true), start, end,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    static void markMention(SpannableStringBuilder out, String login, String userId, int start, int end, int color) {
-        update(false);
-        out.setSpan(new Name(login, null, color, true, userId), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    static void markMention(SpannableStringBuilder out, String login, String userId, int start, int end, int color, boolean svaga) {
+        if (svaga) update(false);
+        out.setSpan(new Name(login, null, color, true, userId, svaga), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    static boolean needsColor(String login) {
+        Viewer viewer = ChatSettings.svagaNames() ? viewers.get(login) : null;
+        NickPaint paint = viewer == null ? null : viewer.paint;
+        return paint == null || paint.color == 0 && paint.colors == null && paint.imageUrl == null;
     }
 
     /** Mentions and card titles share the same priority, even when the snapshot arrives late. */
-    static NickPaint.Span resolveName(String login, String userId, NickPaint.Span current, int color) {
-        Viewer viewer = ChatSettings.svagaNames() ? viewers.get(login) : null;
+    static NickPaint.Span resolveName(String login, String userId, NickPaint.Span current, int color, boolean svaga) {
+        Viewer viewer = svaga && ChatSettings.svagaNames() ? viewers.get(login) : null;
         NickPaint.Span styled = resolve(viewer, current, null, color);
-        if (styled != null && (viewer.paint != null || styled.type != null)) return styled;
-        NickPaint paint = ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getSevenTvPaint(userId) : null;
-        return fallbackPaint(paint, current);
-    }
-
-    static NickPaint.Span fallbackPaint(NickPaint paint, NickPaint.Span current) {
+        if (styled != null) return styled;
+        if (userId == null || !ChatSettings.isNickPaintsEnabled()) return null;
+        NickPaint paint = svaga ? RteBadgeStore.getSevenTvPaint(userId) : RteBadgeStore.getPaint(userId);
         if (paint == null) return null;
         return current != null && current.shows(paint) ? current : new NickPaint.Span(paint);
     }
@@ -183,11 +187,25 @@ public final class SvagaChat {
             if (a < 0 || a >= b) continue;
             NickPaint.Span[] old = source.getSpans(a, b, NickPaint.Span.class);
             NickPaint.Span current = old.length == 0 ? null : old[0];
+            String id = name.userId;
+            int color = name.color;
+            if (name.mention) {
+                if (color == 0) color = ChatDecor.colorFor(name.login, id);
+                TwitchColors profile = TwitchColors.find(name.login, id, color == 0 && (!name.svaga || needsColor(name.login)));
+                if (profile != null) {
+                    if (profile.color != 0) color = profile.color;
+                    if (id == null) id = profile.id;
+                }
+            }
             NickPaint.Span replacement = name.mention
-                    ? resolveName(name.login, name.userId, current, name.color)
-                    : resolve(ChatSettings.svagaNames() ? viewers.get(name.login) : null, current, name.fallback, name.color);
-            if (current == replacement) continue;
+                    ? resolveName(name.login, id, current, color, name.svaga)
+                    : resolve(ChatSettings.svagaNames() ? viewers.get(name.login) : null, current, name.fallback, color);
+            TwitchColors.Ink ink = name.mention ? TwitchColors.ink(source, a, b) : null;
+            int plain = name.mention && replacement == null ? color : 0;
+            if (current == replacement && plain == (ink == null ? 0 : ink.getForegroundColor())) continue;
             if (builder == null) builder = new SpannableStringBuilder(line);
+            if (ink != null) builder.removeSpan(ink);
+            if (plain != 0) builder.setSpan(new TwitchColors.Ink(plain), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (current != null) builder.removeSpan(current);
             if (replacement != null) builder.setSpan(replacement, a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
@@ -199,7 +217,7 @@ public final class SvagaChat {
         Typeface type = font(viewer.font);
         Drawable image = viewer.paint == null || viewer.paint.imageUrl == null ? null
                 : EmoteImageCache.getPreviewIfReady(viewer.paint.imageUrl, 32, 256, false);
-        if (current != null && current.viewer == viewer && current.type == type && current.image == image) return current;
+        if (current != null && current.viewer == viewer && current.type == type && current.image == image && current.color == color) return current;
         return new NickPaint.Span(viewer, type, image, color);
     }
 

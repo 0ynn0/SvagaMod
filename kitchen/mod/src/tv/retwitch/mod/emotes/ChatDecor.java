@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import tv.retwitch.mod.ChatSettings;
 import tv.retwitch.mod.CrashReporter;
 import tv.retwitch.mod.Toggles;
 
@@ -75,13 +74,14 @@ public final class ChatDecor {
         try {
             boolean colorAction = Toggles.on(Toggles.COLORED_ME);
             boolean colorMentions = Toggles.on(Toggles.COLORED_MENTIONS);
-            if (!colorAction && !colorMentions || message == null) {
+            boolean svaga = SvagaChat.active();
+            if ((!colorAction && !colorMentions && !svaga) || message == null) {
                 return message;
             }
             Spanned from = sender instanceof Spanned ? (Spanned) sender : new SpannableString("");
             ForegroundColorSpan[] colors = from.getSpans(0, from.length(), ForegroundColorSpan.class);
             int color = colors.length > 0 ? colors[0].getForegroundColor() : 0;
-            if (colorMentions && colors.length > 0 && model != null) {
+            if ((colorMentions || svaga) && colors.length > 0 && model != null) {
                 learn(model, color, from.subSequence(from.getSpanStart(colors[0]), from.getSpanEnd(colors[0])).toString());
             }
             SpannableStringBuilder out = null;
@@ -91,23 +91,20 @@ public final class ChatDecor {
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE | LOWEST);
             }
             if (colorMentions) {
-                boolean svaga = SvagaChat.active();
                 Matcher matcher = MENTION.matcher(message);
                 boolean marked = false;
                 while (matcher.find()) {
                     String token = matcher.group(1);
                     User user = user(token);
-                    String login = svaga ? loginFor(token, user) : "";
+                    String login = loginFor(token, user);
                     if (user == null && login.isEmpty()) continue;
                     if (out == null) out = new SpannableStringBuilder(message);
                     if (user != null) {
-                        paint(out, matcher.start(), matcher.end(), user, !svaga);
+                        out.setSpan(new StyleSpan(Typeface.BOLD), matcher.start(), matcher.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
-                    if (svaga) {
-                        SvagaChat.markMention(out, login, user == null ? null : user.id,
-                                matcher.start(), matcher.end(), user == null ? 0 : user.color);
-                        marked = true;
-                    }
+                    SvagaChat.markMention(out, login, user == null ? null : user.id,
+                            matcher.start(), matcher.end(), user == null ? 0 : user.color, svaga);
+                    marked = true;
                 }
                 if (marked) SvagaChat.refresh(out, out);
             }
@@ -116,15 +113,6 @@ public final class ChatDecor {
             Log.w(TAG, "onSpanGroup failed", t);
             CrashReporter.report(TAG, "onSpanGroup failed", t);
             return message;
-        }
-    }
-
-    private static void paint(SpannableStringBuilder out, int start, int end, User user, boolean includePaint) {
-        out.setSpan(new ForegroundColorSpan(user.color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        out.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        NickPaint nick = includePaint && user.id != null && ChatSettings.isNickPaintsEnabled() ? RteBadgeStore.getPaint(user.id) : null;
-        if (nick != null) {
-            out.setSpan(new NickPaint.Span(nick), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 
@@ -145,6 +133,11 @@ public final class ChatDecor {
         synchronized (USERS) {
             for (String alias : aliases) USERS.put(alias, user);
         }
+    }
+
+    static int colorFor(String login, String id) {
+        User user = user(login);
+        return user != null && (id == null || id.equals(user.id)) ? user.color : 0;
     }
 
     static String loginFor(String name) {

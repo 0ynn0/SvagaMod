@@ -1,6 +1,8 @@
 package tv.retwitch.mod.emotes;
 
 import android.app.Activity;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -79,6 +81,13 @@ public class StylePriorityCheck {
 
     @After public void cleanup() {
         seven.remove("31337");
+        Map<String,?> cache = ReflectionHelpers.getStaticField(TwitchColors.class,"cache");
+        cache.clear();
+        java.util.Set<?> pending = ReflectionHelpers.getStaticField(TwitchColors.class,"pending");
+        pending.clear();
+        ReflectionHelpers.setStaticField(TwitchColors.class,"busy",false);
+        Map<String,Typeface> fonts = ReflectionHelpers.getStaticField(SvagaChat.class,"fonts");
+        fonts.remove("Test Font");
         ReflectionHelpers.setStaticField(SvagaChat.class,"viewers",Collections.emptyMap());
         ReflectionHelpers.setStaticField(SvagaChat.class,"next",0L);
         ReflectionHelpers.setStaticField(ChannelTracker.class,"currentChannelId",null);
@@ -196,5 +205,119 @@ public class StylePriorityCheck {
         CardCosmetics.apply(activity,root);
         assertNull(span(title.getText(),"Viewer"));
         assertNull(span(ChatDecor.onSpanGroup("sender:", "", "@Unseen"),"@Unseen"));
+    }
+
+    private void fontOnly() throws Exception {
+        Map<String,Typeface> fonts = ReflectionHelpers.getStaticField(SvagaChat.class,"fonts");
+        fonts.put("Test Font",Typeface.MONOSPACE);
+        JSONObject data = new JSONObject("{font_presets:{'10':{font_family:'Test Font'}},"
+                + "viewers:{viewer:{font_preset_id:10,name_color:null,name_gradient:null,"
+                + "name_css:'font-family: Test Font; font-size: 1.2em;'}}}");
+        ReflectionHelpers.setStaticField(SvagaChat.class,"viewers",SvagaChat.parse(data));
+    }
+
+    private void assertFontColor(CharSequence text, String token, int color) {
+        NickPaint.Span nick = span(text, token);
+        assertNotNull(nick);
+        Paint base = new Paint();
+        base.setColor(0xffaaaaaa);
+        Paint styled = ReflectionHelpers.callInstanceMethod(nick, "styled",
+                ReflectionHelpers.ClassParameter.from(Paint.class,base));
+        assertEquals(color, styled.getColor());
+        assertSame(Typeface.MONOSPACE, styled.getTypeface());
+        assertEquals(0xffaaaaaa, base.getColor());
+    }
+
+    private int plainColor(CharSequence text) {
+        assertTrue(text instanceof Spanned);
+        TwitchColors.Ink ink = TwitchColors.ink((Spanned)text,0,text.length());
+        assertNotNull(ink);
+        return ink.getForegroundColor();
+    }
+
+    @Test public void fontOnlyKeepsTwitchColorInSenderMentionAndCard() throws Exception {
+        fontOnly();
+        assertFontColor(ChatCosmetics.paintName(label("Viewer")),"Viewer",0xff998811);
+        ChatDecor.noteSender(new Sender());
+        CharSequence line = ChatDecor.onSpanGroup(label("Зритель"),"", "@Viewer");
+        assertFontColor(line,"@Viewer",0xff998811);
+        title.setText("Зритель");
+        ViewerCardDetails.bind(new Fragment(),root,"","");
+        CardCosmetics.apply(activity,root);
+        assertFontColor(title.getText(),"Зритель",0xff998811);
+    }
+
+    @Test public void lateTwitchColorRefreshesFontWithoutLosingIt() throws Exception {
+        fontOnly();
+        title.setText("Зритель");
+        ViewerCardDetails.bind(new Fragment(),root,"","");
+        CardCosmetics.apply(activity,root);
+        Spanned line = (Spanned)ChatDecor.onSpanGroup("sender:", "", "@ViEwEr");
+        TwitchColors.complete(Collections.singletonList("viewer"), new JSONObject(
+                "{u0:{id:'31337',login:'viewer',chatColor:'#129BE6'}}"));
+        CardCosmetics.refreshName();
+        assertFontColor(title.getText(),"Зритель",0xff129be6);
+        Spanned updated = SvagaChat.refresh(line,null);
+        assertFontColor(updated,"@ViEwEr",0xff129be6);
+        assertNull(SvagaChat.refresh(updated,null));
+        CharSequence before = title.getText();
+        CardCosmetics.refreshName();
+        assertSame(before,title.getText());
+    }
+
+    @Test public void nativeOnlyColorWorksWithoutPaintOrMentionSettingsOnCard() {
+        ChatSettings.setNickPaintsEnabled(activity,false);
+        activity.getSharedPreferences("retwitch_toggles",0).edit().putBoolean("colored_mentions",false).commit();
+        CardCosmetics.noteUser("Зритель","31337","#C02489");
+        title.setText("Зритель");
+        ViewerCardDetails.bind(new Fragment(),root,"","");
+        CardCosmetics.apply(activity,root);
+        assertEquals(0xffc02489,plainColor(title.getText()));
+        CardCosmetics.noteUser("Зритель","31337","#00AA11");
+        CardCosmetics.refreshName();
+        assertEquals(0xff00aa11,plainColor(title.getText()));
+        title.setText("Different");
+        CardCosmetics.paintName(title,"98765");
+        assertNull(span(title.getText(),"Different"));
+        assertFalse(title.getText() instanceof Spanned &&
+                TwitchColors.ink((Spanned)title.getText(),0,title.length()) != null);
+    }
+
+    @Test public void nativeOnlyMentionLoadsColorWithoutPriorMessage() throws Exception {
+        ChatSettings.setNickPaintsEnabled(activity,false);
+        SpannableString message = new SpannableString("@Unseen");
+        message.setSpan(click,0,message.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        Spanned line = (Spanned) ChatDecor.onSpanGroup("sender:", "", message);
+        TwitchColors.complete(Collections.singletonList("unseen"),new JSONObject(
+                "{u0:{id:'12345',login:'unseen',chatColor:'#00BB55'}}"));
+        Spanned updated = SvagaChat.refresh(line,null);
+        assertEquals(0xff00bb55,plainColor(updated));
+        assertEquals(0,updated.getSpanStart(click));
+        assertEquals(message.length(),updated.getSpanEnd(click));
+        assertNull(SvagaChat.refresh(updated,null));
+        title.setText("Unseen");
+        CardCosmetics.apply(activity,root);
+        assertEquals(0xff00bb55,plainColor(title.getText()));
+    }
+
+    @Test public void profileCannotOverrideLiveColorOrDifferentAccount() throws Exception {
+        TwitchColors.live("31337","viewer","#ffaabb");
+        TwitchColors.complete(java.util.Arrays.asList("viewer","#31338"), new JSONObject(
+                "{u0:{id:'31337',login:'viewer',chatColor:'#ffeeee'},u1:{id:'99',login:'other',chatColor:'#ffffff'}}"));
+        assertEquals(0xffffaabb,TwitchColors.find("viewer","31337",false).color);
+        assertEquals(0,TwitchColors.find("viewer","31338",false).color);
+        assertNull(TwitchColors.find("other",null,false));
+    }
+
+    @Test public void nativeOnlyColorInAnotherRoomDoesNotApplySvaga() throws Exception {
+        snapshot();
+        ReflectionHelpers.setStaticField(ChannelTracker.class,"currentChannelId","1234");
+        ChatSettings.setNickPaintsEnabled(activity,false);
+        TwitchColors.live("31337","viewer","#119966");
+        title.setText("Viewer");
+        CardCosmetics.apply(activity,root);
+        assertEquals(0xff119966,plainColor(title.getText()));
+        assertEquals(0xff119966,plainColor(ChatDecor.onSpanGroup("sender:", "", "@Viewer")));
+        assertNull(span(title.getText(),"Viewer"));
     }
 }
