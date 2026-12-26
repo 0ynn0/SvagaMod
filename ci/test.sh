@@ -4,14 +4,24 @@ CI_DIR=$(cd "$(dirname "$0")" && pwd)
 K=$(cd "$1/kitchen" && pwd)
 R=$(mktemp -d)
 central=https://repo.maven.apache.org/maven2
+mirror=https://maven-central.storage-download.googleapis.com/maven2
 fetch() {
-  curl --fail --location --silent --show-error --retry 3 "$1" -o "$R/$2"
-  echo "$3  $R/$2" | sha256sum --check
+  local path=$1 output=$2 digest=$3
+  # Large Robolectric downloads can hit a multi-hour Retry-After on shared runners.
+  if ! curl -fsSL --connect-timeout 15 --max-time 180 "$central/$path" -o "$output"; then
+    echo "Trying the Google mirror of Maven Central for $path"
+    curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-max-time 240 "$mirror/$path" -o "$output"
+  fi
+  echo "$digest  $output" | sha256sum --check
 }
-fetch "$central/org/json/json/20250517/json-20250517.jar" json.jar 3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796
+fetch org/json/json/20250517/json-20250517.jar "$R/json.jar" 3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796
 android=android-all-instrumented-15-robolectric-12650502-i7.jar
-fetch "$central/org/robolectric/android-all-instrumented/15-robolectric-12650502-i7/$android" "$android" 33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f
-mvn -B -ntp -f "$CI_DIR/pom.xml" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath "-Dmdep.outputFile=$R/cp"
+fetch "org/robolectric/android-all-instrumented/15-robolectric-12650502-i7/$android" "$R/$android" 33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f
+# Stage the other large JAR in the job's temporary Maven repository.
+native=org/robolectric/nativeruntime-dist-compat/1.0.16/nativeruntime-dist-compat-1.0.16.jar
+mkdir -p "$(dirname "$R/m2/$native")"
+fetch "$native" "$R/m2/$native" 2f4e879b00eed634d0e43353ecff80db4d5ce24b3b213d1e6053cb21b0ced10f
+mvn -B -ntp "-Dmaven.repo.local=$R/m2" -f "$CI_DIR/pom.xml" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath "-Dmdep.outputFile=$R/cp"
 IFS=: read -r -a deps < <(cat "$R/cp"; echo)
 for file in "${deps[@]}"; do
   if [[ "$file" == *.aar ]]; then
