@@ -13,7 +13,10 @@ UPSTREAM = "reyohoho/ReTwitch-src"
 FORK = "0ynn0/SvagaMod"
 BASE = "0.5.66-beta"
 MIN_CODE = 3200007
-REVISION = (18, 2)  # minor, patch
+BUILD_INFO = Path(__file__).resolve().parents[1] / "kitchen/mod/src/tv/retwitch/mod/BuildInfo.java"
+revision, = re.findall(r'public static final String VERSION_NAME = "0\.([1-9][0-9]*)\.([0-9]+)";',
+                       BUILD_INFO.read_text())
+REVISION = tuple(map(int, revision))
 PATCH = r"(0|[1-9][0-9]{0,8})"
 
 
@@ -164,7 +167,9 @@ def publish():
     if code < current["minimum"]:
         raise ValueError("Android downgrade")
     notes = f"SvagaMod {mod} · Свага+\n\nReTwitch: {name}"
-    gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", os.environ["GITHUB_SHA"],
+    from overlay import publish_sources
+    target = publish_sources(name, current["digest"])
+    gh("release", "create", tag, *assets, "--repo", FORK, "--draft", "--target", target,
        "--title", tag, "--notes", notes)
     drafts = api(FORK + "/releases?per_page=100")
     draft, = [d for d in drafts if d["tag_name"] == tag and d["draft"]]

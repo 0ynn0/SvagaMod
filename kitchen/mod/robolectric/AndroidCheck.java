@@ -18,6 +18,7 @@ public class AndroidCheck {
  }
  @Test public void spans() throws Exception { SvagaSpanSelfCheck.main(null); }
  @Test public void twitchEmotes() throws Exception { EmoteSpanSelfCheck.main(null); }
+ @Test public void theatreRoutes() { RnTheatreHookSelfCheck.main(null); }
  @Test public void channels() throws Exception { ChannelTrackerSelfCheck.main(null); }
  @Test public void hub() throws Exception {
   android.app.Activity a=Robolectric.buildActivity(android.app.Activity.class).setup().get();

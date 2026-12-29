@@ -133,12 +133,20 @@ class TestRelease(unittest.TestCase):
         marker = b"private static final String[][] ENTRIES = {\n"
         theirs = marker+b'            {"0.5.67-beta", "changed"},\n            {"0.5.66-beta",'
         ours = marker+b'            {"0.5.66-beta-svaga4", "fork"},\n            {"0.5.66-beta",'
-        result = merge(MOD+"Changelog.java", b"", ours, theirs, "0.5.67-beta")
+        base = marker+b'            {"0.5.66-beta",'
+        result = merge(MOD+"Changelog.java", base, ours, theirs, "0.5.67-beta")
         self.assertIn(b"changed", result)
         self.assertIn(b"fork", result)
         self.assertNotIn(b"olesha", result.split(b"changed")[0].lower())
 
-    def test_publish_only_verified_assets(self):
+        updated = theirs.replace(marker, marker+b'            {"0.5.68-beta", "changed again"},\n')
+        with patch.dict(os.environ, MOD_VERSION="0.12.0"):
+            merged = merge(MOD+"Changelog.java", theirs, result, updated, "0.5.68-beta")
+        for entry in (b"0.11.0", b"0.12.0", b"fork", b'"0.5.66-beta"', b"changed again"):
+            self.assertEqual(merged.count(entry), 1)
+
+    @patch("overlay.publish_sources", return_value="c"*40)
+    def test_publish_only_verified_assets(self, sync):
         target = "0.5.67-beta"
         env = dict(GITHUB_REPOSITORY=r.FORK, GITHUB_REF="refs/heads/svagamod",
                    GITHUB_SHA="a"*40, MOD_VERSION="0.11.0", VERSION=target, DIGEST="b"*64)
@@ -159,6 +167,8 @@ class TestRelease(unittest.TestCase):
                     r.publish()
                 self.assertEqual(gh.call_count,1)
                 self.assertIn("--draft", gh.call_args.args)
+                sync.assert_called_once_with(target, current["digest"])
+                self.assertEqual(gh.call_args.args[gh.call_args.args.index("--target")+1], sync.return_value)
                 notes = gh.call_args.args[gh.call_args.args.index("--notes") + 1]
                 self.assertEqual(notes.splitlines()[0], "SvagaMod 0.11.0 · Свага+")
                 self.assertEqual(notes, f"SvagaMod 0.11.0 · Свага+\n\nReTwitch: {target}")

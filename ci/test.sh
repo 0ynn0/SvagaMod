@@ -37,7 +37,7 @@ java -ea -cp "$CP" tv.retwitch.mod.emotes.SvagaSelfCheck
 java -cp "$CP" tv.retwitch.mod.TributeGiftLinksSelfCheck script | node --experimental-vm-modules "$CI_DIR/tribute.cjs"
 for file in "${sources[@]}"; do
   case "$file" in
-    *SvagaSelfCheck.java|*SvagaSpanSelfCheck.java|*EmoteSpanSelfCheck.java|*ChannelTrackerSelfCheck.java) continue ;;
+    *SvagaSelfCheck.java|*SvagaSpanSelfCheck.java|*EmoteSpanSelfCheck.java|*ChannelTrackerSelfCheck.java|*RnTheatreHookSelfCheck.java) continue ;;
     *SelfCheck.java) ;;
     *) continue ;;
   esac
