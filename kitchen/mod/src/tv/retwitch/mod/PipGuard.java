@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.PowerManager;
 import android.util.Log;
 
 /**
@@ -42,6 +43,18 @@ public final class PipGuard {
     private static volatile boolean reported;
 
     private PipGuard() {
+    }
+
+    /** A sleeping device hides PiP without dismissing it. Let Twitch apply its normal audio policy. */
+    public static boolean blocksBackgroundAudio(Activity activity) {
+        try {
+            if (!activity.isInPictureInPictureMode() || activity.isFinishing() || activity.isDestroyed()) return true;
+            PowerManager power = activity.getSystemService(PowerManager.class);
+            return power == null || power.isInteractive();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not check PiP screen state", e);
+            return true;
+        }
     }
 
     /** The browser can cover Twitch before Android's automatic PiP transition starts. */

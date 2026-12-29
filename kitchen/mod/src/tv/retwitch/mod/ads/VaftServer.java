@@ -428,10 +428,18 @@ public final class VaftServer {
             String built = SubVods.master(route.subVodId);
             if (built != null) {
                 VaftLog.log("vod " + route.subVodId + ": usher HTTP " + usher.code + ", master from the CDN");
-                return new Upstream(200, route.audioMarksId != null ? built : rewriteMaster(built, "vod"));
+                return new Upstream(200, masterFromCdn(route.audioMarksId, built));
             }
         }
         return usher;
+    }
+
+    static String masterFromCdn(String audioMarksId, String built) throws IOException {
+        return rewriteMaster(built, audioMasterKind(audioMarksId));
+    }
+
+    static String audioMasterKind(String audioMarksId) {
+        return audioMarksId != null ? "sound-" + audioMarksId : "vod";
     }
 
     private static void notifyProxyFailed() {

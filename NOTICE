@@ -66,6 +66,9 @@ Vendored and adapted code
 - Sub-only VODs (ads/SubVods): adapted from besuper/TwitchNoSub, Apache-2.0.
 - Proxy request format: the TTV LOL convention from younesaassila/ttv-lol-pro,
   GPL-3.0.
+- PiP background audio when the screen turns off (PipGuard and
+  kitchen/retwitch-patches/src/PipBackgroundAudioPatch.kt): adapted from
+  pepeg1ch/ReSvaga, GPL-3.0, commit c450c2db605296876559ff5987a9240d11b0e3d5.
 
 Studied for their approach: sabopura/sabopura-morphe-patches,
 jordanwoodson/lurk-morphe-patches, Overhypedcat/overhypedcat-twitch-patches

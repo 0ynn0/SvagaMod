@@ -9,15 +9,17 @@ package tv.retwitch.mod.ads;
  */
 public final class PlaylistSelfCheck {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         String profile = VaftServer.masterRequestProfile("https://proxy.invalid/master?token="
                 + "%7B%22player_type%22%3A%22mobile_player%22%2C%22user_id%22%3A%22secret-user%22%7D"
                 + "&auth=secret-auth&sig=secret-sig&play_session_id=secret-session&supported_codecs=h264&allow_source=true");
-        assert profile.contains("player_type=mobile_player") && profile.contains("supported_codecs=h264");
+        assert profile.contains("player_type=mobile_player") && profile.contains("supported_codecs=h264") : profile;
         assert VaftServer.masterRequestProfile("https://proxy.invalid/master?token="
                 + "%7B%22player_type%22%3A%22android_pip%22%7D").contains("player_type=android_pip");
         assert !profile.contains("secret") && !profile.contains("user_id") && !profile.contains("auth");
         assert !VaftServer.masterRequestProfile("https://x/?token=%7B%22player_type%22%3A%22bad%20value%22%7D").contains("bad");
+        assert "sound-2971127796".equals(VaftServer.audioMasterKind("2971127796"));
+        assert "vod".equals(VaftServer.audioMasterKind(null));
         assert "[160, 360]".equals(VaftServer.masterVideoHeights("#EXTM3U\r\n"
                 + "#EXT-X-STREAM-INF:RESOLUTION=640x360,CODECS=\"a,b\"\r\nhttps://example.invalid/360?private=1\n"
                 + "#EXT-X-STREAM-INF:RESOLUTION=284x160\n160.m3u8\n#EXT-X-STREAM-INF:RESOLUTION=640x360\n"

@@ -65,7 +65,7 @@ final class VodSeekMarks extends Drawable {
     static void attach(SeekBar bar, String id) {
         VodSeekMarks old = active.get();
         if (old == null && bar == null) return;
-        if (old != null && old.bar == bar && old.id.equals(id)) {
+        if (old != null && old.bar == bar && (old.id == null ? id == null : old.id.equals(id))) {
             old.setBounds(0, 0, bar.getWidth(), bar.getHeight());
             return;
         }

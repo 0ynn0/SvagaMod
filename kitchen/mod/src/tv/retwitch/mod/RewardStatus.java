@@ -13,16 +13,16 @@ import android.view.View;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
-import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
@@ -36,7 +36,8 @@ import okhttp3.Response;
 /**
  * A cooldown timer or a cross over a channel points reward's icon. Twitch's card ignores both, its reward
  * model ({@code CommunityPointsReward$Custom}) is read on tap only. The model's stock is right, but its
- * cooldown comes from PubSub alone: the app's reward query doesn't ask for it, so it's fetched here.
+ * cooldown comes from PubSub alone. The model also lacks the viewer's per-stream redemption count.
+ * Fetch both for the whole grid, including rewards that are still in stock for other viewers.
  */
 public final class RewardStatus {
 
@@ -44,22 +45,23 @@ public final class RewardStatus {
     private static final int OVERLAY_KEY = 0x7e700d69;
     private static final String GQL = "https://gql.twitch.tv/gql";
     private static final String CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp";
-    private static final String QUERY = "query($id:ID!){user(id:$id){channel{communityPointsSettings"
-            + "{customRewards{id isInStock cooldownExpiresAt}}}}}";
+    private static final String REWARDS = "communityPointsSettings{customRewards{id isInStock cooldownExpiresAt}}";
+    private static final String VIEWER = " self{communityPoints{userRedemptions{userRedemptionsCurrentStream"
+            + " reward{id maxPerUserPerStreamSetting{isEnabled maxPerUserPerStream}}}}}";
     private static final long REFRESH_MS = 30_000;
-    private static final long AVAILABLE = 0;
-    private static final long OUT_OF_STOCK = -1;
 
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** Open cards, to repaint when the answer comes. Main thread. */
     private static final Set<Tick> TICKS = Collections.newSetFromMap(new WeakHashMap<>());
-    /** Reward id: cooldown end in epoch ms, {@link #AVAILABLE} or {@link #OUT_OF_STOCK}. */
-    private static Map<String, Long> rewards = Collections.emptyMap();
-    private static String channel;
-    private static long loadedAt;
+    private static final Runnable REFRESH = RewardStatus::load;
+    private static RewardAvailability rewards = RewardAvailability.EMPTY;
+    private static int generation;
     private static boolean loading;
+    private static long loadedAt;
+    private static String channel;
+    private static String viewer;
 
     private RewardStatus() {
     }
@@ -77,82 +79,103 @@ public final class RewardStatus {
                 return;
             }
             Tick tick = (Tick) card.getTag(OVERLAY_KEY);
-            Object reward = Toggles.on(Toggles.REWARD_STATUS) ? unavailable(row) : null;
+            Object reward = Toggles.on(Toggles.REWARD_STATUS) ? customReward(row) : null;
+            boolean inStock = reward != null && (boolean) reward.getClass().getMethod("isInStock").invoke(reward);
+            if (inStock && TwitchAuth.getAuthToken().isEmpty()) reward = null;
             if (tick == null) {
                 if (reward == null) {
                     return;
                 }
                 tick = new Tick(overlay(card));
                 card.setTag(OVERLAY_KEY, tick);
-                TICKS.add(tick);
+                tick.label.addOnAttachStateChangeListener(tick);
             }
             tick.rewardId = reward == null ? null : (String) reward.getClass().getMethod("getId").invoke(reward);
-            String expiry = reward == null ? null
+            tick.inStock = inStock;
+            String expiry = reward == null || inStock ? null
                     : (String) reward.getClass().getMethod("getCoolDownExpiration").invoke(reward);
-            tick.cooldown = expiry == null ? AVAILABLE : Instant.parse(expiry).toEpochMilli();
-            tick.show();
-            if (reward != null) {
-                load();
-            }
+            tick.cooldown = expiry == null ? 0 : Instant.parse(expiry).toEpochMilli();
+            tick.bind();
         } catch (Throwable t) {
             Log.w(TAG, "onBind failed", t);
             CrashReporter.report(TAG, "onBind failed", t);
         }
     }
 
-    /** The custom reward of this card if it's out of stock, else null. */
-    private static Object unavailable(Object row) throws Exception {
+    private static Object customReward(Object row) throws Exception {
         Object reward = value(row, Object.class);
-        boolean custom = reward != null && reward.getClass().getName().endsWith("CommunityPointsReward$Custom");
-        return custom && !(boolean) reward.getClass().getMethod("isInStock").invoke(reward) ? reward : null;
+        return reward != null && reward.getClass().getName().endsWith("CommunityPointsReward$Custom") ? reward : null;
+    }
+
+    /** Do not carry a viewer's limits into another account, channel or opening of the sheet. */
+    private static void reset() {
+        MAIN.removeCallbacks(REFRESH);
+        generation++;
+        loading = false;
+        loadedAt = 0;
+        rewards = RewardAvailability.EMPTY;
+        channel = null;
+        viewer = null;
     }
 
     private static void load() {
         String current = ChannelTracker.getCurrentChannelId();
-        if (current == null || loading
-                || current.equals(channel) && SystemClock.elapsedRealtime() - loadedAt < REFRESH_MS) {
+        String token = TwitchAuth.getAuthToken();
+        String account = token.isEmpty() ? "" : TwitchAuth.getUserId();
+        if (!Objects.equals(current, channel) || !account.equals(viewer)) {
+            reset();
+            channel = current;
+            viewer = account;
+            for (Tick tick : new ArrayList<>(TICKS)) tick.show();
+        }
+        if (current == null || loading || (loadedAt != 0 && SystemClock.elapsedRealtime() - loadedAt < REFRESH_MS)) {
             return;
         }
         loading = true;
+        int request = generation;
         new Thread(() -> {
-            Map<String, Long> loaded = null;
+            RewardAvailability loaded = null;
             try {
-                String body = new JSONObject().put("query", QUERY)
-                        .put("variables", new JSONObject().put("id", current)).toString();
-                Request request = new Request.Builder().url(GQL).header("Client-ID", CLIENT_ID)
-                        .post(RequestBody.create(MediaType.parse("application/json"), body)).build();
-                try (Response response = CLIENT.newCall(request).execute()) {
-                    loaded = parse(response.body().string());
-                }
+                loaded = fetch(current, token);
             } catch (Exception e) {
                 Log.w(TAG, "rewards not loaded: " + e);
             }
-            final Map<String, Long> result = loaded;
+            final RewardAvailability result = loaded;
             MAIN.post(() -> {
+                if (request != generation) return;
                 loading = false;
-                channel = current;
-                loadedAt = SystemClock.elapsedRealtime();
-                if (result != null) {
-                    rewards = result;
-                    for (Tick tick : new ArrayList<>(TICKS)) {
-                        tick.show();
-                    }
+                if (!current.equals(ChannelTracker.getCurrentChannelId()) || !token.equals(TwitchAuth.getAuthToken())) {
+                    reset();
+                } else {
+                    loadedAt = SystemClock.elapsedRealtime();
+                    if (result != null) rewards = result;
                 }
+                for (Tick tick : new ArrayList<>(TICKS)) tick.show();
             });
         }, TAG).start();
     }
 
-    private static Map<String, Long> parse(String json) throws Exception {
-        JSONArray list = new JSONObject(json).getJSONObject("data").getJSONObject("user").getJSONObject("channel")
-                .getJSONObject("communityPointsSettings").getJSONArray("customRewards");
-        Map<String, Long> result = new HashMap<>();
-        for (int i = 0; i < list.length(); i++) {
-            JSONObject reward = list.getJSONObject(i);
-            long status = reward.getBoolean("isInStock") ? AVAILABLE : reward.isNull("cooldownExpiresAt") ? OUT_OF_STOCK
-                    : Instant.parse(reward.getString("cooldownExpiresAt")).toEpochMilli();
-            result.put(reward.getString("id"), status);
+    private static RewardAvailability fetch(String current, String token) throws Exception {
+        boolean signedIn = !token.isEmpty();
+        String query = "query($id:ID!){user(id:$id){channel{" + REWARDS + (signedIn ? VIEWER : "") + "}}}";
+        String body = new JSONObject().put("query", query)
+                .put("variables", new JSONObject().put("id", current)).toString();
+        Request.Builder request = new Request.Builder().url(GQL).header("Client-ID", CLIENT_ID)
+                .post(RequestBody.create(MediaType.parse("application/json"), body));
+        if (signedIn) request.header("Authorization", "OAuth " + token);
+        try (Response response = CLIENT.newCall(request.build()).execute()) {
+            if (response.isSuccessful()) {
+                try {
+                    return RewardAvailability.parse(response.body().string());
+                } catch (JSONException e) {
+                    if (!signedIn) throw e;
+                }
+            } else if (!signedIn || (response.code() != 401 && response.code() != 403)) {
+                throw new IOException("HTTP " + response.code());
+            }
         }
-        return result;
+        // Keep public cooldowns working if Twitch rejects the session or the viewer fields.
+        return fetch(current, "");
     }
 
     /** The field of exactly this type, the holder's own or an inherited one. */
@@ -207,9 +230,10 @@ public final class RewardStatus {
                 : String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
-    private static final class Tick implements Runnable {
+    private static final class Tick implements Runnable, View.OnAttachStateChangeListener {
         final TextView label;
         String rewardId;
+        boolean inStock;
         /** From the model, set when PubSub told about it. */
         long cooldown;
         long until;
@@ -218,12 +242,33 @@ public final class RewardStatus {
             this.label = label;
         }
 
+        void bind() {
+            if (rewardId == null || !label.isAttachedToWindow()) {
+                onViewDetachedFromWindow(label);
+                label.setVisibility(View.GONE);
+                return;
+            }
+            TICKS.add(this);
+            show();
+            // Coalesce all cards bound in this frame into one lookup.
+            MAIN.removeCallbacks(REFRESH);
+            MAIN.post(REFRESH);
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            bind();
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            label.removeCallbacks(this);
+            if (TICKS.remove(this) && TICKS.isEmpty()) reset();
+        }
+
         /** Nothing until the answer: no cooldown in the model doesn't mean there is none. */
         void show() {
             label.removeCallbacks(this);
-            Long known = rewards.get(rewardId);
-            until = rewardId == null ? AVAILABLE : cooldown != AVAILABLE ? cooldown : known != null ? known : AVAILABLE;
-            if (until == OUT_OF_STOCK) {
+            until = rewards.status(rewardId, inStock, cooldown);
+            if (until == RewardAvailability.OUT_OF_STOCK) {
                 label.setText("❌");
                 label.setVisibility(View.VISIBLE);
             } else {

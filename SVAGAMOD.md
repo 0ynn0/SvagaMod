@@ -1,6 +1,6 @@
 # SvagaMod
 
-Неофициальная сборка на базе [ReTwitch 0.5.66-beta](https://github.com/reyohoho/ReTwitch-src/tree/46823922540c14bd5b69690226ad324b50d26439).
+Неофициальная сборка на базе [ReTwitch 0.5.70-beta](https://github.com/reyohoho/ReTwitch-src/tree/c170db0d7311cf3ada865aa04351abd3a15848e2).
 Интеграция реализована на Java по публичному протоколу Сваги+ и поведению
 [SvagaTV](https://github.com/NekitTOP4IK/svagatv/tree/9696cd8c8becbb6ed418fd5849f385ef921b7895).
 Сборка не связана с разработчиками этих приложений, Twitch или Сваги+.
@@ -75,7 +75,7 @@
 
 ## Сборка из релизного APK
 
-Нужны JDK 21, Python 3.10+, Android SDK Platform 35 и Build Tools 35.0.0. Укажите `ANDROID_HOME`. Используйте [релиз 0.5.66-beta](https://github.com/reyohoho/ReTwitch-src/releases/tag/v0.5.66-beta). Скрипт проверяет SHA-256 исходного APK, пересобирает модуль из исходников, сверяет ссылки из Twitch, заменяет classes8.dex и меняет идентификатор пакета и подпись приложения. В classes4.dex добавляются строки в штатный раздел «Мои настройки» чата, включая «Drops канала» с поддержкой темы Twitch. При изменении структуры этого меню сборка останавливается для проверки. Остальные шесть DEX сверяются побайтно с оригиналом.
+Нужны JDK 21, Python 3.10+, Android SDK Platform 35 и Build Tools 35.0.0. Укажите `ANDROID_HOME`. Используйте [релиз 0.5.70-beta](https://github.com/reyohoho/ReTwitch-src/releases/tag/v0.5.70-beta). Скрипт проверяет SHA-256 исходного APK, пересобирает модуль из исходников, сверяет ссылки из Twitch, заменяет classes8.dex и меняет идентификатор пакета и подпись приложения. В classes4.dex добавляются строки в штатный раздел «Мои настройки» чата, включая «Drops канала» с поддержкой темы Twitch. При изменении структуры этого меню сборка останавливается для проверки. Остальные шесть DEX сверяются побайтно с оригиналом.
 
 ```bash
 cd kitchen
@@ -88,7 +88,7 @@ if [ ! -f "$SVAGA_KEYSTORE" ]; then
     keytool -genkeypair -alias svaga -keyalg RSA -keysize 3072 -validity 10000 \
         -dname "CN=SvagaMod local build" -keystore "$SVAGA_KEYSTORE" -storepass:env SVAGA_PASSWORD
 fi
-python3 svaga_release.py /path/to/ReTwitch_0.5.66-beta.apk
+python3 svaga_release.py /path/to/ReTwitch_0.5.70-beta.apk
 unset SVAGA_PASSWORD
 ```
 

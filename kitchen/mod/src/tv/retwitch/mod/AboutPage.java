@@ -32,6 +32,7 @@ final class AboutPage {
                     "ryanbr/TwitchAdSolutions"},
             {"TwitchNoSub", "Записи для подписчиков", "Sub-only VODs", "Apache-2.0", "besuper/TwitchNoSub"},
             {"TTV LOL PRO", "Формат запросов к прокси", "Proxy request format", "GPL-3.0", "younesaassila/ttv-lol-pro"},
+            {"ReSvaga", "Фоновое аудио в PiP при выключенном экране", "Background audio in PiP with the screen off", "GPL-3.0", "pepeg1ch/ReSvaga"},
             {"uyu", "Разбор патчей и данмаку", "Study of patches and danmaku", "GPL-3.0", "bakwudo/uyu"},
             {"sabopura-morphe-patches", "Разбор патчей и данмаку", "Study of patches and danmaku", "GPL-3.0",
                     "sabopura/sabopura-morphe-patches"},

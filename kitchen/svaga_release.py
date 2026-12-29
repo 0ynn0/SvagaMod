@@ -1,4 +1,4 @@
-"""Build SvagaMod from the exact published 0.5.66-beta host, with a native chat preference."""
+"""Build SvagaMod from the exact published 0.5.70-beta host, with a native chat preference."""
 import hashlib
 import os
 from pathlib import Path
@@ -13,7 +13,7 @@ from kitchen.config import WORK_DIR, load_env
 from kitchen import deps
 from kitchen.mod_builder import build_mod_dex
 
-RELEASE_SHA = "08d7b1f341733d65c8d19e98bdd48bae85c2b760b82aa38ba293a1f51e59cbbe"
+RELEASE_SHA = "d8f06786ea13420aca0e0d9f607058c12bffd18e3c12a4c5ba5b554e902b49bd"
 PACKAGE = "ru.chatmods.SvagaMod"
 
 
@@ -130,7 +130,7 @@ def check(host, extension, chat=None):
 
 def align(apk, dex, tools):
     if hashlib.sha256(apk.read_bytes()).hexdigest() != RELEASE_SHA:
-        raise ValueError("Expected ReTwitch_0.5.66-beta.apk from reyohoho/ReTwitch-src")
+        raise ValueError("Expected ReTwitch_0.5.70-beta.apk from reyohoho/ReTwitch-src")
     unsigned = WORK_DIR / "svaga-unsigned.apk"
     aligned = WORK_DIR / "svaga-aligned.apk"
     with zipfile.ZipFile(apk) as src, zipfile.ZipFile(unsigned, "w") as dst:

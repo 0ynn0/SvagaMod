@@ -143,6 +143,7 @@ public final class TheatreDividerHook {
     private static volatile boolean columnMode;
     /** A picture-by-picture ad is on screen: its stream sits on top of the chat column, which then stays a column. */
     private static volatile boolean pbypShown;
+    private static long lastSplitRepair;
 
     private TheatreDividerHook() {
     }
@@ -429,6 +430,7 @@ public final class TheatreDividerHook {
         pbypShown = pbypShown(root);
         syncOverVideo(root);
         syncBubble(root);
+        repairSplitConstraints(root);
 
         Split split = resolveSplit(root);
         if (split == null) {
@@ -651,6 +653,50 @@ public final class TheatreDividerHook {
             }
         }
         return false;
+    }
+
+    /** After a portrait-to-landscape gesture Twitch can leave the no-chat end constraint on the visible player. */
+    private static void repairSplitConstraints(View root) {
+        try {
+            if (!landscape() || pbypShown || overVideo()) return;
+            View chat = findByName(root, CHAT_ID_NAME);
+            View player = findByName(root, "player_pane");
+            View overlay = findByName(root, "player_overlay_container");
+            View guide = chat != null && chat.getParent() instanceof View
+                    ? findByName((View) chat.getParent(), GUIDELINE_ID_NAME) : null;
+            if (chat == null || player == null || overlay == null || guide == null
+                    || chat.getVisibility() != View.VISIBLE || guide.getLeft() <= 0
+                    || guide.getLeft() >= ((View) chat.getParent()).getWidth()
+                    || player.getWidth() == guide.getLeft()) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastSplitRepair < 1000) return;
+            lastSplitRepair = now;
+            restorePlayerEnd(player, overlay, guide.getId());
+            player.setLayoutParams(player.getLayoutParams());
+            ((View) player.getParent()).requestLayout();
+            Log.i(TAG, "restored player constraints after rotation");
+        } catch (Throwable t) {
+            onFailure(root.getContext(), "repair player constraints", t);
+        }
+    }
+
+    private static void restorePlayerEnd(View player, View overlay, int guideId) throws Exception {
+        ViewGroup.LayoutParams playerParams = player.getLayoutParams();
+        ViewGroup.LayoutParams overlayParams = overlay.getLayoutParams();
+        java.lang.reflect.Field[] fields = playerParams.getClass().getDeclaredFields();
+        for (int i = 0; i + 1 < fields.length; i++) {
+            java.lang.reflect.Field toStart = fields[i];
+            java.lang.reflect.Field toEnd = fields[i + 1];
+            if (toStart.getType() != int.class || toEnd.getType() != int.class) continue;
+            toStart.setAccessible(true);
+            toEnd.setAccessible(true);
+            if (toStart.getInt(overlayParams) != guideId || toStart.getInt(playerParams) == guideId
+                    || toEnd.getInt(overlayParams) != -1 || toEnd.getInt(playerParams) != 0) continue;
+            toStart.setInt(playerParams, guideId);
+            toEnd.setInt(playerParams, -1);
+            return;
+        }
+        throw new IllegalStateException("player end constraints not found");
     }
 
     /**
