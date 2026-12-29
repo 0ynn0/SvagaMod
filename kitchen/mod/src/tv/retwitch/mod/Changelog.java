@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.18.2",
+                    "В меню наград снова виден баланс баллов канала. Он отображается над кнопкой «Как получить…», над кнопкой получения награды и внизу вкладок «Избранное» и «В очереди».",
+                    "The channel points balance is back above the How to earn and redeem buttons and at the bottom of Favorites and Queue."},
             {"0.18.0",
                     "В чате, @упоминаниях и карточках зрителей шрифт, раскраска, свечение и обводка выбираются отдельно. Шрифт Сваги+ теперь сочетается с градиентом 7TV или цветом Twitch.",
                     "Chat, mentions and viewer cards now pick the font, fill, glow and outline independently. A Svaga+ font can use a 7TV gradient or a Twitch color."},
