@@ -223,6 +223,7 @@ public class RewardCheck {
         ids.put("reward_title",302);
         ids.put("copo_milestone_streak_tracker",303);
         ids.put("milestone_item_container",304);
+        ids.put("earn_button",305);
         FakeTwitch.next=catalog(cooldown);
         holder=new Holder();
         holder.card=new RelativeLayout(a);
@@ -389,6 +390,112 @@ public class RewardCheck {
         click(retry);
         Actions.waitFor(()->SvagaRewards.current()!=null && Actions.find(frame,"Загружаем награды…")==null);
         assertNull(Actions.find(frame,retry));
+    }
+
+    private FrameLayout earningsRow() {
+        FrameLayout row = new FrameLayout(a);
+        LinearLayout button = new LinearLayout(a);
+        button.setId(305);
+        TextView earn = new TextView(a);
+        earn.setText("Как получить монеты");
+        button.addView(earn);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER_HORIZONTAL);
+        lp.topMargin = 3;
+        row.addView(button,lp);
+        ((ViewGroup)frame.getChildAt(0)).addView(row,-1,-2);
+        frame.getViewTreeObserver().dispatchOnGlobalLayout();
+        return row;
+    }
+
+    private void refreshBalance(int amount) throws Exception {
+        JSONObject data=RewardCatalogSelfCheck.data();
+        JSONObject points=data.getJSONObject("data").getJSONObject("user").getJSONObject("channel")
+                .getJSONObject("self").getJSONObject("communityPoints");
+        if (amount<0) points.remove("balance");
+        else points.put("balance",amount);
+        FakeTwitch.next=new RewardCatalog("7",data);
+        SvagaRewards.retry();
+        advance(550);
+        Actions.waitFor(()->SvagaRewards.current()==FakeTwitch.next);
+        advance(16);
+    }
+
+    private void aboveAction(String amount,String action) {
+        TextView button=Actions.find(frame,action);
+        assertNotNull(action,button);
+        LinearLayout box=(LinearLayout)button.getParent();
+        TextView balance=Actions.find(box,"Баланс: "+amount);
+        assertNotNull(balance);
+        assertEquals(box.indexOfChild(button)-1,box.indexOfChild(balance));
+    }
+
+    @Test public void balanceFollowsRecycledEarningsButtonAndRestoresMargins() throws Exception {
+        sheet(0);
+        FrameLayout row=earningsRow();
+        View button=row.findViewById(305);
+        AtomicInteger clicks=new AtomicInteger();
+        button.setOnClickListener(v->clicks.incrementAndGet());
+        for (int i=0;i<3;i++) frame.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(2,row.getChildCount());
+        TextView label=Actions.find(row,"Баланс: 400");
+        assertSame(label,row.getChildAt(0));
+        row.measure(View.MeasureSpec.makeMeasureSpec(320,View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
+        row.layout(0,0,320,row.getMeasuredHeight());
+        assertTrue(label.getHeight()>0);
+        assertEquals(label.getBottom()+3,button.getTop());
+        assertTrue(button.performClick());
+        assertEquals(1,clicks.get());
+        ((ViewGroup)row.getParent()).removeView(row);
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(frame.getViewTreeObserver(),"dispatchOnScrollChanged");
+        assertEquals(1,row.getChildCount());
+        FrameLayout replacement=earningsRow();
+        assertEquals(3,((FrameLayout.LayoutParams)button.getLayoutParams()).topMargin);
+        assertNotNull(Actions.find(replacement,"Баланс: 400"));
+        refreshBalance(123456);
+        assertNotNull(Actions.find(replacement,"Баланс: 123 456"));
+        assertEquals(2,replacement.getChildCount());
+        click("Избранное");
+        assertEquals(1,replacement.getChildCount());
+        assertNotNull(Actions.find(frame.getChildAt(1),"Баланс: 123 456"));
+        click("В очереди");
+        assertNotNull(Actions.find(frame.getChildAt(1),"Баланс: 123 456"));
+        click("Все");
+        assertEquals(2,replacement.getChildCount());
+        a.setContentView(new View(a));
+        assertEquals(1,replacement.getChildCount());
+    }
+
+    @Test public void balanceClearsWhenSwitchingChannelsWithOpenSheet() throws Exception {
+        sheet(0);
+        FrameLayout row=earningsRow();
+        assertNotNull(Actions.find(row,"Баланс: 400"));
+        org.robolectric.util.ReflectionHelpers.setStaticField(ChannelTracker.class,"currentChannelId","8");
+        SvagaRewards.onTheatre(new View(a));
+        advance(16);
+        assertNull(Actions.find(frame,"Баланс: 400"));
+        assertEquals(1,row.getChildCount());
+    }
+
+    @Test public void balanceAboveRedeemHandlesZeroAndUnavailableData() throws Exception {
+        sheet(0);
+        FrameLayout row=earningsRow();
+        assertTrue(title.performClick());
+        assertEquals(1,row.getChildCount());
+        aboveAction("400","Получить за  ◈ 50");
+        editor(frame).setText("draft");
+        refreshBalance(500);
+        aboveAction("500","Получить за  ◈ 50");
+        assertEquals("draft",editor(frame).getText().toString());
+        refreshBalance(0);
+        aboveAction("0","Недостаточно баллов  ◈ 50");
+        click("←  Назад");
+        assertNotNull(Actions.find(row,"Баланс: 0"));
+        refreshBalance(-1);
+        assertEquals(1,row.getChildCount());
+        assertTrue(title.performClick());
+        assertNull(Actions.find(frame,"Баланс: -1"));
+        assertNull(Actions.find(frame,"Баланс: 0"));
+        assertEquals(0,FakeTwitch.sends.get());
     }
 
     @Test public void cornerStarAtOddAndEvenSizes() throws Exception {
@@ -716,7 +823,7 @@ public class RewardCheck {
         assertNotNull(Actions.find(frame.getChildAt(1),"◷  00:01"));
         assertTrue(((View)Actions.find(frame.getChildAt(1),"Song").getParent()).performClick());
         editor(frame).setText("draft");
-        assertNotNull(Actions.find(frame,"Отложить за  ◈ 50"));
+        aboveAction("400","Отложить за  ◈ 50");
         advance(1000);
         assertNotNull(Actions.find(frame,"Получить за  ◈ 50"));
         assertEquals("draft",editor(frame).getText().toString());

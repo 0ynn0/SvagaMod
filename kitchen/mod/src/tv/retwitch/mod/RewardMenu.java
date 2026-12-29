@@ -40,6 +40,10 @@ final class RewardMenu extends LinearLayout {
     private final Runnable pulse = this::tick;
     private final Runnable footerSync = this::syncFooter;
     private final ViewTreeObserver.OnGlobalLayoutListener footer = this::syncFooter;
+    private final ViewTreeObserver.OnScrollChangedListener scrollFooter = this::syncEarnBalance;
+    private View earnButton;
+    private TextView earnBalance;
+    private int earnMargin;
     private final ViewTreeObserver.OnPreDrawListener firstFrame = this::readyToDraw;
     private RewardCatalog source;
     private RewardOrders.Order confirming;
@@ -85,6 +89,46 @@ final class RewardMenu extends LinearLayout {
 
     private void syncFooter() {
         if (grid.getParent() instanceof View) RewardStreak.fromSheet((View)grid.getParent());
+        syncEarnBalance();
+    }
+
+    // The last RecyclerView item (community_points_earning_action) may only be
+    // attached after scrolling. Leave the adapter and Twitch's click target intact.
+    private void syncEarnBalance() {
+        if (!nativeVisible() || source == null || source.balance < 0 || !isShown()) {
+            clearEarnBalance();
+            return;
+        }
+        int id = UiHider.id(context(),"earn_button");
+        View button = id == 0 ? null : grid.findViewById(id);
+        if (button == earnButton) return;
+        clearEarnBalance();
+        if (button == null || !(button.getParent() instanceof FrameLayout)
+                || !(button.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout row = (FrameLayout)button.getParent();
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams)button.getLayoutParams();
+        earnButton = button;
+        earnMargin = lp.topMargin;
+        earnBalance = balanceLabel();
+        earnBalance.measure(MeasureSpec.UNSPECIFIED,MeasureSpec.UNSPECIFIED);
+        lp.topMargin = earnMargin + earnBalance.getMeasuredHeight();
+        button.setLayoutParams(lp);
+        row.addView(earnBalance,0,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+    }
+
+    private void clearEarnBalance() {
+        if (earnButton == null) return;
+        if (earnBalance.getParent() instanceof FrameLayout) {
+            FrameLayout row = (FrameLayout)earnBalance.getParent();
+            row.removeView(earnBalance);
+            if (earnButton.getParent() == row && earnButton.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams)earnButton.getLayoutParams();
+                lp.topMargin = earnMargin;
+                earnButton.setLayoutParams(lp);
+            }
+        }
+        earnBalance = null;
+        earnButton = null;
     }
 
     private boolean readyToDraw() {
@@ -108,6 +152,7 @@ final class RewardMenu extends LinearLayout {
             input = null;
             confirming = null;
             getViewTreeObserver().addOnGlobalLayoutListener(footer);
+            getViewTreeObserver().addOnScrollChangedListener(scrollFooter);
             getViewTreeObserver().addOnPreDrawListener(firstFrame);
             post(footerSync);
             render(false);
@@ -121,6 +166,8 @@ final class RewardMenu extends LinearLayout {
         removeCallbacks(pulse);
         removeCallbacks(footerSync);
         getViewTreeObserver().removeOnGlobalLayoutListener(footer);
+        getViewTreeObserver().removeOnScrollChangedListener(scrollFooter);
+        clearEarnBalance();
         getViewTreeObserver().removeOnPreDrawListener(firstFrame);
         SvagaRewards.closed();
         super.onDetachedFromWindow();
@@ -272,6 +319,7 @@ final class RewardMenu extends LinearLayout {
             queue(this,null);
         } else {
             if (!SvagaRewards.active()) {
+                clearEarnBalance();
                 setVisibility(GONE);
                 adjustGrid(0);
                 grid.setImportantForAccessibility(originalAccessibility);
@@ -298,6 +346,10 @@ final class RewardMenu extends LinearLayout {
                     addView(text("Загружаем награды…",14,dim,false),new LayoutParams(-1,0,1));
                 }
             }
+            syncEarnBalance();
+            if (earnBalance != null) earnBalance.setText(balanceText());
+            if (selected == null && !nativeList && source != null && source.balance >= 0)
+                addView(balanceLabel(),-1,-2);
             if (scroll != null && offset > 0) {
                 ScrollView target = scroll;
                 target.post(() -> target.scrollTo(0,offset));
@@ -446,8 +498,23 @@ final class RewardMenu extends LinearLayout {
         if (current()) SvagaRewards.toggle(context(),item.id);
     }
 
+    private static String points(int value) {
+        return String.format(Locale.ROOT,"%,d",value).replace(',',' ');
+    }
+
     private static String cost(RewardCatalog.Item item) {
-        return "◈ "+String.format(Locale.ROOT,"%,d",item.cost).replace(',',' ');
+        return "◈ "+points(item.cost);
+    }
+
+    private String balanceText() {
+        return "Баланс: " + points(source.balance);
+    }
+
+    private TextView balanceLabel() {
+        TextView value = text(balanceText(),14,fg,true);
+        value.setSingleLine(true);
+        value.setPadding(0,dp(6),0,dp(4));
+        return value;
     }
 
     private int dimension(String name,int fallback) {
@@ -553,6 +620,7 @@ final class RewardMenu extends LinearLayout {
         }
         LayoutParams lp = new LayoutParams(-1,-2);
         lp.setMargins(dp(16),dp(6),dp(16),dp(6));
+        if (source.balance >= 0) addView(balanceLabel(),-1,-2);
         addView(send,lp);
         if (waiting && reason==null) {
             TextView hint = text("Баллы спишутся при получении награды.",13,dim,false);
