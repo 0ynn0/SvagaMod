@@ -13,6 +13,9 @@ import android.text.TextUtils;
 public final class Changelog {
 
     private static final String[][] ENTRIES = {
+            {"0.19.2",
+                    "При открытии стрима история чата из Robotty появляется сразу, без анимации и наложения строк. Новые сообщения сохраняют выбранную анимацию.",
+                    "Robotty chat history now appears immediately when you open a stream, without overlapping rows. New messages keep your animation setting."},
             {"0.19.0",
                     "Свага+ на базе ReTwitch 0.5.70-beta",
                     "Svaga+ on ReTwitch 0.5.70-beta"},
