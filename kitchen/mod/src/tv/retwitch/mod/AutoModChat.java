@@ -237,6 +237,7 @@ public final class AutoModChat {
      */
     /** Injected at the entry of the chat adapter's bind: the adapter and the bound position. */
     public static void onBindStart(Object adapter, int position) {
+        RecentMessages.beginRow();
         ChatRows.onBindStart(adapter, position);
     }
 
@@ -269,7 +270,7 @@ public final class AutoModChat {
                 DeletedMessagesHook.tintRow((View) view);
                 UiHider.bindChatRow((View) view);
                 ChatRows.onRowBound((View) view);
-                RecentMessages.onRowView((View) view);
+                RecentMessages.onRowView((View) view, holder);
             }
             if (view instanceof TextView && !HELD.isEmpty()) {
                 decorate((TextView) view);

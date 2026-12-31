@@ -10,7 +10,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,7 +51,7 @@ public final class RecentMessages {
     /** room id -> when its last ROOMSTATE came: a join sends one, so a recent one means the channel is joined now. */
     private static final Map<String, Long> JOINED = new HashMap<>();
     private static final long JOINED_MS = 20_000;
-    /** {room id, time, lines}: the backlog waiting for its chat list (main thread reads it unlocked: a hint only). */
+    /** {room id, time, backlog, login}: the backlog waiting for its chat list (main thread reads it unlocked: a hint only). */
     private static volatile Object[] pending;
     /** room id -> when its backlog went in: the theatre's preload and ChatHistory both carry history for one open. */
     private static final Map<String, Long> INJECTED = new HashMap<>();
@@ -145,16 +147,10 @@ public final class RecentMessages {
             }
             String login = ChannelTracker.loginOf(channelId);
             List<String> lines = login == null ? null : fetch(login);
-            List<String> chat = new ArrayList<>();
-            for (int i = 0; lines != null && i < lines.size(); i++) {
-                if (parse(lines.get(i)) != null) {
-                    chat.add(lines.get(i));
-                }
-            }
-            if (chat.isEmpty()) {
+            Backlog last = new Backlog(lines);
+            if (last.lines.isEmpty()) {
                 return twitch;
             }
-            List<String> last = new ArrayList<>(chat.subList(Math.max(0, chat.size() - CHAT_LINES), chat.size()));
             long now = System.currentTimeMillis();
             synchronized (JOINED) {
                 Long injected = INJECTED.get(channelId);
@@ -162,7 +158,7 @@ public final class RecentMessages {
                         || pending != null && channelId.equals(pending[0]) && now - (Long) pending[1] < SAME_OPEN_MS) {
                     return new java.util.ArrayList<>(); // this open's backlog is in or on its way
                 }
-                Log.i(TAG, login + ": " + last.size() + " lines into the chat instead of Twitch's " + (twitch == null ? 0 : twitch.size()));
+                Log.i(TAG, login + ": " + last.lines.size() + " lines into the chat instead of Twitch's " + (twitch == null ? 0 : twitch.size()));
                 LIVE_IDS.clear();
                 pending = new Object[]{channelId, now, last, login};
             }
@@ -198,8 +194,9 @@ public final class RecentMessages {
      * language, with the channel's name) is the first row of a channel's own list; the old list of the channel left
      * behind keeps binding rows for a while, so a row only counts when it names the channel. Never throws.
      */
-    public static void onRowView(View view) {
+    static void onRowView(View view, Object holder) {
         try {
+            HistoryAnimation.bind(view, holder, historyRow);
             if (!(view instanceof TextView) || !wanted()) {
                 return;
             }
@@ -215,6 +212,31 @@ public final class RecentMessages {
         } catch (Throwable t) {
             Log.w(TAG, "onRowView failed", t);
         }
+    }
+
+    /** Only the lines actually queued for chat, not the longer viewer-card history. */
+    static final class Backlog {
+        final List<String> lines = new ArrayList<>();
+        final Set<String> ids = new HashSet<>();
+
+        Backlog(List<String> raw) {
+            for (int i = raw == null ? -1 : raw.size() - 1; i >= 0 && lines.size() < CHAT_LINES; i--) {
+                Object[] message = parse(raw.get(i));
+                if (message == null) continue;
+                lines.add(raw.get(i));
+                Object id = ((Map<?, ?>) message[0]).get("id");
+                if (id != null && !id.toString().isEmpty()) ids.add(id.toString());
+            }
+            Collections.reverse(lines);
+        }
+    }
+
+    // Main thread. A frame can include both live and historical rows, in either bind order.
+    private static Set<String> historyIds = Collections.emptySet();
+    private static boolean historyRow;
+
+    static void beginRow() {
+        historyRow = false;
     }
 
     /** Ids of live messages of the waiting backlog's channel (IRC thread adds, main thread reads). */
@@ -238,7 +260,8 @@ public final class RecentMessages {
      * channel reaching a row means its list is up. Never throws.
      */
     public static void onMessageRowBound(Object row) {
-        if (pending == null || LIVE_IDS.isEmpty() || row == null) {
+        boolean waiting = pending != null && !LIVE_IDS.isEmpty();
+        if (row == null || (!waiting && historyIds.isEmpty())) {
             return;
         }
         try {
@@ -255,7 +278,11 @@ public final class RecentMessages {
             }
             for (java.lang.reflect.Field f : fields) {
                 Object v = f.get(row);
-                if (v != null && LIVE_IDS.contains(v.toString())) {
+                if (historyIds.contains(v)) {
+                    historyRow = true;
+                    return;
+                }
+                if (waiting && v != null && LIVE_IDS.contains(v)) {
                     Object[] p = pending;
                     if (p != null) {
                         later(() -> flush(false), Math.max(300, (Long) p[1] + AFTER_PARSE_MS - System.currentTimeMillis()));
@@ -289,9 +316,9 @@ public final class RecentMessages {
             pending = null;
             LIVE_IDS.clear();
             INJECTED.put((String) p[0], now);
-            @SuppressWarnings("unchecked")
-            List<String> held = (List<String>) p[2];
-            lines = held;
+            Backlog held = (Backlog) p[2];
+            lines = held.lines;
+            historyIds = ChatSettings.isSmoothMessagesEnabled() ? held.ids : Collections.emptySet();
         }
         Log.i(TAG, "backlog of " + lines.size() + " lines goes into the next IRC frame" + (fallback ? " (no live message shown yet)" : ""));
         JailChat.injectHistory(lines);
